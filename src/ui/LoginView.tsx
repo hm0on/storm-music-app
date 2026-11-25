@@ -1,7 +1,7 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useState } from 'react';
 import { api, type DeviceCode } from '../api';
-import { useApp, useT } from './context';
+import { fmt, useApp, useT } from './context';
 
 /* Device flow: show a short code, the user confirms it on ya.ru/device, we poll for the token. */
 export const LoginView = () => {
@@ -10,6 +10,10 @@ export const LoginView = () => {
   const [code, setCode] = useState<DeviceCode | null>(null);
   const [note, setNote] = useState<'loginWaiting' | 'loginExpired' | 'errorNetwork'>('loginWaiting');
   const [round, setRound] = useState(0);
+  const [deadline, setDeadline] = useState(0);
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => setTick((n) => n + 1), 1000); return () => window.clearInterval(id); }, []);
+  const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
 
   useEffect(() => {
     let alive = true;
@@ -18,6 +22,7 @@ export const LoginView = () => {
       .then((c) => {
         if (!alive) return;
         setCode(c);
+        setDeadline(Date.now() + c.expiresIn * 1000);
         const poll = async () => {
           try {
             const r = await api.authPoll();
@@ -51,6 +56,7 @@ export const LoginView = () => {
         <button className="login__open" type="button" disabled={!code}
           onClick={() => code && void openUrl(code.verificationUrl)}>{t('loginOpen')}</button>
         <p className="login__note" role="status">{t(note)}</p>
+        {code && <p className="login__note">{t('loginExpires', fmt(left))}</p>}
       </div>
     </div>
   );

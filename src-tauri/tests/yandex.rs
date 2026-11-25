@@ -73,6 +73,9 @@ fn device_token_pending_and_done() {
     assert!(matches!(parse_token_response(&pending), Ok(AuthPoll::Pending)));
     let expired = serde_json::json!({ "error": "expired_token" });
     assert!(matches!(parse_token_response(&expired), Ok(AuthPoll::Expired)));
+    // what oauth.yandex.ru actually answers once the 5-minute code is gone
+    let yandex_expired = serde_json::json!({ "error": "invalid_grant", "error_description": "Code has expired" });
+    assert!(matches!(parse_token_response(&yandex_expired), Ok(AuthPoll::Expired)));
     let done = serde_json::json!({ "access_token": "abc", "expires_in": 31536000, "token_type": "bearer" });
     match parse_token_response(&done) {
         Ok(AuthPoll::Done(token)) => assert_eq!(token, "abc"),
@@ -90,4 +93,15 @@ async fn http_401_becomes_unauthorized() {
     let client = Arc::new(YandexClient::with_base(format!("http://{addr}"), Some("token".into())));
     let err = client.account().await.unwrap_err();
     assert!(matches!(err, CoreError::Unauthorized), "{err:?}");
+}
+
+#[test]
+fn pending_code_is_reused_until_close_to_expiry() {
+    use std::time::{Duration, Instant};
+    use storm_lib::yandex::auth::{DeviceCode, PendingCode};
+    let code = DeviceCode { device_code: "d".into(), user_code: "u".into(), verification_url: "v".into(), expires_in: 300, interval: 5 };
+    let now = Instant::now();
+    let pending = PendingCode { code, issued: now };
+    assert!(pending.reusable(now + Duration::from_secs(10)));
+    assert!(!pending.reusable(now + Duration::from_secs(290)));
 }

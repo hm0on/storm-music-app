@@ -22,6 +22,20 @@ pub struct DeviceCode {
     pub interval: u64,
 }
 
+/// The code currently shown to the user. Reused while it is fresh, so a second request (e.g. the
+/// login screen mounting twice) does not replace the code the user is typing.
+#[derive(Debug, Clone)]
+pub struct PendingCode {
+    pub code: DeviceCode,
+    pub issued: std::time::Instant,
+}
+
+impl PendingCode {
+    pub fn reusable(&self, now: std::time::Instant) -> bool {
+        now.duration_since(self.issued).as_secs() + 30 < self.code.expires_in
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum AuthPoll {
     Pending,
@@ -56,7 +70,8 @@ pub fn parse_token_response(v: &Value) -> CoreResult<AuthPoll> {
     }
     match v.get("error").and_then(Value::as_str) {
         Some("authorization_pending") | Some("slow_down") => Ok(AuthPoll::Pending),
-        Some("expired_token") | Some("bad_verification_code") => Ok(AuthPoll::Expired),
+        // Yandex answers `invalid_grant` ("Code has expired") once the 5-minute code is gone
+        Some("expired_token") | Some("bad_verification_code") | Some("invalid_grant") => Ok(AuthPoll::Expired),
         Some(other) => Err(CoreError::Api(format!("oauth: {other}"))),
         None => Err(CoreError::Api("oauth: unexpected response".into())),
     }

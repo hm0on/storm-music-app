@@ -8,13 +8,13 @@ use tokio::sync::Mutex;
 use crate::error::{CoreError, CoreResult};
 use crate::model::{Account, SearchResult, Track, WaveBatch, WaveEvent};
 use crate::source::{Source, YandexSource};
-use crate::yandex::auth::{self, AuthPoll, DeviceCode, TokenStore, OAUTH_BASE};
+use crate::yandex::auth::{self, AuthPoll, DeviceCode, PendingCode, TokenStore, OAUTH_BASE};
 use crate::yandex::client::YandexClient;
 
 pub struct AppState {
     pub client: Arc<YandexClient>,
     pub source: Arc<YandexSource>,
-    pub device_code: Mutex<Option<String>>,
+    pub device_code: Mutex<Option<PendingCode>>,
     /// `http://127.0.0.1:{port}/stream/{secret}` — tracks are `{base}/{id}`.
     pub stream_base: String,
 }
@@ -49,14 +49,20 @@ pub async fn account(state: State<'_, AppState>) -> CoreResult<Account> {
 
 #[tauri::command]
 pub async fn auth_start(state: State<'_, AppState>) -> CoreResult<DeviceCode> {
+    let mut pending = state.device_code.lock().await;
+    if let Some(p) = pending.as_ref().filter(|p| p.reusable(std::time::Instant::now())) {
+        let mut code = p.code.clone();
+        code.expires_in = code.expires_in.saturating_sub(p.issued.elapsed().as_secs());
+        return Ok(code);
+    }
     let code = auth::request_device_code(state.client.http(), OAUTH_BASE).await?;
-    *state.device_code.lock().await = Some(code.device_code.clone());
+    *pending = Some(PendingCode { code: code.clone(), issued: std::time::Instant::now() });
     Ok(code)
 }
 
 #[tauri::command]
 pub async fn auth_poll(state: State<'_, AppState>) -> CoreResult<AuthPollResult> {
-    let Some(code) = state.device_code.lock().await.clone() else {
+    let Some(code) = state.device_code.lock().await.as_ref().map(|p| p.code.device_code.clone()) else {
         return Ok(AuthPollResult::Expired);
     };
     match auth::poll_token(state.client.http(), OAUTH_BASE, &code).await? {
