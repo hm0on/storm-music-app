@@ -17,9 +17,9 @@ use yandex::client::YandexClient;
 pub fn run() {
     let client = Arc::new(YandexClient::new(TokenStore::load()));
     let source = Arc::new(YandexSource::new(client.clone()));
-    let port = tauri::async_runtime::block_on(stream::start(source.clone() as Arc<dyn source::Source>))
+    let stream_base = tauri::async_runtime::block_on(stream::start(source.clone() as Arc<dyn source::Source>))
         .expect("stream server");
-    let state = AppState { client, source, device_code: Default::default(), stream_port: std::sync::RwLock::new(port) };
+    let state = AppState { client, source, device_code: Default::default(), stream_base };
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -36,7 +36,7 @@ pub fn run() {
             commands::likes,
             commands::set_liked,
             commands::search,
-            commands::stream_port,
+            commands::stream_base,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

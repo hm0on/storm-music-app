@@ -12,6 +12,7 @@ use storm_lib::model::{Account, SearchResult, StreamInfo, Track, WaveBatch, Wave
 use storm_lib::source::Source;
 use storm_lib::stream;
 
+const SECRET: &str = "s3cr3t";
 const KEY: &str = "000102030405060708090a0b0c0d0e0f";
 const CT: &str = "c6a03934838a5d8567468b69adc5d6766357018681d5a2095162a7f879e9331569f7a570bdbe80abcba050434cac9eb2899c191d005ff40f68640c65a08ac269";
 
@@ -66,8 +67,8 @@ async fn setup() -> String {
     let source: Arc<dyn Source> = Arc::new(FakeSource { url: format!("http://{cdn_addr}") });
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = l.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(l, stream::router(source)).await.unwrap() });
-    format!("http://{addr}")
+    tokio::spawn(async move { axum::serve(l, stream::router(source, SECRET.into(), addr.port())).await.unwrap() });
+    format!("http://127.0.0.1:{}/stream/{SECRET}", addr.port())
 }
 
 fn plain(r: std::ops::Range<u8>) -> Vec<u8> {
@@ -75,7 +76,7 @@ fn plain(r: std::ops::Range<u8>) -> Vec<u8> {
 }
 
 async fn get_range(base: &str, path: &str, range: Option<&str>) -> reqwest::Response {
-    let mut req = reqwest::Client::new().get(format!("{base}{path}"));
+    let mut req = reqwest::Client::new().get(format!("{base}{path}")).header("Origin", "tauri://localhost");
     if let Some(r) = range {
         req = req.header("Range", r);
     }
@@ -85,18 +86,18 @@ async fn get_range(base: &str, path: &str, range: Option<&str>) -> reqwest::Resp
 #[tokio::test]
 async fn whole_file_is_decrypted() {
     let base = setup().await;
-    let res = get_range(&base, "/stream/track?quality=hq&codecs=aac-mp4", None).await;
+    let res = get_range(&base, "/track?quality=hq&codecs=aac-mp4", None).await;
     assert_eq!(res.status(), 200);
     assert_eq!(res.headers()["content-type"], "audio/mp4");
     assert_eq!(res.headers()["accept-ranges"], "bytes");
-    assert_eq!(res.headers()["access-control-allow-origin"], "*");
+    assert_eq!(res.headers()["access-control-allow-origin"], "tauri://localhost");
     assert_eq!(res.bytes().await.unwrap().to_vec(), plain(0..64));
 }
 
 #[tokio::test]
 async fn open_ended_range_from_unaligned_offset() {
     let base = setup().await;
-    let res = get_range(&base, "/stream/track", Some("bytes=7-")).await;
+    let res = get_range(&base, "/track", Some("bytes=7-")).await;
     assert_eq!(res.status(), 206);
     assert_eq!(res.headers()["content-range"], "bytes 7-63/64");
     assert_eq!(res.bytes().await.unwrap().to_vec(), plain(7..64));
@@ -105,7 +106,7 @@ async fn open_ended_range_from_unaligned_offset() {
 #[tokio::test]
 async fn closed_range() {
     let base = setup().await;
-    let res = get_range(&base, "/stream/track", Some("bytes=10-19")).await;
+    let res = get_range(&base, "/track", Some("bytes=10-19")).await;
     assert_eq!(res.status(), 206);
     assert_eq!(res.bytes().await.unwrap().to_vec(), plain(10..20));
 }
@@ -113,7 +114,7 @@ async fn closed_range() {
 #[tokio::test]
 async fn range_past_the_end_is_416() {
     let base = setup().await;
-    let res = get_range(&base, "/stream/track", Some("bytes=100-")).await;
+    let res = get_range(&base, "/track", Some("bytes=100-")).await;
     assert_eq!(res.status(), 416);
     assert_eq!(res.headers()["content-range"], "bytes */64");
 }
@@ -121,6 +122,28 @@ async fn range_past_the_end_is_416() {
 #[tokio::test]
 async fn upstream_failure_is_502() {
     let base = setup().await;
-    let res = get_range(&base, "/stream/broken", None).await;
+    let res = get_range(&base, "/broken", None).await;
     assert_eq!(res.status(), 502);
+}
+
+#[tokio::test]
+async fn wrong_secret_is_404() {
+    let base = setup().await;
+    let other = base.replace(SECRET, "guess");
+    let res = reqwest::Client::new().get(format!("{other}/track")).send().await.unwrap();
+    assert_eq!(res.status(), 404);
+}
+
+#[tokio::test]
+async fn foreign_origin_gets_no_cors_header() {
+    let base = setup().await;
+    let res = reqwest::Client::new().get(format!("{base}/track")).header("Origin", "https://evil.example").send().await.unwrap();
+    assert!(res.headers().get("access-control-allow-origin").is_none());
+}
+
+#[tokio::test]
+async fn foreign_host_is_rejected() {
+    let base = setup().await;
+    let res = reqwest::Client::new().get(format!("{base}/track")).header("Host", "evil.example").send().await.unwrap();
+    assert_eq!(res.status(), 403);
 }

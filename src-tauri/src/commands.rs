@@ -15,7 +15,8 @@ pub struct AppState {
     pub client: Arc<YandexClient>,
     pub source: Arc<YandexSource>,
     pub device_code: Mutex<Option<String>>,
-    pub stream_port: std::sync::RwLock<u16>,
+    /// `http://127.0.0.1:{port}/stream/{secret}` — tracks are `{base}/{id}`.
+    pub stream_base: String,
 }
 
 #[derive(Serialize)]
@@ -113,6 +114,6 @@ pub async fn search(state: State<'_, AppState>, q: String) -> CoreResult<SearchR
 }
 
 #[tauri::command]
-pub fn stream_port(state: State<'_, AppState>) -> u16 {
-    *state.stream_port.read().unwrap()
+pub fn stream_base(state: State<'_, AppState>) -> String {
+    state.stream_base.clone()
 }
