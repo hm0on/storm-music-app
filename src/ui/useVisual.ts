@@ -9,6 +9,8 @@ import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LiquidLens } from '../visual/glass';
 import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
+import { createBeatAnalyzer } from '../player/beatAnalysis';
+import { ringsFromGrid, type Grid } from '../visual/beatGrid';
 import { BeatTracker, spectralFlux } from '../visual/beats';
 import { RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import type { NowRefs } from './NowPlaying';
@@ -267,7 +269,24 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       tracker.reset();
       prevSpectrum.fill(-100);
     };
+    // the whole-track grid replaces the live tracker as soon as it is ready
+    const analyzer = engine.analysisUrl && typeof Worker !== 'undefined' ? createBeatAnalyzer() : null;
+    let grid: Grid | null = null;
+    const requestGrid = (t: Track | null) => {
+      grid = null;
+      if (!analyzer || !t || !engine.analysisUrl) return;
+      engine.analysisUrl(t)
+        .then((url) => analyzer.analyze(t.id, url, realBpm(t)))
+        .then((g) => {
+          if (alive && track()?.id === t.id && g.times.length) {
+            grid = g;
+            frameDirty = true;
+          }
+        })
+        .catch(() => { /* keep the live tracker */ });
+    };
     const sampleRhythm = () => {
+      if (grid) return;
       const an = engine.analyser?.() ?? null;
       if (!an || reduced.matches || !state().playing) return;
       if (spectrum.length !== an.frequencyBinCount) {
@@ -293,6 +312,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         return;
       }
       const life = preset.life * (60 / preset.bpm);
+      if (grid) {
+        field.births = ringsFromGrid(grid, vt, life, RING_GAP_S);
+        return;
+      }
       if (births.length && vt - births[0].t > life) births = births.filter((b) => vt - b.t <= life);
       field.births = births;
     };
@@ -351,6 +374,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         field.setPreset(preset);
         resetBeats();
         tracker.setPrior(t ? realBpm(t) : null);
+        requestGrid(t);
         targetPalette();
         requestAnimationFrame(() => { layout(); syncLenses(); });
       }
@@ -449,6 +473,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     return () => {
       alive = false;
       window.clearInterval(rhythmTimer);
+      analyzer?.dispose();
       for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
       unsub();
       cancelAnimationFrame(raf);

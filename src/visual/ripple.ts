@@ -109,12 +109,25 @@ export class RippleField {
   levels = new Uint8Array(0);
   buckets: (Int32Array | null)[] = [];
   glowData: ImageData | null = null;
+  /* One pixel per cell, scaled up without smoothing, then the grid gaps are cut out: a few image
+     copies per frame instead of thousands of rectangles (which WebKit replays shape by shape). */
+  cells: HTMLCanvasElement;
+  cctx: CanvasRenderingContext2D;
+  cellData: ImageData | null = null;
+  squares: HTMLCanvasElement;
+  sctx: CanvasRenderingContext2D;
+  gaps: HTMLCanvasElement;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.glow = document.createElement('canvas');
     this.gctx = this.glow.getContext('2d')!;
+    this.cells = document.createElement('canvas');
+    this.cctx = this.cells.getContext('2d')!;
+    this.squares = document.createElement('canvas');
+    this.sctx = this.squares.getContext('2d')!;
+    this.gaps = document.createElement('canvas');
   }
 
   configure({ width, height, dpr, cell, gap, centerX, centerY, coreRadius = 0 }: RippleLayout) {
@@ -156,6 +169,22 @@ export class RippleField {
     this.glow.width = cols;
     this.glow.height = rows;
     this.glowData = this.gctx.createImageData(cols, rows);
+    this.cells.width = cols;
+    this.cells.height = rows;
+    this.cellData = this.cctx.createImageData(cols, rows);
+    this.squares.width = cw;
+    this.squares.height = ch;
+
+    // the hairline gaps between cells, drawn once per layout
+    this.gaps.width = cw;
+    this.gaps.height = ch;
+    const g = this.gaps.getContext('2d')!;
+    g.fillStyle = '#000';
+    const ps = csd - gapd;
+    for (let x = 0; x <= cols; x++) g.fillRect(oxd + x * csd + ps, 0, gapd, ch);
+    for (let y = 0; y <= rows; y++) g.fillRect(0, oyd + y * csd + ps, cw, gapd);
+    if (oxd > 0) g.fillRect(0, 0, oxd, ch);
+    if (oyd > 0) g.fillRect(0, 0, cw, oyd);
   }
 
   /* Rects in CSS px (canvas space). Cells under / near them are dimmed so text stays readable. */
@@ -252,7 +281,7 @@ export class RippleField {
   }
 
   draw() {
-    const { ctx, cw, ch, csd, gapd, oxd, oyd, cols, rows, buckets, counts } = this;
+    const { ctx, cw, ch, csd, oxd, oyd, cols, rows, buckets, counts } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, cw, ch);
@@ -272,21 +301,28 @@ export class RippleField {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.glow, oxd, oyd, cols * csd, rows * csd);
 
-    const ps = csd - gapd;
-    for (let lv = 1; lv <= 4; lv++) {
-      const c = counts[lv];
-      if (!c) continue;
-      const list = buckets[lv]!;
-      ctx.fillStyle = this.palette.levels[lv];
-      ctx.beginPath();
-      for (let j = 0; j < c; j++) {
-        const idx = list[j];
-        const y = (idx / cols) | 0;
-        const x = idx - y * cols;
-        ctx.rect(oxd + x * csd, oyd + y * csd, ps, ps);
+    // squares: one coloured pixel per lit cell, scaled up crisp, gaps cut out
+    const cd = this.cellData!.data;
+    const { levels, palette } = this;
+    for (let i = 0, o = 0; i < levels.length; i++, o += 4) {
+      const lv = levels[i];
+      if (lv) {
+        const [r, g, b] = palette.rgb[lv]!;
+        cd[o] = r; cd[o + 1] = g; cd[o + 2] = b; cd[o + 3] = 255;
+      } else {
+        cd[o + 3] = 0;
       }
-      ctx.fill();
     }
+    this.cctx.putImageData(this.cellData!, 0, 0);
+    const sq = this.sctx;
+    sq.globalCompositeOperation = 'source-over';
+    sq.clearRect(0, 0, cw, ch);
+    sq.imageSmoothingEnabled = false;
+    sq.drawImage(this.cells, oxd, oyd, cols * csd, rows * csd);
+    sq.globalCompositeOperation = 'destination-out';
+    sq.drawImage(this.gaps, 0, 0);
+    sq.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.squares, 0, 0);
   }
 
   render(t: number, sway = 0) {
