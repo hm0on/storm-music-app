@@ -21,6 +21,7 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
     const duration = track ? track.durationMs / 1000 : 0;
     const isWave = queue?.context.kind === 'wave';
     const seekRef = useRef<HTMLDivElement>(null);
+    const dragging = useRef(false);
     const volRef = useRef<HTMLDivElement>(null);
     const level = muted ? 0 : volume;
     const silent = muted || volume === 0;
@@ -28,8 +29,11 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
 
     useSlider(seekRef, {
       min: 0, max: () => duration, step: 5, bigStep: 30,
-      get: () => s().elapsed, set: (v) => s().seekTo(v),
-      onStart: () => onSeekDrag(true), onEnd: () => onSeekDrag(false),
+      get: () => s().elapsed,
+      // pointer drags only move the playhead; keyboard steps seek right away
+      set: (v) => (dragging.current ? s().scrub(v) : s().seekTo(v)),
+      onStart: () => { dragging.current = true; onSeekDrag(true); },
+      onEnd: () => { dragging.current = false; s().endScrub(); onSeekDrag(false); },
     });
     useSlider(volRef, {
       min: 0, max: () => 1, step: 0.05, bigStep: 0.2,

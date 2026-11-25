@@ -187,3 +187,19 @@ describe('likes and search', () => {
     expect(store.getState().likes!.map((t) => t.id)).toEqual(['l1', 'l2']);
   });
 });
+
+describe('scrubbing', () => {
+  test('dragging the seek bar moves the time display but seeks once on release', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().playList([tr('x')], 0, 'likes');
+    store.getState().scrub(10);
+    store.getState().scrub(20);
+    engine.emit('time', 3); // playback keeps reporting while the user drags
+    expect(store.getState().elapsed).toBe(20);
+    expect(engine.seek).not.toHaveBeenCalled();
+    store.getState().endScrub();
+    expect(engine.seek).toHaveBeenCalledTimes(1);
+    expect(engine.seek).toHaveBeenCalledWith(20);
+  });
+});

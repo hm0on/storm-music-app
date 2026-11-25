@@ -37,6 +37,9 @@ export type PlayerState = {
   jumpTo(trackIndex: number): void;
   prevTrack(): void;
   seekTo(sec: number): void;
+  /** Move the playhead display while dragging; the real seek happens once in endScrub(). */
+  scrub(sec: number): void;
+  endScrub(): void;
   setVolume(v: number): void;
   toggleMute(): void;
   toggleShuffle(): void;
@@ -76,6 +79,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
   const put = (k: string, v: string) => { try { storage?.setItem(k, v); } catch { /* private mode */ } };
   const storedVolume = parseFloat(get(KEYS.volume) ?? '');
   let fetchingMore = false;
+  let scrubbing = false;
 
   const store = createStore<PlayerState>()((set, getState) => {
     const waveCtx = () => {
@@ -126,7 +130,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       set({ queue: { ...q, tracks } });
     };
 
-    engine.on('time', (t) => set({ elapsed: Number(t) || 0 }));
+    engine.on('time', (t) => { if (!scrubbing) set({ elapsed: Number(t) || 0 }); });
     engine.on('error', () => {
       const q = getState().queue;
       if (!q) return;
@@ -220,6 +224,19 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         const s = clamp(sec, 0, Math.max(0, current(q).durationMs / 1000 - 0.05));
         engine.seek(s);
         set({ elapsed: s });
+      },
+
+      scrub(sec) {
+        const q = getState().queue;
+        if (!q) return;
+        scrubbing = true;
+        set({ elapsed: clamp(sec, 0, Math.max(0, current(q).durationMs / 1000 - 0.05)) });
+      },
+
+      endScrub() {
+        if (!scrubbing) return;
+        scrubbing = false;
+        getState().seekTo(getState().elapsed);
       },
 
       setVolume(v) {

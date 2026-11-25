@@ -16,6 +16,14 @@ export const streamUrl = (base: string, t: Track, quality: Quality, canFlac: boo
 /* Turns loud masters down to the target loudness; never boosts quiet ones. */
 export const normalizationGain = (lufs: number | null) => (lufs === null ? 1 : Math.min(1, 10 ** ((TARGET_LUFS - lufs) / 20)));
 
+const RAMP_SECONDS = 0.03;
+
+/* Glide a gain to its new level over a few ms; jumping the value is audible as a click. */
+export const rampGain = (param: AudioParam, level: number, now: number) => {
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(level, now, RAMP_SECONDS / 3);
+};
+
 type Options = {
   base: Promise<string>;
   quality: () => Quality;
@@ -57,9 +65,9 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   const applyVolume = () => {
     for (const s of [cur, next]) {
       const level = s === cur && !muted ? volume * normalizationGain(s.track?.loudnessLufs ?? null) : 0;
-      if (s.gain) {
+      if (s.gain && ctx) {
         s.el.volume = 1;
-        s.gain.gain.value = level;
+        rampGain(s.gain.gain, level, ctx.currentTime);
       } else {
         s.el.volume = level;
       }

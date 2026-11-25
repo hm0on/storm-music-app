@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from 'vitest';
-import { createAudioEngine, normalizationGain, streamUrl } from './audioEngine';
+import { createAudioEngine, normalizationGain, rampGain, streamUrl } from './audioEngine';
 import type { Track } from './types';
 
 const tr = (id: string, loudnessLufs: number | null = null): Track => ({
@@ -98,5 +98,15 @@ describe('engine', () => {
     pre.currentTime = 3;
     pre.fire('timeupdate');
     expect(time).toHaveBeenCalledWith(3);
+  });
+});
+
+describe('gain ramp', () => {
+  test('volume changes glide instead of jumping (no clicks)', () => {
+    const param = { value: 1, setTargetAtTime: vi.fn(), cancelScheduledValues: vi.fn() };
+    rampGain(param as unknown as AudioParam, 0.3, 12);
+    expect(param.cancelScheduledValues).toHaveBeenCalledWith(12);
+    expect(param.setTargetAtTime).toHaveBeenCalledWith(0.3, 12, expect.any(Number));
+    expect(param.value).toBe(1);
   });
 });
