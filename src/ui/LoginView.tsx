@@ -48,7 +48,7 @@ export const LoginView = () => {
   }, [round, store]);
 
   return (
-    <div className="login">
+    <div className="login" data-tauri-drag-region>
       <div className="login__panel">
         <h1 className="login__title">{t('loginTitle')}</h1>
         <p className="login__hint">{t('loginHint')}</p>

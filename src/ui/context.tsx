@@ -29,3 +29,6 @@ export const fmt = (s: number) => {
   const total = Math.max(0, Math.floor(s));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
+
+/** macOS window with the overlay title bar: the traffic lights sit over the top-left corner. */
+export const MAC_OVERLAY = IS_MAC && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

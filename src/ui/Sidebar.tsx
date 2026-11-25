@@ -46,8 +46,8 @@ export const Sidebar = () => {
 
   return (
     <nav className="sidebar" id="sidebar" aria-label={t('navigation')} inert={!open}>
-      <div className="sidebar__inner">
-        <div className="sidebar__head">
+      <div className="sidebar__inner" data-tauri-drag-region>
+        <div className="sidebar__head" data-tauri-drag-region>
           <p className="sidebar__title"><Logo /></p>
           <button className="icon-btn icon-btn--sm" type="button" aria-label={t('hideSidebar')} onClick={() => s().toggleSidebar()}>
             <SidebarIcon />

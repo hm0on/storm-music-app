@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isStringKey } from '../i18n';
 import { current } from '../player/queue';
-import { useApp, usePlayer, useT } from './context';
+import { MAC_OVERLAY, useApp, usePlayer, useT } from './context';
 import { NowPlaying, type NowRefs } from './NowPlaying';
 import { Search, type SearchRefs } from './Search';
 import { MenuButton, Sidebar } from './Sidebar';
@@ -106,11 +106,11 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
 
   const active = !idle || searchOpen || view !== 'now';
   return (
-    <div className="player" data-idle={String(!active)} data-sidebar={sidebar ? 'open' : 'closed'}>
-      <canvas className="art" ref={art} aria-hidden="true" />
+    <div className="player" data-idle={String(!active)} data-sidebar={sidebar ? 'open' : 'closed'} data-mac-overlay={MAC_OVERLAY || undefined}>
+      <canvas className="art" ref={art} aria-hidden="true" data-tauri-drag-region />
       <Sidebar />
       <MenuButton ref={menu} />
-      <main className="stage" ref={stage} data-view={view} aria-label={t('player')}>
+      <main className="stage" ref={stage} data-view={view} aria-label={t('player')} data-tauri-drag-region>
         <NowPlaying ref={now} />
         {view === 'library' && <LibraryView />}
         {view === 'queue' && <QueueView />}
