@@ -45,7 +45,7 @@ export const Search = forwardRef<SearchRefs, { onOpenChange: (open: boolean) => 
     const timer = window.setTimeout(() => {
       source.search(q)
         .then((r) => setResult({ q, ...r }))
-        .catch(() => { setResult({ q, tracks: [], artists: [] }); store.getState().showToast('errorNetwork'); })
+        .catch((e) => { setResult({ q, tracks: [], artists: [] }); store.getState().fail(e); })
         .finally(() => setBusy(false));
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);

@@ -149,3 +149,41 @@ describe('wave feedback and errors', () => {
     expect(engine.loaded.at(-1)).toBe('b');
   });
 });
+
+describe('likes and search', () => {
+  test('playing from likes is a list: shuffle and repeat work', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().playList([tr('x'), tr('y'), tr('z')], 0, 'likes');
+    store.getState().toggleShuffle();
+    store.getState().cycleRepeat();
+    expect(store.getState().queue!.shuffle).toBe(true);
+    expect(store.getState().queue!.repeat).toBe('one');
+  });
+
+  test('an artist from search starts that artist wave', async () => {
+    const source = fakeSource([[tr('a')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().startWave(['artist:42']);
+    expect(source.wave).toHaveBeenCalledWith(['artist:42']);
+    expect(store.getState().queue!.context.kind).toBe('wave');
+  });
+
+  test('a network failure is a toast, not a sign-out', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.setState({ status: 'ready' });
+    store.getState().fail({ kind: 'network', message: 'offline' });
+    expect(store.getState().toast).toBe('errorNetwork');
+    expect(store.getState().status).toBe('ready');
+  });
+
+  test('liking adds the track to loaded likes, unliking removes it', async () => {
+    const source = fakeSource([[tr('a')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().loadLikes();
+    await store.getState().startWave();
+    await store.getState().toggleLike();
+    expect(store.getState().likes!.map((t) => t.id)).toEqual(['a', 'l1', 'l2']);
+    await store.getState().toggleLike();
+    expect(store.getState().likes!.map((t) => t.id)).toEqual(['l1', 'l2']);
+  });
+});
