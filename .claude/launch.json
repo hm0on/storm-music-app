@@ -6,9 +6,17 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "-c",
-        "import http.server as s\nclass H(s.SimpleHTTPRequestHandler):\n    def end_headers(self):\n        self.send_header('Cache-Control', 'no-store')\n        super().end_headers()\nclass Srv(s.ThreadingHTTPServer):\n    request_queue_size = 128\n    daemon_threads = True\nSrv(('127.0.0.1', 5173), H).serve_forever()"
+        "import os\nos.chdir('prototype')\nimport http.server as s\nclass H(s.SimpleHTTPRequestHandler):\n    def end_headers(self):\n        self.send_header('Cache-Control', 'no-store')\n        super().end_headers()\nclass Srv(s.ThreadingHTTPServer):\n    request_queue_size = 128\n    daemon_threads = True\nSrv(('127.0.0.1', 5173), H).serve_forever()"
       ],
       "port": 5173
+    },
+    {
+      "name": "app",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev"
+      ],
+      "port": 1420
     }
   ]
 }
