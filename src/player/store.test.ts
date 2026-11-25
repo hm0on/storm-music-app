@@ -114,3 +114,38 @@ describe('boot and auth', () => {
     expect(engine.pause).toHaveBeenCalled();
   });
 });
+
+describe('wave feedback and errors', () => {
+  test('radioStarted once, trackStarted per track, trackFinished on end', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')], [tr('e')]]);
+    const store = createPlayerStore({ source, engine });
+    await store.getState().startWave();
+    engine.emit('ended');
+    const kinds = source.events.map((e) => `${e.kind}:${e.trackId ?? ''}`);
+    expect(kinds.filter((k) => k.startsWith('radioStarted'))).toHaveLength(1);
+    expect(kinds).toContain('trackStarted:a');
+    expect(kinds).toContain('trackFinished:a');
+    expect(kinds).toContain('trackStarted:b');
+    expect(source.events.find((e) => e.kind === 'trackFinished')!.playedSec).toBe(200);
+  });
+
+  test('a skip reports the track being left, not the next one', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]);
+    const store = createPlayerStore({ source, engine });
+    await store.getState().startWave();
+    store.getState().nextTrack();
+    const skips = source.events.filter((e) => e.kind === 'skip');
+    expect(skips.map((e) => e.trackId)).toEqual(['a']);
+  });
+
+  test('a track error shows a toast and moves on', async () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]), engine });
+    await store.getState().startWave();
+    engine.emit('error');
+    expect(store.getState().toast).toBe('errorTrack');
+    expect(engine.loaded.at(-1)).toBe('b');
+  });
+});

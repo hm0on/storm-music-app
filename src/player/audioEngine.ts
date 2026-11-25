@@ -1,0 +1,117 @@
+/* The real Engine: two <audio> elements (current + preloaded next) fed by the local stream
+   server, with optional Web Audio gain for loudness normalisation. Only the current element's
+   events reach the app, so a late error or end from a previous track is ignored. */
+import type { Engine, EngineEvent } from './ports';
+import type { Quality } from './store';
+import type { Track } from './types';
+
+const BASE_CODECS = ['aac-mp4', 'aac', 'he-aac-mp4', 'he-aac', 'mp3'];
+const TARGET_LUFS = -14;
+
+export const streamUrl = (base: string, t: Track, quality: Quality, canFlac: boolean) => {
+  const codecs = canFlac ? ['flac-mp4', ...BASE_CODECS] : BASE_CODECS;
+  return `${base}/${encodeURIComponent(t.id)}?quality=${quality}&codecs=${codecs.join(',')}`;
+};
+
+/* Turns loud masters down to the target loudness; never boosts quiet ones. */
+export const normalizationGain = (lufs: number | null) => (lufs === null ? 1 : Math.min(1, 10 ** ((TARGET_LUFS - lufs) / 20)));
+
+type Options = {
+  base: Promise<string>;
+  quality: () => Quality;
+  makeAudio?: () => HTMLAudioElement;
+  useWebAudio?: boolean;
+};
+
+type Slot = { el: HTMLAudioElement; track: Track | null; gain: GainNode | null };
+
+export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio(), useWebAudio = true }: Options): Engine => {
+  const handlers = new Map<EngineEvent, Set<(arg?: unknown) => void>>();
+  const emit = (ev: EngineEvent, arg?: unknown) => handlers.get(ev)?.forEach((cb) => cb(arg));
+  let ctx: AudioContext | null = null;
+  let volume = 1;
+  let muted = false;
+  let wantPlay = false;
+
+  const slot = (): Slot => {
+    const el = makeAudio();
+    el.preload = 'auto';
+    el.crossOrigin = 'anonymous';
+    const s: Slot = { el, track: null, gain: null };
+    if (useWebAudio && typeof AudioContext !== 'undefined') {
+      ctx ??= new AudioContext();
+      s.gain = ctx.createGain();
+      ctx.createMediaElementSource(el).connect(s.gain).connect(ctx.destination);
+    }
+    el.addEventListener('timeupdate', () => { if (s === cur) emit('time', el.currentTime); });
+    el.addEventListener('ended', () => { if (s === cur) emit('ended'); });
+    el.addEventListener('error', () => { if (s === cur && s.track) emit('error'); });
+    el.addEventListener('playing', () => { if (s === cur) emit('playing'); });
+    return s;
+  };
+
+  let cur = slot();
+  let next = slot();
+  const canFlac = () => cur.el.canPlayType('audio/mp4; codecs="flac"') !== '';
+
+  const applyVolume = () => {
+    for (const s of [cur, next]) {
+      const level = s === cur && !muted ? volume * normalizationGain(s.track?.loudnessLufs ?? null) : 0;
+      if (s.gain) {
+        s.el.volume = 1;
+        s.gain.gain.value = level;
+      } else {
+        s.el.volume = level;
+      }
+    }
+  };
+
+  const point = async (s: Slot, t: Track) => {
+    s.track = t;
+    const url = streamUrl(await base, t, quality(), canFlac());
+    if (s.track === t) s.el.src = url;
+  };
+
+  return {
+    load(t) {
+      // always switch elements, so anything the old one still reports is ignored
+      if (next.track?.id !== t.id) void point(next, t);
+      [cur, next] = [next, cur];
+      next.el.pause();
+      next.track = null;
+      next.el.removeAttribute('src');
+      next.el.load();
+      cur.el.currentTime = 0;
+      applyVolume();
+      if (wantPlay) this.play();
+    },
+    play() {
+      wantPlay = true;
+      void ctx?.resume();
+      cur.el.play()?.catch(() => { /* not loaded yet: autoplay continues on canplay */ });
+    },
+    pause() {
+      wantPlay = false;
+      cur.el.pause();
+    },
+    seek(sec) { cur.el.currentTime = sec; },
+    setVolume(v, m) {
+      volume = v;
+      muted = m;
+      applyVolume();
+    },
+    preload(t) {
+      if (!t) {
+        next.track = null;
+        return;
+      }
+      if (next.track?.id !== t.id) void point(next, t);
+    },
+    currentTime: () => cur.el.currentTime,
+    on(ev, cb) {
+      if (!handlers.has(ev)) handlers.set(ev, new Set());
+      handlers.get(ev)!.add(cb);
+      return () => { handlers.get(ev)?.delete(cb); };
+    },
+  };
+};

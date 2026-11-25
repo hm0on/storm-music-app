@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { api, isTauri } from './api';
+import { createAudioEngine } from './player/audioEngine';
 import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
@@ -19,8 +20,11 @@ export const App = () => {
   const deps = useMemo(() => {
     const fake = !isTauri() || new URLSearchParams(window.location.search).has('fake');
     const source = fake ? new FakeSource() : new YandexSource();
-    const engine = new FakeEngine();
-    const store = createPlayerStore({
+    let store: ReturnType<typeof createPlayerStore> | null = null;
+    const engine = fake
+      ? new FakeEngine()
+      : createAudioEngine({ base: api.streamBase(), quality: () => store?.getState().quality ?? 'hq' });
+    store = createPlayerStore({
       source,
       engine,
       auth: fake ? undefined : { status: api.authStatus, account: api.account },

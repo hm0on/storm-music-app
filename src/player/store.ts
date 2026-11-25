@@ -109,6 +109,9 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
     /* Make `q` current: load its track, start playing, preload the next one. */
     const enter = (q: QueueState, { autoplay = true } = {}) => {
       set({ queue: q, elapsed: 0, playing: autoplay ? true : getState().playing });
+      if (q.context.kind === 'wave') {
+        source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
+      }
       engine.load(current(q));
       if (getState().playing) engine.play();
       engine.preload(upcoming(q)[0] ?? null);
@@ -124,6 +127,17 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
     };
 
     engine.on('time', (t) => set({ elapsed: Number(t) || 0 }));
+    engine.on('error', () => {
+      const q = getState().queue;
+      if (!q) return;
+      getState().showToast('errorTrack');
+      const n = next(q);
+      if (n) enter(n);
+      else {
+        set({ playing: false });
+        engine.pause();
+      }
+    });
     engine.on('ended', () => {
       const q = getState().queue;
       if (!q) return;
@@ -160,6 +174,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       async startWave(seeds) {
         const batch = await source.wave(seeds);
         if (!batch.tracks.length) return;
+        source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
         enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks));
       },
 
@@ -297,6 +312,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
     };
   });
 
+  engine.setVolume(store.getState().volume, store.getState().muted);
   return store;
 };
 

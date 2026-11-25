@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { describe, expect, test, vi } from 'vitest';
+import { createAudioEngine, normalizationGain, streamUrl } from './audioEngine';
+import type { Track } from './types';
+
+const tr = (id: string, loudnessLufs: number | null = null): Track => ({
+  id, albumId: null, title: id, artists: ['a'], durationMs: 1000, coverUrl: null, accentColor: null, params: null, loudnessLufs, liked: false,
+});
+
+/* A stand-in <audio>: records src, lets tests fire media events. */
+class FakeAudio extends EventTarget {
+  src = '';
+  currentTime = 0;
+  volume = 1;
+  paused = true;
+  preload = '';
+  crossOrigin: string | null = null;
+  flac = '';
+  canPlayType(type: string) { return type.includes('flac') ? this.flac : 'probably'; }
+  play() { this.paused = false; return Promise.resolve(); }
+  pause() { this.paused = true; }
+  load() {}
+  removeAttribute(name: string) { if (name === 'src') this.src = ''; }
+  fire(type: string) { this.dispatchEvent(new Event(type)); }
+}
+
+const engineWith = (flac = '') => {
+  const made: FakeAudio[] = [];
+  const engine = createAudioEngine({
+    base: Promise.resolve('http://127.0.0.1:9100/stream/s'),
+    quality: () => 'lossless',
+    makeAudio: () => { const a = new FakeAudio(); a.flac = flac; made.push(a); return a as unknown as HTMLAudioElement; },
+    useWebAudio: false,
+  });
+  return { engine, made };
+};
+
+describe('stream url', () => {
+  test('leaves out flac-mp4 when the webview cannot play it', () => {
+    const url = streamUrl('http://h/stream/s', tr('7'), 'lossless', false);
+    expect(url).toBe('http://h/stream/s/7?quality=lossless&codecs=aac-mp4,aac,he-aac-mp4,he-aac,mp3');
+  });
+
+  test('asks for flac-mp4 first when it can', () => {
+    expect(streamUrl('http://h/stream/s', tr('7'), 'lossless', true)).toContain('codecs=flac-mp4,aac-mp4');
+  });
+});
+
+describe('normalisation', () => {
+  test('loud tracks are turned down towards -14 LUFS', () => expect(normalizationGain(-8)).toBeCloseTo(0.501, 3));
+  test('unknown loudness keeps full volume', () => expect(normalizationGain(null)).toBe(1));
+  test('quiet tracks are never boosted', () => expect(normalizationGain(-20)).toBe(1));
+});
+
+describe('engine', () => {
+  test('uses the flac check of the webview', async () => {
+    const { engine, made } = engineWith('maybe');
+    engine.load(tr('1'));
+    await vi.waitFor(() => expect(made.find((a) => a.src.includes('/1?'))?.src).toContain('codecs=flac-mp4'));
+  });
+
+  test('a late error from the previous track is ignored', async () => {
+    const { engine, made } = engineWith();
+    const errors = vi.fn();
+    engine.on('error', errors);
+    engine.load(tr('A'));
+    await vi.waitFor(() => expect(made.some((a) => a.src.includes('/A?'))).toBe(true));
+    const a = made.find((x) => x.src.includes('/A?'))!;
+    engine.load(tr('B'));
+    await vi.waitFor(() => expect(made.some((x) => x.src.includes('/B?'))).toBe(true));
+    a.fire('error');
+    expect(errors).not.toHaveBeenCalled();
+    made.find((x) => x.src.includes('/B?'))!.fire('error');
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  test('volume applies the track normalisation and mute', async () => {
+    const { engine, made } = engineWith();
+    engine.load(tr('L', -8));
+    engine.setVolume(0.8, false);
+    await vi.waitFor(() => expect(made.some((a) => a.src.includes('/L?'))).toBe(true));
+    const el = made.find((a) => a.src.includes('/L?'))!;
+    expect(el.volume).toBeCloseTo(0.8 * 0.501, 2);
+    engine.setVolume(0.8, true);
+    expect(el.volume).toBe(0);
+  });
+
+  test('a preloaded track is reused instead of fetched again', async () => {
+    const { engine, made } = engineWith();
+    engine.load(tr('1'));
+    engine.preload(tr('2'));
+    await vi.waitFor(() => expect(made.some((a) => a.src.includes('/2?'))).toBe(true));
+    const pre = made.find((a) => a.src.includes('/2?'))!;
+    engine.load(tr('2'));
+    await vi.waitFor(() => expect(engine.currentTime()).toBe(pre.currentTime));
+    const time = vi.fn();
+    engine.on('time', time);
+    pre.currentTime = 3;
+    pre.fire('timeupdate');
+    expect(time).toHaveBeenCalledWith(3);
+  });
+});
