@@ -1,0 +1,32 @@
+export type TrackParams = { bpm: number; energy: number; hue: number };
+
+export type Track = {
+  id: string;
+  albumId: string | null;
+  title: string;
+  artists: string[];
+  durationMs: number;
+  coverUrl: string | null;
+  accentColor: string | null;
+  params: TrackParams | null;
+  /** Integrated loudness (R128 `i`), used for volume normalisation. */
+  loudnessLufs: number | null;
+  liked: boolean;
+};
+
+export type PlayContext =
+  | { kind: 'wave'; sessionId: string; batchId: string }
+  | { kind: 'list'; source: 'likes' | 'search' };
+
+export type Repeat = 'off' | 'all' | 'one';
+
+export type QueueState = {
+  context: PlayContext;
+  tracks: Track[];
+  /** Play order as indices into `tracks`. */
+  order: number[];
+  /** Index into `tracks` of the current track. */
+  index: number;
+  shuffle: boolean;
+  repeat: Repeat;
+};
