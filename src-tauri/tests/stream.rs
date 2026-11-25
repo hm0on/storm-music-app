@@ -1,0 +1,126 @@
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use axum::{
+    body::Body,
+    http::{header, HeaderMap, Response, StatusCode},
+    routing::get,
+    Router,
+};
+use storm_lib::error::CoreResult;
+use storm_lib::model::{Account, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
+use storm_lib::source::Source;
+use storm_lib::stream;
+
+const KEY: &str = "000102030405060708090a0b0c0d0e0f";
+const CT: &str = "c6a03934838a5d8567468b69adc5d6766357018681d5a2095162a7f879e9331569f7a570bdbe80abcba050434cac9eb2899c191d005ff40f68640c65a08ac269";
+
+struct FakeSource {
+    url: String,
+}
+
+#[async_trait]
+impl Source for FakeSource {
+    async fn account(&self) -> CoreResult<Account> { unimplemented!() }
+    async fn wave_new(&self, _: Option<Vec<String>>) -> CoreResult<WaveBatch> { unimplemented!() }
+    async fn wave_tracks(&self, _: &str, _: &[String]) -> CoreResult<WaveBatch> { unimplemented!() }
+    async fn feedback(&self, _: WaveEvent) -> CoreResult<()> { unimplemented!() }
+    async fn likes(&self) -> CoreResult<Vec<Track>> { unimplemented!() }
+    async fn set_liked(&self, _: &str, _: bool) -> CoreResult<()> { unimplemented!() }
+    async fn search(&self, _: &str) -> CoreResult<SearchResult> { unimplemented!() }
+    async fn stream_info(&self, id: &str, _: &str, _: &[String]) -> CoreResult<StreamInfo> {
+        Ok(StreamInfo { url: format!("{}/{id}", self.url), key: Some(KEY.into()), codec: "aac-mp4".into(), bitrate: 256 })
+    }
+}
+
+/// A CDN stand-in: serves the encrypted vector with Range support; `/broken` fails.
+async fn upstream(headers: HeaderMap) -> Response<Body> {
+    let data = hex::decode(CT).unwrap();
+    let total = data.len();
+    let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("bytes="));
+    let Some(range) = range else {
+        return Response::builder().status(200).header(header::CONTENT_LENGTH, total).body(Body::from(data)).unwrap();
+    };
+    let (a, b) = range.split_once('-').unwrap();
+    let start: usize = a.parse().unwrap();
+    let end: usize = if b.is_empty() { total - 1 } else { b.parse::<usize>().unwrap().min(total - 1) };
+    if start >= total {
+        return Response::builder().status(416).header(header::CONTENT_RANGE, format!("bytes */{total}")).body(Body::empty()).unwrap();
+    }
+    Response::builder()
+        .status(206)
+        .header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{total}"))
+        .header(header::CONTENT_LENGTH, end - start + 1)
+        .body(Body::from(data[start..=end].to_vec()))
+        .unwrap()
+}
+
+async fn setup() -> String {
+    let cdn = Router::new()
+        .route("/track", get(upstream))
+        .route("/broken", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let cdn_addr = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, cdn).await.unwrap() });
+
+    let source: Arc<dyn Source> = Arc::new(FakeSource { url: format!("http://{cdn_addr}") });
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, stream::router(source)).await.unwrap() });
+    format!("http://{addr}")
+}
+
+fn plain(r: std::ops::Range<u8>) -> Vec<u8> {
+    r.collect()
+}
+
+async fn get_range(base: &str, path: &str, range: Option<&str>) -> reqwest::Response {
+    let mut req = reqwest::Client::new().get(format!("{base}{path}"));
+    if let Some(r) = range {
+        req = req.header("Range", r);
+    }
+    req.send().await.unwrap()
+}
+
+#[tokio::test]
+async fn whole_file_is_decrypted() {
+    let base = setup().await;
+    let res = get_range(&base, "/stream/track?quality=hq&codecs=aac-mp4", None).await;
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["content-type"], "audio/mp4");
+    assert_eq!(res.headers()["accept-ranges"], "bytes");
+    assert_eq!(res.headers()["access-control-allow-origin"], "*");
+    assert_eq!(res.bytes().await.unwrap().to_vec(), plain(0..64));
+}
+
+#[tokio::test]
+async fn open_ended_range_from_unaligned_offset() {
+    let base = setup().await;
+    let res = get_range(&base, "/stream/track", Some("bytes=7-")).await;
+    assert_eq!(res.status(), 206);
+    assert_eq!(res.headers()["content-range"], "bytes 7-63/64");
+    assert_eq!(res.bytes().await.unwrap().to_vec(), plain(7..64));
+}
+
+#[tokio::test]
+async fn closed_range() {
+    let base = setup().await;
+    let res = get_range(&base, "/stream/track", Some("bytes=10-19")).await;
+    assert_eq!(res.status(), 206);
+    assert_eq!(res.bytes().await.unwrap().to_vec(), plain(10..20));
+}
+
+#[tokio::test]
+async fn range_past_the_end_is_416() {
+    let base = setup().await;
+    let res = get_range(&base, "/stream/track", Some("bytes=100-")).await;
+    assert_eq!(res.status(), 416);
+    assert_eq!(res.headers()["content-range"], "bytes */64");
+}
+
+#[tokio::test]
+async fn upstream_failure_is_502() {
+    let base = setup().await;
+    let res = get_range(&base, "/stream/broken", None).await;
+    assert_eq!(res.status(), 502);
+}

@@ -3,6 +3,7 @@ pub mod crypto;
 pub mod error;
 pub mod model;
 pub mod source;
+pub mod stream;
 pub mod yandex;
 
 use std::sync::Arc;
@@ -16,7 +17,9 @@ use yandex::client::YandexClient;
 pub fn run() {
     let client = Arc::new(YandexClient::new(TokenStore::load()));
     let source = Arc::new(YandexSource::new(client.clone()));
-    let state = AppState { client, source, device_code: Default::default(), stream_port: Default::default() };
+    let port = tauri::async_runtime::block_on(stream::start(source.clone() as Arc<dyn source::Source>))
+        .expect("stream server");
+    let state = AppState { client, source, device_code: Default::default(), stream_port: std::sync::RwLock::new(port) };
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
