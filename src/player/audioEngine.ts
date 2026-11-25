@@ -37,6 +37,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   const handlers = new Map<EngineEvent, Set<(arg?: unknown) => void>>();
   const emit = (ev: EngineEvent, arg?: unknown) => handlers.get(ev)?.forEach((cb) => cb(arg));
   let ctx: AudioContext | null = null;
+  let analyser: AnalyserNode | null = null;
   let volume = 1;
   let muted = false;
   let wantPlay = false;
@@ -48,8 +49,16 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     const s: Slot = { el, track: null, gain: null };
     if (useWebAudio && typeof AudioContext !== 'undefined') {
       ctx ??= new AudioContext();
+      if (!analyser) {
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.15;
+      }
       s.gain = ctx.createGain();
-      ctx.createMediaElementSource(el).connect(s.gain).connect(ctx.destination);
+      const src = ctx.createMediaElementSource(el);
+      src.connect(s.gain).connect(ctx.destination);
+      // tapped before the volume, so the ripple reacts the same at any volume
+      src.connect(analyser);
     }
     el.addEventListener('timeupdate', () => { if (s === cur) emit('time', el.currentTime); });
     el.addEventListener('ended', () => { if (s === cur) emit('ended'); });
@@ -130,6 +139,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
       if (next.track?.id !== t.id) void point(next, t);
     },
     currentTime: () => cur.el.currentTime,
+    analyser: () => analyser,
     on(ev, cb) {
       if (!handlers.has(ev)) handlers.set(ev, new Set());
       handlers.get(ev)!.add(cb);

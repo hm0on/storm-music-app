@@ -33,7 +33,48 @@ export type RippleLayout = {
 
 export type MaskRect = { x: number; y: number; w: number; h: number };
 
-type Ring = { r: number; amp: number; thick: number; tail: number; reach: number; lead: number; round: number };
+export type Ring = { r: number; amp: number; thick: number; tail: number; reach: number; lead: number; round: number };
+
+/** A ring's start: when it was emitted (seconds of track time), how bright, and its index (cycles thick/amp). */
+export type Birth = { t: number; amp: number; n: number };
+
+type Geometry = { R: number; r0: number; scale: number };
+
+/* The prototype's clock: one ring every `every` beats from t = 0. */
+export const periodicBirths = (p: RipplePreset, t: number): Birth[] => {
+  const beat = 60 / p.bpm;
+  const period = beat * (p.every || (p.bpm >= 100 ? 3 : 2));
+  const life = p.life * beat;
+  const nNow = Math.max(0, Math.floor(t / period + 1e-9));
+  const span = Math.ceil(life / period) + 1;
+  const out: Birth[] = [];
+  for (let n = nNow; n >= Math.max(0, nNow - span); n--) out.push({ t: n * period, amp: p.amp[n % p.amp.length], n });
+  return out;
+};
+
+/* Rings alive at `t` for the given births, with the preset's shape. */
+export const ringsAt = (p: RipplePreset, births: Birth[], t: number, { R, r0, scale }: Geometry, sway = 0): Ring[] => {
+  const life = p.life * (60 / p.bpm);
+  const rings: Ring[] = [];
+  for (const b of births) {
+    const age = t - b.t;
+    if (age < 0 || age >= life) continue;
+    const a = age / life;
+    const thick = p.thick[b.n % p.thick.length] * (1 + a * 0.9) * scale;
+    const tail = Math.min(p.tail, 8) * 0.28 * (0.5 + a) * scale;
+    rings.push({
+      r: Math.max(0.5, r0 + 0.5 + (R - r0) * (1 - Math.pow(1 - a, p.speed)) + sway * 4.5 * scale * (0.6 + 0.4 * a)),
+      amp: b.amp * Math.pow(1 - a, 0.6) * (1 + 0.06 * sway),
+      thick,
+      tail,
+      reach: thick + tail * 3,
+      lead: Math.max(1, 1.25 * scale),
+      // 0 = square (at the cover's edge) → 1 = circle, as the ring travels outward
+      round: r0 > 1 ? Math.min(1, a / 0.45) ** 0.7 : 1,
+    });
+  }
+  return rings;
+};
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const DEFAULT_PALETTE: Palette = {
@@ -53,6 +94,8 @@ export class RippleField {
   glow: HTMLCanvasElement;
   gctx: CanvasRenderingContext2D;
   preset: RipplePreset | null = null;
+  /** Beat-driven ring starts; null = the preset's steady clock. */
+  births: Birth[] | null = null;
   palette: Palette = DEFAULT_PALETTE;
   gain = 1; // overall intensity (visualizer setting)
   r0 = 0; // rings are born at this radius (the cover's edge), in cells
@@ -147,38 +190,17 @@ export class RippleField {
     const p = this.preset!;
     const { dist, cheb, dith, mask, levels, rows, cols, buckets, counts } = this;
     const beat = 60 / p.bpm;
-    // one ring every `every` beats keeps only a few calm waves on screen at once
-    const every = p.every || (p.bpm >= 100 ? 3 : 2);
-    const period = beat * every;
-    const life = p.life * beat;
     const R = this.R * (p.reach || 1);
     const r0 = Math.min(this.r0, R * 0.5);
     const scale = Math.max(0.3, R / 110);
-    const nNow = Math.max(0, Math.floor(t / period + 1e-9));
-    const span = Math.ceil(life / period) + 1;
-    const rings: Ring[] = [];
-
-    for (let n = nNow; n >= Math.max(0, nNow - span); n--) {
-      const age = t - n * period;
-      if (age < 0 || age >= life) continue;
-      const a = age / life;
-      const thick = p.thick[n % p.thick.length] * (1 + a * 0.9) * scale;
-      const tail = Math.min(p.tail, 8) * 0.28 * (0.5 + a) * scale;
-      rings.push({
-        r: Math.max(0.5, r0 + 0.5 + (R - r0) * (1 - Math.pow(1 - a, p.speed)) + sway * 4.5 * scale * (0.6 + 0.4 * a)),
-        amp: p.amp[n % p.amp.length] * Math.pow(1 - a, 0.6) * (1 + 0.06 * sway),
-        thick,
-        tail,
-        reach: thick + tail * 3,
-        lead: Math.max(1, 1.25 * scale),
-        // 0 = square (at the cover's edge) → 1 = circle, as the ring travels outward
-        round: r0 > 1 ? Math.min(1, a / 0.45) ** 0.7 : 1,
-      });
-    }
+    const births = this.births ?? periodicBirths(p, t);
+    const rings = ringsAt(p, births, t, { R, r0, scale }, sway);
+    let lastBirth = -Infinity;
+    for (const b of births) if (b.t <= t && b.t > lastBirth) lastBirth = b.t;
 
     let maxR = 0;
     for (const g of rings) maxR = Math.max(maxR, g.r + 1);
-    const pulse = Math.max(0, 1 - (t - nNow * period) / (beat * 0.45));
+    const pulse = Math.max(0, 1 - (t - lastBirth) / (beat * 0.45));
     // with a cover in the middle the source cluster is hidden behind it
     const coreR = r0 > 1 ? -1 : (1.2 + pulse * 2.6) * Math.max(0.5, scale);
     const gain = this.gain;

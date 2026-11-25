@@ -33,5 +33,7 @@ export interface Engine {
   setVolume(v: number, muted: boolean): void;
   preload(t: Track | null): void;
   currentTime(): number;
+  /** Live spectrum of what is playing, for the beat-synced ripple; null without Web Audio. */
+  analyser?(): AnalyserNode | null;
   on(ev: EngineEvent, cb: (arg?: unknown) => void): () => void;
 }

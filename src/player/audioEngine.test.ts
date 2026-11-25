@@ -122,3 +122,7 @@ describe('blocked autoplay', () => {
     await vi.waitFor(() => expect(paused).toHaveBeenCalled());
   });
 });
+
+test('without Web Audio there is no analyser, so the ripple keeps its steady clock', () => {
+  expect(engineWith().engine.analyser?.()).toBeNull();
+});

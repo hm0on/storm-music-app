@@ -9,7 +9,8 @@ import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LiquidLens } from '../visual/glass';
 import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
-import { RippleField, staticTime, type RipplePreset } from '../visual/ripple';
+import { BeatDetector } from '../visual/beats';
+import { RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -17,6 +18,7 @@ const GAIN = { calm: 0.72, normal: 1, vivid: 1.32 };
 const VIEW_GAIN = { now: 1, library: 0, queue: 0, settings: 0 };
 const PAUSE_SWAY = 1;
 const PAUSE_PERIOD = 3.6;
+const RING_GAP_S = 0.4;
 const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
 
 export type LensHosts = {
@@ -251,6 +253,41 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
     };
 
+    /* ── beats: rings start on the kicks the analyser hears ── */
+    const detector = new BeatDetector();
+    let spectrum = new Uint8Array(0);
+    let births: Birth[] = [];
+    let beatCount = 0;
+    let lastBeatTime = -1;
+    const resetBeats = () => {
+      births = [];
+      detector.reset();
+      lastBeatTime = -1;
+    };
+    const stepBeats = (vt: number) => {
+      const an = engine.analyser?.() ?? null;
+      if (!an || reduced.matches) {
+        field.births = null;
+        return;
+      }
+      if (vt < lastBeatTime - 0.25) resetBeats(); // seeked backwards
+      if (state().playing) {
+        if (spectrum.length !== an.frequencyBinCount) spectrum = new Uint8Array(an.frequencyBinCount);
+        an.getByteFrequencyData(spectrum);
+        const beat = detector.push(spectrum, vt, an.context.sampleRate / an.fftSize);
+        // every kick is heard, but rings keep a little air between them like the prototype's calm waves
+        const last = births[births.length - 1];
+        if (beat && (!last || beat.time - last.t >= RING_GAP_S || beat.strength > 0.9)) {
+          births.push({ t: beat.time, amp: beat.strength, n: beatCount++ });
+          frameDirty = true;
+        }
+        lastBeatTime = vt;
+      }
+      const life = preset.life * (60 / preset.bpm);
+      if (births.length && vt - births[0].t > life) births = births.filter((b) => vt - b.t <= life);
+      field.births = births;
+    };
+
     /* ── paused breathing ── */
     let lastSway = 0;
     let pausedFor = 0;
@@ -275,9 +312,15 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       if (!cover) return;
       let s = 1;
       if (!reduced.matches) {
-        const beat = 60 / preset.bpm;
-        const phase = (vt % beat) / beat;
-        const kick = state().playing ? Math.pow(Math.max(0, 1 - phase / 0.35), 2) : 0;
+        let kick = 0;
+        if (state().playing && field.births) {
+          const last = field.births[field.births.length - 1];
+          if (last && vt >= last.t) kick = last.amp * Math.pow(Math.max(0, 1 - (vt - last.t) / 0.18), 2);
+        } else if (state().playing) {
+          const beat = 60 / preset.bpm;
+          const phase = (vt % beat) / beat;
+          kick = Math.pow(Math.max(0, 1 - phase / 0.35), 2);
+        }
         s = 1 + 0.02 * kick + 0.008 * sway;
       }
       if (Math.abs(s - lastCoverScale) > 1e-4) {
@@ -297,6 +340,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         lastTrackId = t?.id ?? null;
         preset = t ? presetFor(t) : IDLE_PRESET;
         field.setPreset(preset);
+        resetBeats();
         targetPalette();
         requestAnimationFrame(() => { layout(); syncLenses(); });
       }
@@ -330,6 +374,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const vt = reduced.matches ? staticTime(preset) : track() ? engine.currentTime() : nowMs / 1000;
       const sway = reduced.matches ? 0 : nextSway(dt);
+      stepBeats(vt);
       if (frameDirty || vt !== lastFrameT || sway !== lastSway) {
         field.render(vt, sway);
         lastFrameT = vt;
