@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from 'vitest';
-import { createAudioEngine, normalizationGain, rampGain, streamUrl } from './audioEngine';
+import { createAudioEngine, normalizationGain, perceivedGain, rampGain, streamUrl } from './audioEngine';
 import type { Track } from './types';
 
 const tr = (id: string, loudnessLufs: number | null = null): Track => ({
@@ -80,7 +80,7 @@ describe('engine', () => {
     engine.setVolume(0.8, false);
     await vi.waitFor(() => expect(made.some((a) => a.src.includes('/L?'))).toBe(true));
     const el = made.find((a) => a.src.includes('/L?'))!;
-    expect(el.volume).toBeCloseTo(0.8 * 0.501, 2);
+    expect(el.volume).toBeCloseTo(perceivedGain(0.8) * 0.501, 3);
     engine.setVolume(0.8, true);
     expect(el.volume).toBe(0);
   });
@@ -125,4 +125,17 @@ describe('blocked autoplay', () => {
 
 test('without Web Audio there is no analyser, so the ripple keeps its steady clock', () => {
   expect(engineWith().engine.analyser?.()).toBeNull();
+});
+
+describe('volume slider', () => {
+  test('follows hearing: the low end is really quiet, the top is full', () => {
+    expect(perceivedGain(0)).toBe(0);
+    expect(perceivedGain(1)).toBe(1);
+    expect(perceivedGain(0.1)).toBeLessThan(0.01); // below -40 dB
+    expect(perceivedGain(0.5)).toBeLessThan(0.2); // about -18 dB, sounds like "half"
+  });
+
+  test('rises steadily', () => {
+    for (let v = 0.05; v <= 1; v += 0.05) expect(perceivedGain(v)).toBeGreaterThan(perceivedGain(v - 0.05));
+  });
 });

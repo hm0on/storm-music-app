@@ -18,6 +18,10 @@ export const normalizationGain = (lufs: number | null) => (lufs === null ? 1 : M
 
 const RAMP_SECONDS = 0.03;
 
+/* Slider position → amplitude. Hearing is logarithmic, so a linear slider is "loud" almost all
+   the way down; a cubic curve makes equal slider steps sound like equal loudness steps. */
+export const perceivedGain = (v: number) => Math.min(1, Math.max(0, v)) ** 3;
+
 /* Glide a gain to its new level over a few ms; jumping the value is audible as a click. */
 export const rampGain = (param: AudioParam, level: number, now: number) => {
   param.cancelScheduledValues(now);
@@ -74,7 +78,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
 
   const applyVolume = () => {
     for (const s of [cur, next]) {
-      const level = s === cur && !muted ? volume * normalizationGain(s.track?.loudnessLufs ?? null) : 0;
+      const level = s === cur && !muted ? perceivedGain(volume) * normalizationGain(s.track?.loudnessLufs ?? null) : 0;
       if (s.gain && ctx) {
         s.el.volume = 1;
         rampGain(s.gain.gain, level, ctx.currentTime);
