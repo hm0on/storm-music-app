@@ -1,0 +1,139 @@
+//! Thin HTTP client for the (unofficial) Yandex Music API.
+use std::collections::HashSet;
+use std::sync::RwLock;
+
+use reqwest::{Method, RequestBuilder, StatusCode};
+use serde_json::{json, Value};
+
+use super::models;
+use super::sign::{file_info_sign, DESKTOP_CLIENT};
+use crate::error::{CoreError, CoreResult};
+use crate::model::{Account, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
+
+pub const API_BASE: &str = "https://api.music.yandex.net";
+
+pub struct YandexClient {
+    http: reqwest::Client,
+    base: String,
+    token: RwLock<Option<String>>,
+}
+
+impl YandexClient {
+    pub fn new(token: Option<String>) -> Self {
+        Self::with_base(API_BASE.to_string(), token)
+    }
+
+    pub fn with_base(base: String, token: Option<String>) -> Self {
+        let http = reqwest::Client::builder()
+            .user_agent("Storm/0.1")
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .expect("http client");
+        Self { http, base, token: RwLock::new(token) }
+    }
+
+    pub fn set_token(&self, token: Option<String>) {
+        *self.token.write().unwrap() = token;
+    }
+
+    pub fn has_token(&self) -> bool {
+        self.token.read().unwrap().is_some()
+    }
+
+    pub fn http(&self) -> &reqwest::Client {
+        &self.http
+    }
+
+    fn request(&self, method: Method, path: &str) -> RequestBuilder {
+        let req = self.http.request(method, format!("{}{}", self.base, path));
+        match self.token.read().unwrap().as_deref() {
+            Some(t) => req.header("Authorization", format!("OAuth {t}")),
+            None => req,
+        }
+    }
+
+    async fn send(&self, req: RequestBuilder) -> CoreResult<Value> {
+        let res = req.send().await?;
+        let status = res.status();
+        if status == StatusCode::UNAUTHORIZED {
+            return Err(CoreError::Unauthorized);
+        }
+        let body = res.text().await?;
+        if !status.is_success() {
+            return Err(CoreError::Api(format!("{status}: {}", body.chars().take(200).collect::<String>())));
+        }
+        serde_json::from_str(&body).map_err(|e| CoreError::Api(e.to_string()))
+    }
+
+    pub async fn account(&self) -> CoreResult<Account> {
+        models::parse_account(&self.send(self.request(Method::GET, "/account/status")).await?)
+    }
+
+    pub async fn likes_ids(&self, uid: u64) -> CoreResult<Vec<String>> {
+        models::parse_likes_ids(&self.send(self.request(Method::GET, &format!("/users/{uid}/likes/tracks"))).await?)
+    }
+
+    pub async fn tracks(&self, ids: &[String], liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
+        let mut out = Vec::with_capacity(ids.len());
+        for chunk in ids.chunks(100) {
+            let v = self.send(self.request(Method::POST, "/tracks").form(&[("track-ids", chunk.join(","))])).await?;
+            out.extend(models::parse_tracks(&v, liked)?);
+        }
+        Ok(out)
+    }
+
+    pub async fn search(&self, text: &str, liked: &HashSet<String>) -> CoreResult<SearchResult> {
+        let req = self.request(Method::GET, "/search").query(&[("text", text), ("type", "all"), ("page", "0")]);
+        models::parse_search(&self.send(req).await?, liked)
+    }
+
+    pub async fn set_liked(&self, uid: u64, track_id: &str, on: bool) -> CoreResult<()> {
+        let action = if on { "add-multiple" } else { "remove" };
+        self.send(self.request(Method::POST, &format!("/users/{uid}/likes/tracks/{action}")).form(&[("track-ids", track_id)])).await?;
+        Ok(())
+    }
+
+    pub async fn wave_new(&self, seeds: &[String], liked: &HashSet<String>) -> CoreResult<WaveBatch> {
+        let body = json!({ "seeds": seeds, "includeTracksInResponse": true });
+        models::parse_wave_batch(&self.send(self.request(Method::POST, "/rotor/session/new").json(&body)).await?, liked)
+    }
+
+    pub async fn wave_tracks(&self, session: &str, queue: &[String], liked: &HashSet<String>) -> CoreResult<WaveBatch> {
+        let v = self.send(self.request(Method::POST, &format!("/rotor/session/{session}/tracks")).json(&json!({ "queue": queue }))).await?;
+        let mut batch = models::parse_wave_batch(&v, liked)?;
+        if batch.session_id.is_empty() {
+            batch.session_id = session.to_string();
+        }
+        Ok(batch)
+    }
+
+    pub async fn wave_feedback(&self, e: &WaveEvent) -> CoreResult<()> {
+        let mut event = json!({ "type": e.kind, "timestamp": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true) });
+        if let Some(id) = &e.track_id {
+            event["trackId"] = json!(id);
+        }
+        if let Some(s) = e.played_sec {
+            event["totalPlayedSeconds"] = json!(s);
+        }
+        let body = json!({ "event": event, "batchId": e.batch_id });
+        self.send(self.request(Method::POST, &format!("/rotor/session/{}/feedback", e.session_id)).json(&body)).await?;
+        Ok(())
+    }
+
+    pub async fn file_info(&self, track_id: &str, quality: &str, codecs: &[&str]) -> CoreResult<StreamInfo> {
+        let ts = chrono::Utc::now().timestamp();
+        let sign = file_info_sign(ts, track_id, quality, codecs, "encraw");
+        let req = self.request(Method::GET, "/get-file-info")
+            .header("X-Yandex-Music-Client", DESKTOP_CLIENT)
+            .query(&[
+                ("ts", ts.to_string()),
+                ("trackId", track_id.to_string()),
+                ("quality", quality.to_string()),
+                ("codecs", codecs.join(",")),
+                ("transports", "encraw".to_string()),
+                ("sign", sign),
+            ]);
+        models::parse_file_info(&self.send(req).await?)
+    }
+}

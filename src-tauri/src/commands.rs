@@ -1,0 +1,118 @@
+//! Tauri commands: the UI's whole API (typed on the TS side in `src/api.ts`).
+use std::sync::Arc;
+
+use serde::Serialize;
+use tauri::State;
+use tokio::sync::Mutex;
+
+use crate::error::{CoreError, CoreResult};
+use crate::model::{Account, SearchResult, Track, WaveBatch, WaveEvent};
+use crate::source::{Source, YandexSource};
+use crate::yandex::auth::{self, AuthPoll, DeviceCode, TokenStore, OAUTH_BASE};
+use crate::yandex::client::YandexClient;
+
+pub struct AppState {
+    pub client: Arc<YandexClient>,
+    pub source: Arc<YandexSource>,
+    pub device_code: Mutex<Option<String>>,
+    pub stream_port: std::sync::RwLock<u16>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase", tag = "status")]
+pub enum AuthPollResult {
+    Pending,
+    Expired,
+    Done,
+}
+
+/// Wraps a source call: an expired token is dropped so the next start asks to sign in again.
+async fn guard<T>(state: &AppState, r: CoreResult<T>) -> CoreResult<T> {
+    if matches!(r, Err(CoreError::Unauthorized)) {
+        TokenStore::clear();
+        state.client.set_token(None);
+        state.source.forget().await;
+    }
+    r
+}
+
+#[tauri::command]
+pub fn auth_status(state: State<'_, AppState>) -> bool {
+    state.client.has_token()
+}
+
+#[tauri::command]
+pub async fn account(state: State<'_, AppState>) -> CoreResult<Account> {
+    guard(&state, state.source.account().await).await
+}
+
+#[tauri::command]
+pub async fn auth_start(state: State<'_, AppState>) -> CoreResult<DeviceCode> {
+    let code = auth::request_device_code(state.client.http(), OAUTH_BASE).await?;
+    *state.device_code.lock().await = Some(code.device_code.clone());
+    Ok(code)
+}
+
+#[tauri::command]
+pub async fn auth_poll(state: State<'_, AppState>) -> CoreResult<AuthPollResult> {
+    let Some(code) = state.device_code.lock().await.clone() else {
+        return Ok(AuthPollResult::Expired);
+    };
+    match auth::poll_token(state.client.http(), OAUTH_BASE, &code).await? {
+        AuthPoll::Pending => Ok(AuthPollResult::Pending),
+        AuthPoll::Expired => {
+            *state.device_code.lock().await = None;
+            Ok(AuthPollResult::Expired)
+        }
+        AuthPoll::Done(token) => {
+            TokenStore::save(&token)?;
+            state.client.set_token(Some(token));
+            state.source.forget().await;
+            *state.device_code.lock().await = None;
+            Ok(AuthPollResult::Done)
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn logout(state: State<'_, AppState>) -> CoreResult<()> {
+    TokenStore::clear();
+    state.client.set_token(None);
+    state.source.forget().await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn wave_new(state: State<'_, AppState>, seeds: Option<Vec<String>>) -> CoreResult<WaveBatch> {
+    guard(&state, state.source.wave_new(seeds).await).await
+}
+
+#[tauri::command]
+pub async fn wave_tracks(state: State<'_, AppState>, session: String, queue: Vec<String>) -> CoreResult<WaveBatch> {
+    guard(&state, state.source.wave_tracks(&session, &queue).await).await
+}
+
+#[tauri::command]
+pub async fn wave_feedback(state: State<'_, AppState>, event: WaveEvent) -> CoreResult<()> {
+    guard(&state, state.source.feedback(event).await).await
+}
+
+#[tauri::command]
+pub async fn likes(state: State<'_, AppState>) -> CoreResult<Vec<Track>> {
+    guard(&state, state.source.likes().await).await
+}
+
+#[tauri::command]
+pub async fn set_liked(state: State<'_, AppState>, id: String, on: bool) -> CoreResult<()> {
+    guard(&state, state.source.set_liked(&id, on).await).await
+}
+
+#[tauri::command]
+pub async fn search(state: State<'_, AppState>, q: String) -> CoreResult<SearchResult> {
+    guard(&state, state.source.search(&q).await).await
+}
+
+#[tauri::command]
+pub fn stream_port(state: State<'_, AppState>) -> u16 {
+    *state.stream_port.read().unwrap()
+}

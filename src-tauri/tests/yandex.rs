@@ -1,0 +1,93 @@
+use std::sync::Arc;
+
+use axum::{http::StatusCode, routing::any, Router};
+use storm_lib::error::CoreError;
+use storm_lib::yandex::auth::{parse_token_response, AuthPoll};
+use storm_lib::yandex::client::YandexClient;
+use storm_lib::yandex::models::{parse_file_info, parse_likes_ids, parse_search, parse_tracks, parse_wave_batch};
+
+fn fixture(name: &str) -> serde_json::Value {
+    let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn wave_session_has_playable_tracks() {
+    let batch = parse_wave_batch(&fixture("rotor_session_new"), &Default::default()).unwrap();
+    assert!(!batch.session_id.is_empty());
+    assert!(!batch.batch_id.is_empty());
+    assert!(!batch.tracks.is_empty());
+    for t in &batch.tracks {
+        assert!(t.duration_ms > 0, "{}", t.id);
+        assert!(t.cover_url.as_deref().unwrap_or("https://").starts_with("https://"));
+        assert!(!t.artists.is_empty());
+    }
+}
+
+#[test]
+fn wave_keeps_placeholder_params_for_the_ui_to_judge() {
+    let batch = parse_wave_batch(&fixture("rotor_session_new"), &Default::default()).unwrap();
+    assert!(batch.tracks.iter().all(|t| t.params.is_some()));
+}
+
+#[test]
+fn wave_tracks_response_parses_without_session_id() {
+    let batch = parse_wave_batch(&fixture("rotor_session_tracks"), &Default::default()).unwrap();
+    assert!(!batch.tracks.is_empty());
+}
+
+#[test]
+fn tracks_carry_loudness_and_album() {
+    let tracks = parse_tracks(&fixture("tracks"), &Default::default()).unwrap();
+    assert_eq!(tracks.len(), 5);
+    assert!(tracks.iter().all(|t| t.album_id.is_some()));
+    assert!(tracks.iter().any(|t| t.loudness_lufs.is_some()));
+}
+
+#[test]
+fn likes_ids_include_album() {
+    let ids = parse_likes_ids(&fixture("likes_tracks")).unwrap();
+    assert_eq!(ids.len(), 5);
+    assert!(ids.iter().all(|id| id.contains(':')));
+}
+
+#[test]
+fn search_has_tracks_and_artists() {
+    let r = parse_search(&fixture("search"), &Default::default()).unwrap();
+    assert!(!r.tracks.is_empty());
+    assert_eq!(r.artists[0].name, "Lovi");
+    assert!(r.artists[0].cover_url.as_deref().unwrap().starts_with("https://"));
+}
+
+#[test]
+fn file_info_has_codec_and_key() {
+    let info = parse_file_info(&fixture("get_file_info")).unwrap();
+    assert_eq!(info.codec, "flac-mp4");
+    assert_eq!(info.key.as_deref(), Some("000102030405060708090a0b0c0d0e0f"));
+    assert_eq!(info.url, "https://example.invalid/track");
+}
+
+#[test]
+fn device_token_pending_and_done() {
+    let pending = serde_json::json!({ "error": "authorization_pending", "error_description": "User has not yet authorized" });
+    assert!(matches!(parse_token_response(&pending), Ok(AuthPoll::Pending)));
+    let expired = serde_json::json!({ "error": "expired_token" });
+    assert!(matches!(parse_token_response(&expired), Ok(AuthPoll::Expired)));
+    let done = serde_json::json!({ "access_token": "abc", "expires_in": 31536000, "token_type": "bearer" });
+    match parse_token_response(&done) {
+        Ok(AuthPoll::Done(token)) => assert_eq!(token, "abc"),
+        other => panic!("unexpected {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn http_401_becomes_unauthorized() {
+    let app = Router::new().fallback(any(|| async { (StatusCode::UNAUTHORIZED, "{\"error\":{\"name\":\"session-expired\"}}") }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let client = Arc::new(YandexClient::with_base(format!("http://{addr}"), Some("token".into())));
+    let err = client.account().await.unwrap_err();
+    assert!(matches!(err, CoreError::Unauthorized), "{err:?}");
+}

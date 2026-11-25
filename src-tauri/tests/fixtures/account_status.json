@@ -1,0 +1,68 @@
+{
+ "result": {
+  "account": {
+   "now": "2026-11-25T21:50:46+00:00",
+   "uid": 1,
+   "login": "test",
+   "region": 225,
+   "regionCode": "test",
+   "fullName": "test",
+   "secondName": "test",
+   "firstName": "test",
+   "displayName": "test",
+   "birthday": "test",
+   "serviceAvailable": null,
+   "hostedUser": null,
+   "child": false,
+   "nonOwnerFamilyMember": false
+  },
+  "permissions": {
+   "until": "2026-11-26T21:50:46+00:00",
+   "values": [
+    "landing-play",
+    "feed-play",
+    "radio-play",
+    "mix-play",
+    "radio-skips",
+    "library-cache",
+    "library-play",
+    "high-quality",
+    "ads-skips",
+    "non-shuffled-play",
+    "background-play",
+    "play-premium-tracks",
+    "auto-flow",
+    "play-full-tracks",
+    "play-radio-full-tracks"
+   ],
+   "default": [
+    "landing-play",
+    "feed-play",
+    "radio-play",
+    "mix-play"
+   ]
+  },
+  "subscription": null,
+  "subeditor": false,
+  "subeditorLevel": 0,
+  "pretrialActive": false,
+  "masterhub": null,
+  "plus": {
+   "hasPlus": true,
+   "isTutorialCompleted": true
+  },
+  "hasOptions": [
+   "alice-pro",
+   "bookmate",
+   "lumen"
+  ],
+  "defaultEmail": "test",
+  "userhash": "test"
+ },
+ "invocationInfo": {
+  "hostname": "hostname",
+  "req-id": "test",
+  "app-name": "music-accounts",
+  "exec-duration-millis": 10
+ }
+}

@@ -1,0 +1,890 @@
+{
+ "result": {
+  "batchId": "1795643447241038-18262049365534764555.9Jfv",
+  "pumpkin": false,
+  "sequence": [
+   {
+    "liked": false,
+    "track": {
+     "id": "157679038",
+     "realId": "157679038",
+     "title": "High Forever",
+     "version": "Marlon Hoffstadt Remix",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 229220,
+     "fileSize": 0,
+     "r128": {
+      "i": -7.38,
+      "tp": 0.54,
+      "importantSecs": 229
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 4.5,
+      "outStart": 222.1,
+      "outStop": 224.4
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "c5b59b60.a.44835383-1",
+        "uri": "avatars.yandex.net/get-music-content/20372582/c5b59b60.a.44835383-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "pop",
+        "dance",
+        "soundtrack"
+       ],
+       "id": 2451207,
+       "name": "Petite Meller",
+       "various": false
+      },
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "d934d3fb.a.44708702-1",
+        "uri": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "dance",
+        "electronics",
+        "house"
+       ],
+       "id": 980457,
+       "name": "Marlon Hoffstadt",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 44708702,
+       "title": "High Forever",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "c5b59b60.a.44835383-1",
+          "uri": "avatars.yandex.net/get-music-content/20372582/c5b59b60.a.44835383-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "dance",
+          "soundtrack"
+         ],
+         "id": 2451207,
+         "name": "Petite Meller",
+         "various": false
+        },
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "d934d3fb.a.44708702-1",
+          "uri": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "dance",
+          "electronics",
+          "house"
+         ],
+         "id": 980457,
+         "name": "Marlon Hoffstadt",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+        "derivedColors": {
+         "average": "#446e7c",
+         "waveText": "#c1f0ff",
+         "miniPlayer": "#a2c2cc",
+         "accent": "#7ba8b6"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+       "derivedColors": {
+        "average": "#446e7c",
+        "waveText": "#c1f0ff",
+        "miniPlayer": "#a2c2cc",
+        "accent": "#7ba8b6"
+       },
+       "disclaimers": [],
+       "genre": "dance",
+       "labels": [
+        {
+         "id": 4186824,
+         "name": "CD Projekt"
+        }
+       ],
+       "likesCount": 312,
+       "metaTagId": "58e3c0796ebb3476087d191b",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+       "recent": true,
+       "releaseDate": "2026-10-15T00:00:00+03:00",
+       "trackCount": 1,
+       "version": "Marlon Hoffstadt Remix",
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+     "derivedColors": {
+      "average": "#202031",
+      "waveText": "#c1c1ff",
+      "miniPlayer": "#a8a8c6",
+      "accent": "#8383ae"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/19035207/d934d3fb.a.44708702-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": true,
+      "hasAvailableTextLyrics": true
+     },
+     "disclaimers": [],
+     "trackSource": "OWN"
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "148845542",
+     "realId": "148845542",
+     "title": "STARLY",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 113450,
+     "fileSize": 0,
+     "r128": {
+      "i": -6.34,
+      "tp": 0.01,
+      "importantSecs": 113
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 1.5,
+      "outStart": 111.9,
+      "outStop": 113.3
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "7adfcbfd.p.18045461/",
+        "uri": "avatars.yandex.net/get-music-content/9867886/7adfcbfd.p.18045461/%%",
+        "type": "from-artist-photos"
+       },
+       "cutoutCover": {
+        "uri": "avatars.yandex.net/get-music-content/16334817/14c6a6fc.c.998661/%%"
+       },
+       "disclaimers": [],
+       "genres": [
+        "electronics",
+        "phonkgenre",
+        "dance"
+       ],
+       "id": 18045461,
+       "name": "SKWLKR",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 40953433,
+       "title": "STARLY",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "7adfcbfd.p.18045461/",
+          "uri": "avatars.yandex.net/get-music-content/9867886/7adfcbfd.p.18045461/%%",
+          "type": "from-artist-photos"
+         },
+         "cutoutCover": {
+          "uri": "avatars.yandex.net/get-music-content/16334817/14c6a6fc.c.998661/%%"
+         },
+         "disclaimers": [],
+         "genres": [
+          "electronics",
+          "phonkgenre",
+          "dance"
+         ],
+         "id": 18045461,
+         "name": "SKWLKR",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/20031403/9a185aa1.a.40953433-1/%%",
+        "derivedColors": {
+         "average": "#212227",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b1b3bd",
+         "accent": "#9093a1"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/20031403/9a185aa1.a.40953433-1/%%",
+       "derivedColors": {
+        "average": "#212227",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b1b3bd",
+        "accent": "#9093a1"
+       },
+       "disclaimers": [],
+       "genre": "electronics",
+       "labels": [
+        {
+         "id": 35880,
+         "name": "Союз Мьюзик"
+        }
+       ],
+       "likesCount": 209,
+       "metaTagId": "58e3c0796ebb3476087d1936",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/20031403/9a185aa1.a.40953433-1/%%",
+       "recent": false,
+       "releaseDate": "2026-03-13T00:00:00+03:00",
+       "trackCount": 1,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/20031403/9a185aa1.a.40953433-1/%%",
+     "derivedColors": {
+      "average": "#212227",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b1b3bd",
+      "accent": "#9093a1"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/20031403/9a185aa1.a.40953433-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.9690101,
+     "hue": 100.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "142837589",
+     "realId": "142837589",
+     "title": "freedom",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 151270,
+     "fileSize": 0,
+     "r128": {
+      "i": -6.4,
+      "tp": 2.3,
+      "importantSecs": 151
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 2.3,
+      "outStart": 149.7,
+      "outStop": 151.1
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "0db04993.a.40608789-1",
+        "uri": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "alternative",
+        "electronics",
+        "pop"
+       ],
+       "id": 23968441,
+       "name": "campthehills",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 40608789,
+       "title": "campthehills",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "0db04993.a.40608789-1",
+          "uri": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "alternative",
+          "electronics",
+          "pop"
+         ],
+         "id": 23968441,
+         "name": "campthehills",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [
+        147972977,
+        142837589
+       ],
+       "childContent": false,
+       "contentWarning": "explicit",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+        "derivedColors": {
+         "average": "#999999",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b7b7b7",
+         "accent": "#999999"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+       "derivedColors": {
+        "average": "#999999",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b7b7b7",
+        "accent": "#999999"
+       },
+       "disclaimers": [
+        "explicit",
+        "exclamationIcon:671a23afcec5646906723a52",
+        "descriptionText:67370c8e13b92b0a60256675"
+       ],
+       "genre": "alternative",
+       "labels": [
+        {
+         "id": 2442,
+         "name": "Broke"
+        }
+       ],
+       "likesCount": 553,
+       "metaTagId": "58e3c0796ebb3476087d1902",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+       "recent": false,
+       "releaseDate": "2026-02-27T00:00:00+03:00",
+       "trackCount": 8,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 5
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+     "derivedColors": {
+      "average": "#999999",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b7b7b7",
+      "accent": "#999999"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/18172800/0db04993.a.40608789-1/%%",
+     "lyricsAvailable": false,
+     "best": true,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "52606667",
+     "realId": "52606667",
+     "title": "Mine",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 159010,
+     "fileSize": 0,
+     "r128": {
+      "i": -8.81,
+      "tp": 1.8,
+      "importantSecs": 159
+     },
+     "fade": {
+      "inStart": 0.1,
+      "inStop": 1.5,
+      "outStart": 155.8,
+      "outStop": 157.5
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "9c0fd943.a.42211155-1",
+        "uri": "avatars.yandex.net/get-music-content/16450533/9c0fd943.a.42211155-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "pop",
+        "electronics",
+        "dance"
+       ],
+       "id": 6889064,
+       "name": "Slayyyter",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 8152257,
+       "title": "Mine",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "9c0fd943.a.42211155-1",
+          "uri": "avatars.yandex.net/get-music-content/16450533/9c0fd943.a.42211155-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "electronics",
+          "dance"
+         ],
+         "id": 6889064,
+         "name": "Slayyyter",
+         "various": false
+        },
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "bc7209db.a.8152257-1",
+          "uri": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "estrada",
+          "rock"
+         ],
+         "id": 4222042,
+         "name": "Petticoat",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [
+        52606667
+       ],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+        "derivedColors": {
+         "average": "#1e1e1e",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b7b7b7",
+         "accent": "#999999"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+       "derivedColors": {
+        "average": "#1e1e1e",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b7b7b7",
+        "accent": "#999999"
+       },
+       "disclaimers": [],
+       "genre": "pop",
+       "labels": [
+        {
+         "id": 1511729,
+         "name": "Slayyyter"
+        },
+        {
+         "id": 137080,
+         "name": "Big Beat"
+        }
+       ],
+       "likesCount": 236,
+       "metaTagId": "58e3c0796ebb3476087d190b",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+       "recent": false,
+       "releaseDate": "2019-07-26T00:00:00+03:00",
+       "trackCount": 2,
+       "version": "Petticoat Remix",
+       "veryImportant": false,
+       "year": 2019,
+       "trackPosition": {
+        "volume": 1,
+        "index": 2
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+     "derivedColors": {
+      "average": "#1e1e1e",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b7b7b7",
+      "accent": "#999999"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/98892/bc7209db.a.8152257-1/%%",
+     "lyricsAvailable": false,
+     "best": true,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": true,
+      "hasAvailableTextLyrics": true
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ],
+     "mixFade": {
+      "inStart": 0.0,
+      "inStop": 1.106,
+      "outStart": 117.168,
+      "outStop": 124.973
+     }
+    },
+    "trackParameters": {
+     "bpm": 123,
+     "energy": 0.81848013,
+     "hue": 69.0,
+     "userCollectionHue": 136,
+     "mixFade": {
+      "inStart": 0.0,
+      "inStop": 1.106,
+      "outStart": 117.168,
+      "outStop": 124.973
+     }
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "140658965",
+     "realId": "140658965",
+     "title": "9PM in Shibuya",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 147690,
+     "fileSize": 0,
+     "r128": {
+      "i": -11.18,
+      "tp": 0.05,
+      "importantSecs": 147
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 1.5,
+      "outStart": 142.6,
+      "outStop": 147.5
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "c8cdd3b5.a.40298585-1",
+        "uri": "avatars.yandex.net/get-music-content/17655650/c8cdd3b5.a.40298585-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "rap",
+        "folk",
+        "pop"
+       ],
+       "id": 17399286,
+       "name": "ADTurnUp",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 37260157,
+       "title": "9PM in Shibuya",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "c8cdd3b5.a.40298585-1",
+          "uri": "avatars.yandex.net/get-music-content/17655650/c8cdd3b5.a.40298585-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "rap",
+          "folk",
+          "pop"
+         ],
+         "id": 17399286,
+         "name": "ADTurnUp",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/14715139/4355b704.a.37260157-1/%%",
+        "derivedColors": {
+         "average": "#3a3d52",
+         "waveText": "#c1c9ff",
+         "miniPlayer": "#abaec3",
+         "accent": "#888ca9"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/14715139/4355b704.a.37260157-1/%%",
+       "derivedColors": {
+        "average": "#3a3d52",
+        "waveText": "#c1c9ff",
+        "miniPlayer": "#abaec3",
+        "accent": "#888ca9"
+       },
+       "disclaimers": [],
+       "genre": "rap",
+       "labels": [
+        {
+         "id": 4734989,
+         "name": "AdTurnUp"
+        }
+       ],
+       "likesCount": 51,
+       "metaTagId": "58e3c0796ebb3476087d18fa",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/14715139/4355b704.a.37260157-1/%%",
+       "recent": false,
+       "releaseDate": "2023-10-20T00:00:00+03:00",
+       "trackCount": 1,
+       "veryImportant": false,
+       "year": 2023,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/14715139/4355b704.a.37260157-1/%%",
+     "derivedColors": {
+      "average": "#3a3d52",
+      "waveText": "#c1c9ff",
+      "miniPlayer": "#abaec3",
+      "accent": "#888ca9"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/14715139/4355b704.a.37260157-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ],
+     "mixFade": {
+      "inStart": 22.734,
+      "inStop": 30.293,
+      "outStart": 128.507,
+      "outStop": 136.066
+     }
+    },
+    "trackParameters": {
+     "bpm": 127,
+     "energy": 0.28291172,
+     "hue": 199.0,
+     "userCollectionHue": 136,
+     "mixFade": {
+      "inStart": 22.734,
+      "inStop": 30.293,
+      "outStart": 128.507,
+      "outStop": 136.066
+     }
+    },
+    "type": "track"
+   }
+  ],
+  "terminated": false,
+  "unknownSession": false,
+  "offlineRecommenderData": []
+ },
+ "invocationInfo": {
+  "hostname": "hostname",
+  "req-id": "test",
+  "app-name": "music-wave",
+  "exec-duration-millis": 298
+ }
+}

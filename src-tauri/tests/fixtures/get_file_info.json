@@ -1,0 +1,24 @@
+{
+ "result": {
+  "downloadInfo": {
+   "trackId": "144703685",
+   "quality": "lossless",
+   "codec": "flac-mp4",
+   "bitrate": 0,
+   "transport": "encraw",
+   "key": "000102030405060708090a0b0c0d0e0f",
+   "gain": false,
+   "urls": [
+    "https://example.invalid/track"
+   ],
+   "url": "https://example.invalid/track",
+   "realId": "144703685"
+  }
+ },
+ "invocationInfo": {
+  "hostname": "hostname",
+  "req-id": "1795643447616257-6021488269250201597",
+  "app-name": "music-resource-provider",
+  "exec-duration-millis": 14
+ }
+}

@@ -1,0 +1,808 @@
+{
+ "result": {
+  "acceptedSeeds": [
+   {
+    "tag": "onyourwave",
+    "type": "user",
+    "value": "onyourwave"
+   }
+  ],
+  "batchId": "1795643446909496-432653118894923480.OmVm",
+  "descriptionSeed": {
+   "tag": "onyourwave",
+   "type": "user",
+   "value": "onyourwave"
+  },
+  "pumpkin": false,
+  "radioSessionId": "SXrr-jaVSpuhNfYj9yq-7BNo",
+  "sequence": [
+   {
+    "liked": false,
+    "track": {
+     "id": "144703685",
+     "realId": "144703685",
+     "title": "will we be okay?",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 199340,
+     "fileSize": 0,
+     "r128": {
+      "i": -9.52,
+      "tp": -0.3,
+      "importantSecs": 199
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 1.5,
+      "outStart": 195.4,
+      "outStop": 198.8
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "bf6642d0.a.40101544-1",
+        "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "pop",
+        "dance",
+        "african"
+       ],
+       "id": 249296,
+       "name": "Lovi",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 40101544,
+       "title": "will we be okay? (Slowed)",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "bf6642d0.a.40101544-1",
+          "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "dance",
+          "african"
+         ],
+         "id": 249296,
+         "name": "Lovi",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [
+        144703685
+       ],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+        "derivedColors": {
+         "average": "#49494a",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b7b7b8",
+         "accent": "#989899"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "derivedColors": {
+        "average": "#49494a",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b7b7b8",
+        "accent": "#989899"
+       },
+       "disclaimers": [],
+       "genre": "dance",
+       "labels": [
+        {
+         "id": 5954860,
+         "name": "EPSILE"
+        }
+       ],
+       "likesCount": 41,
+       "metaTagId": "58e3c0796ebb3476087d191b",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "recent": false,
+       "releaseDate": "2026-01-16T00:00:00+03:00",
+       "trackCount": 2,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 2
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+     "derivedColors": {
+      "average": "#49494a",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b7b7b8",
+      "accent": "#989899"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+     "lyricsAvailable": false,
+     "best": true,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": true,
+      "hasAvailableTextLyrics": true
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.3405619,
+     "hue": 180.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "158329513",
+     "realId": "158329513",
+     "title": "Daisy",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 253090,
+     "fileSize": 0,
+     "r128": {
+      "i": -3.35,
+      "tp": 1.81,
+      "importantSecs": 253
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 1.5,
+      "outStart": 241.3,
+      "outStop": 246.3
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "506bc2e3.a.44979262-1",
+        "uri": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "pop",
+        "electronics",
+        "rap"
+       ],
+       "id": 10504257,
+       "name": "2hollis",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 44979262,
+       "title": "Pirouette",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "506bc2e3.a.44979262-1",
+          "uri": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "electronics",
+          "rap"
+         ],
+         "id": 10504257,
+         "name": "2hollis",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [
+        158329501,
+        158329500,
+        158329499
+       ],
+       "childContent": false,
+       "contentWarning": "explicit",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+        "derivedColors": {
+         "average": "#cd9564",
+         "waveText": "#ffdec1",
+         "miniPlayer": "#dcb592",
+         "accent": "#cd9564"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+       "derivedColors": {
+        "average": "#cd9564",
+        "waveText": "#ffdec1",
+        "miniPlayer": "#dcb592",
+        "accent": "#cd9564"
+       },
+       "disclaimers": [
+        "explicit",
+        "exclamationIcon:671a23afcec5646906723a52",
+        "descriptionText:67370c8e13b92b0a60256675"
+       ],
+       "genre": "rap",
+       "labels": [
+        {
+         "id": 5850610,
+         "name": "TUNE WAVE"
+        }
+       ],
+       "likesCount": 8156,
+       "metaTagId": "58e3c0796ebb3476087d18fa",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+       "recent": true,
+       "releaseDate": "2026-11-11T00:00:00+03:00",
+       "trackCount": 16,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 16
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+     "derivedColors": {
+      "average": "#a3a328",
+      "waveText": "#ffffc1",
+      "miniPlayer": "#ffff70",
+      "accent": "#ffff33"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/20855185/506bc2e3.a.44979262-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN"
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "155659109",
+     "realId": "155659109",
+     "title": "it`s like u can`t decide",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 189830,
+     "fileSize": 0,
+     "r128": {
+      "i": -8.6,
+      "tp": -0.41,
+      "importantSecs": 189
+     },
+     "fade": {
+      "inStart": 0.0,
+      "inStop": 1.5,
+      "outStart": 186.0,
+      "outStop": 189.7
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "72456384.a.43911693-1",
+        "uri": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "electronics"
+       ],
+       "id": 19058559,
+       "name": "qyurisuu",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 43911693,
+       "title": "it's like u can't decide",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "72456384.a.43911693-1",
+          "uri": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "electronics"
+         ],
+         "id": 19058559,
+         "name": "qyurisuu",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [
+        155659109
+       ],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+        "derivedColors": {
+         "average": "#828080",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b8b6b6",
+         "accent": "#9a9797"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+       "derivedColors": {
+        "average": "#828080",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b8b6b6",
+        "accent": "#9a9797"
+       },
+       "disclaimers": [],
+       "genre": "electronics",
+       "labels": [
+        {
+         "id": 6338448,
+         "name": "qyurisuu"
+        }
+       ],
+       "likesCount": 51,
+       "metaTagId": "58e3c0796ebb3476087d1936",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+       "recent": false,
+       "releaseDate": "2026-09-10T00:00:00+03:00",
+       "trackCount": 3,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+     "derivedColors": {
+      "average": "#414141",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b7b7b7",
+      "accent": "#999999"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/20372582/72456384.a.43911693-1/%%",
+     "lyricsAvailable": false,
+     "best": true,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "158015086",
+     "realId": "158015086",
+     "title": "In Love With Myself (Slowed Bass Boost)",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 193230,
+     "fileSize": 0,
+     "r128": {
+      "i": -9.11,
+      "tp": 0.47,
+      "importantSecs": 193
+     },
+     "fade": {
+      "inStart": 0.9,
+      "inStop": 1.5,
+      "outStart": 184.7,
+      "outStop": 189.7
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "76faf088.a.44161576-1",
+        "uri": "avatars.yandex.net/get-music-content/20372582/76faf088.a.44161576-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "dance",
+        "electronics",
+        "pop"
+       ],
+       "id": 7072318,
+       "name": "Virtuals",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 44849359,
+       "title": "In Love With Myself (Slowed Bass Boost)",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "76faf088.a.44161576-1",
+          "uri": "avatars.yandex.net/get-music-content/20372582/76faf088.a.44161576-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "dance",
+          "electronics",
+          "pop"
+         ],
+         "id": 7072318,
+         "name": "Virtuals",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/17740720/053c6131.a.44849359-1/%%",
+        "derivedColors": {
+         "average": "#908f92",
+         "waveText": "#e0e0e0",
+         "miniPlayer": "#b7b6b8",
+         "accent": "#98979a"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/17740720/053c6131.a.44849359-1/%%",
+       "derivedColors": {
+        "average": "#908f92",
+        "waveText": "#e0e0e0",
+        "miniPlayer": "#b7b6b8",
+        "accent": "#98979a"
+       },
+       "disclaimers": [],
+       "genre": "dance",
+       "labels": [
+        {
+         "id": 3483004,
+         "name": "VIRTUALS"
+        }
+       ],
+       "likesCount": 17,
+       "metaTagId": "58e3c0796ebb3476087d191b",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/17740720/053c6131.a.44849359-1/%%",
+       "recent": true,
+       "releaseDate": "2026-11-04T00:00:00+03:00",
+       "trackCount": 1,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/17740720/053c6131.a.44849359-1/%%",
+     "derivedColors": {
+      "average": "#908f92",
+      "waveText": "#e0e0e0",
+      "miniPlayer": "#b7b6b8",
+      "accent": "#98979a"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/17740720/053c6131.a.44849359-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN"
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   },
+   {
+    "liked": false,
+    "track": {
+     "id": "157409878",
+     "realId": "157409878",
+     "title": "High Forever",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "storageDir": "",
+     "durationMs": 242900,
+     "fileSize": 0,
+     "r128": {
+      "i": -7.77,
+      "tp": 0.64,
+      "importantSecs": 242
+     },
+     "fade": {
+      "inStart": 0.8,
+      "inStop": 2.3,
+      "outStart": 234.5,
+      "outStop": 237.2
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "available": true,
+       "composer": false,
+       "cover": {
+        "prefix": "e2916ee7.a.43500310-1",
+        "uri": "avatars.yandex.net/get-music-content/20372582/e2916ee7.a.43500310-1/%%",
+        "type": "from-album-cover"
+       },
+       "disclaimers": [],
+       "genres": [
+        "pop",
+        "electronics",
+        "dance"
+       ],
+       "id": 25930821,
+       "name": "Gritos",
+       "various": false
+      }
+     ],
+     "albums": [
+      {
+       "id": 44600663,
+       "title": "High Forever",
+       "type": "single",
+       "artists": [
+        {
+         "available": true,
+         "composer": false,
+         "cover": {
+          "prefix": "e2916ee7.a.43500310-1",
+          "uri": "avatars.yandex.net/get-music-content/20372582/e2916ee7.a.43500310-1/%%",
+          "type": "from-album-cover"
+         },
+         "disclaimers": [],
+         "genres": [
+          "pop",
+          "electronics",
+          "dance"
+         ],
+         "id": 25930821,
+         "name": "Gritos",
+         "various": false
+        }
+       ],
+       "available": true,
+       "availableForMobile": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForPremiumUsers": true,
+       "availablePartially": false,
+       "bests": [],
+       "childContent": false,
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/20305588/b66caf4a.a.44600663-1/%%",
+        "derivedColors": {
+         "average": "#764546",
+         "waveText": "#ffc1c4",
+         "miniPlayer": "#caa4a6",
+         "accent": "#b37e80"
+        }
+       },
+       "coverUri": "avatars.yandex.net/get-music-content/20305588/b66caf4a.a.44600663-1/%%",
+       "derivedColors": {
+        "average": "#764546",
+        "waveText": "#ffc1c4",
+        "miniPlayer": "#caa4a6",
+        "accent": "#b37e80"
+       },
+       "disclaimers": [],
+       "genre": "pop",
+       "labels": [
+        {
+         "id": 6565573,
+         "name": "Gritos"
+        }
+       ],
+       "likesCount": 70,
+       "metaTagId": "58e3c0796ebb3476087d190b",
+       "metaType": "music",
+       "ogImage": "avatars.yandex.net/get-music-content/20305588/b66caf4a.a.44600663-1/%%",
+       "recent": false,
+       "releaseDate": "2026-10-21T00:00:00+03:00",
+       "trackCount": 1,
+       "veryImportant": false,
+       "year": 2026,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/20305588/b66caf4a.a.44600663-1/%%",
+     "derivedColors": {
+      "average": "#310f0f",
+      "waveText": "#ffc1c1",
+      "miniPlayer": "#db9393",
+      "accent": "#cc6565"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/20305588/b66caf4a.a.44600663-1/%%",
+     "lyricsAvailable": false,
+     "best": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "disclaimers": [],
+     "trackSource": "OWN"
+    },
+    "trackParameters": {
+     "bpm": 120,
+     "energy": 0.5,
+     "hue": 23.0,
+     "userCollectionHue": 136
+    },
+    "type": "track"
+   }
+  ],
+  "terminated": false,
+  "offlineRecommenderData": [
+   1,
+   0,
+   0
+  ],
+  "interactive": true
+ },
+ "invocationInfo": {
+  "hostname": "hostname",
+  "req-id": "test",
+  "app-name": "music-wave",
+  "exec-duration-millis": 289
+ }
+}

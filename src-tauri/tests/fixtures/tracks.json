@@ -1,0 +1,662 @@
+{
+ "invocationInfo": {
+  "req-id": "test",
+  "hostname": "hostname",
+  "exec-duration-millis": 11
+ },
+ "result": [
+  {
+   "id": "137107805",
+   "realId": "137107805",
+   "title": "?К0N3Ц..",
+   "version": "Super Slowed",
+   "major": {
+    "id": 0,
+    "name": "-"
+   },
+   "available": true,
+   "availableForPremiumUsers": true,
+   "availableFullWithoutPermission": false,
+   "availableForOptions": [
+    "bookmate"
+   ],
+   "disclaimers": [],
+   "storageDir": "",
+   "durationMs": 96010,
+   "fileSize": 0,
+   "r128": {
+    "i": -3.78,
+    "tp": 1.21
+   },
+   "fade": {
+    "inStart": 0.0,
+    "inStop": 1.6,
+    "outStart": 91.0,
+    "outStop": 96.0
+   },
+   "previewDurationMs": 30000,
+   "artists": [
+    {
+     "id": 11719554,
+     "name": "STAKILLAZ",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-artist-photos",
+      "uri": "avatars.yandex.net/get-music-content/14439424/fd5be7ac.p.11719554/%%",
+      "prefix": "fd5be7ac.p.11719554/"
+     },
+     "genres": [],
+     "disclaimers": []
+    }
+   ],
+   "albums": [
+    {
+     "id": 42389589,
+     "title": "?К0N3Ц..",
+     "type": "single",
+     "metaType": "music",
+     "version": "Versions",
+     "year": 2026,
+     "releaseDate": "2026-06-05T00:00:00+03:00",
+     "coverUri": "avatars.yandex.net/get-music-content/16496077/edcf2228.a.42389589-1/%%",
+     "ogImage": "avatars.yandex.net/get-music-content/16496077/edcf2228.a.42389589-1/%%",
+     "genre": "electronics",
+     "trackCount": 7,
+     "likesCount": 136,
+     "recent": false,
+     "veryImportant": false,
+     "artists": [
+      {
+       "id": 11719554,
+       "name": "STAKILLAZ",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-artist-photos",
+        "uri": "avatars.yandex.net/get-music-content/14439424/fd5be7ac.p.11719554/%%",
+        "prefix": "fd5be7ac.p.11719554/"
+       },
+       "genres": [],
+       "disclaimers": []
+      }
+     ],
+     "labels": [
+      {
+       "id": 4456579,
+       "name": "STAKILLAZ"
+      }
+     ],
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "availableForMobile": true,
+     "availablePartially": false,
+     "bests": [
+      137107805,
+      137107803
+     ],
+     "disclaimers": [],
+     "listeningFinished": false,
+     "trackPosition": {
+      "volume": 1,
+      "index": 3
+     }
+    }
+   ],
+   "coverUri": "avatars.yandex.net/get-music-content/16496077/edcf2228.a.42389589-1/%%",
+   "derivedColors": {
+    "average": "#1e1e1e",
+    "waveText": "#e0e0e0",
+    "miniPlayer": "#b7b7b7",
+    "accent": "#999999"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/16496077/edcf2228.a.42389589-1/%%",
+   "lyricsAvailable": false,
+   "type": "music",
+   "rememberPosition": false,
+   "trackSharingFlag": "COVER_ONLY",
+   "lyricsInfo": {
+    "hasAvailableSyncLyrics": false,
+    "hasAvailableTextLyrics": false
+   },
+   "trackSource": "OWN",
+   "specialAudioResources": [
+    "smart_preview"
+   ]
+  },
+  {
+   "id": "140228655",
+   "realId": "140228655",
+   "title": "CALIFORNIA GURLS - PLUGGNB REMIX",
+   "major": {
+    "id": 0,
+    "name": "-"
+   },
+   "available": true,
+   "availableForPremiumUsers": true,
+   "availableFullWithoutPermission": false,
+   "availableForOptions": [
+    "bookmate"
+   ],
+   "disclaimers": [],
+   "storageDir": "",
+   "durationMs": 103320,
+   "fileSize": 0,
+   "r128": {
+    "i": -3.65,
+    "tp": 0.97
+   },
+   "fade": {
+    "inStart": 0.0,
+    "inStop": 1.5,
+    "outStart": 99.0,
+    "outStop": 103.3
+   },
+   "previewDurationMs": 30000,
+   "artists": [
+    {
+     "id": 24213600,
+     "name": "MINDSAINT",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-album-cover",
+      "uri": "avatars.yandex.net/get-music-content/17784780/214c552a.a.40388594-1/%%",
+      "prefix": "214c552a.a.40388594-1"
+     },
+     "genres": [],
+     "disclaimers": []
+    }
+   ],
+   "albums": [
+    {
+     "id": 37078717,
+     "title": "CALIFORNIA GURLS - PLUGGNB REMIX",
+     "type": "single",
+     "metaType": "music",
+     "year": 2025,
+     "releaseDate": "2025-06-30T00:00:00+03:00",
+     "coverUri": "avatars.yandex.net/get-music-content/14854709/19f38c53.a.37078717-1/%%",
+     "ogImage": "avatars.yandex.net/get-music-content/14854709/19f38c53.a.37078717-1/%%",
+     "genre": "rap",
+     "trackCount": 1,
+     "likesCount": 35,
+     "recent": false,
+     "veryImportant": false,
+     "artists": [
+      {
+       "id": 24213600,
+       "name": "MINDSAINT",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-album-cover",
+        "uri": "avatars.yandex.net/get-music-content/17784780/214c552a.a.40388594-1/%%",
+        "prefix": "214c552a.a.40388594-1"
+       },
+       "genres": [],
+       "disclaimers": []
+      }
+     ],
+     "labels": [],
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "availableForMobile": true,
+     "availablePartially": false,
+     "bests": [],
+     "disclaimers": [],
+     "listeningFinished": false,
+     "trackPosition": {
+      "volume": 1,
+      "index": 1
+     }
+    }
+   ],
+   "coverUri": "avatars.yandex.net/get-music-content/14854709/19f38c53.a.37078717-1/%%",
+   "derivedColors": {
+    "average": "#927439",
+    "waveText": "#ffeac1",
+    "miniPlayer": "#d6c198",
+    "accent": "#c5a76c"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/14854709/19f38c53.a.37078717-1/%%",
+   "lyricsAvailable": false,
+   "type": "music",
+   "rememberPosition": false,
+   "trackSharingFlag": "COVER_ONLY",
+   "lyricsInfo": {
+    "hasAvailableSyncLyrics": false,
+    "hasAvailableTextLyrics": false
+   },
+   "trackSource": "OWN",
+   "specialAudioResources": [
+    "smart_preview"
+   ]
+  },
+  {
+   "id": "147006524",
+   "realId": "147006524",
+   "title": "speed",
+   "contentWarning": "explicit",
+   "major": {
+    "id": 0,
+    "name": "-"
+   },
+   "available": true,
+   "availableForPremiumUsers": true,
+   "availableFullWithoutPermission": false,
+   "availableForOptions": [
+    "bookmate"
+   ],
+   "disclaimers": [
+    "explicit",
+    "exclamationIcon:671a23afcec5646906723a52",
+    "descriptionText:67370c8e13b92b0a60256675"
+   ],
+   "storageDir": "",
+   "durationMs": 85580,
+   "fileSize": 0,
+   "r128": {
+    "i": -8.21,
+    "tp": 1.72
+   },
+   "fade": {
+    "inStart": 0.0,
+    "inStop": 1.5,
+    "outStart": 83.6,
+    "outStop": 85.4
+   },
+   "previewDurationMs": 30000,
+   "artists": [
+    {
+     "id": 16738467,
+     "name": "dabbackwood",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-album-cover",
+      "uri": "avatars.yandex.net/get-music-content/19035207/a398a02b.a.43582471-1/%%",
+      "prefix": "a398a02b.a.43582471-1"
+     },
+     "genres": [],
+     "disclaimers": []
+    }
+   ],
+   "albums": [
+    {
+     "id": 40113036,
+     "title": "speed",
+     "type": "single",
+     "metaType": "music",
+     "contentWarning": "explicit",
+     "year": 2026,
+     "releaseDate": "2026-01-12T00:00:00+03:00",
+     "coverUri": "avatars.yandex.net/get-music-content/16469857/989c01aa.a.40113036-1/%%",
+     "ogImage": "avatars.yandex.net/get-music-content/16469857/989c01aa.a.40113036-1/%%",
+     "genre": "rusrap",
+     "trackCount": 1,
+     "likesCount": 19392,
+     "recent": false,
+     "veryImportant": false,
+     "artists": [
+      {
+       "id": 16738467,
+       "name": "dabbackwood",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-album-cover",
+        "uri": "avatars.yandex.net/get-music-content/19035207/a398a02b.a.43582471-1/%%",
+        "prefix": "a398a02b.a.43582471-1"
+       },
+       "genres": [],
+       "disclaimers": []
+      }
+     ],
+     "labels": [
+      {
+       "id": 2809473,
+       "name": "88 СЕВЕР"
+      }
+     ],
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "availableForMobile": true,
+     "availablePartially": false,
+     "bests": [],
+     "disclaimers": [
+      "explicit",
+      "exclamationIcon:671a23afcec5646906723a52",
+      "descriptionText:67370c8e13b92b0a60256675"
+     ],
+     "listeningFinished": false,
+     "trackPosition": {
+      "volume": 1,
+      "index": 1
+     }
+    }
+   ],
+   "coverUri": "avatars.yandex.net/get-music-content/16469857/989c01aa.a.40113036-1/%%",
+   "derivedColors": {
+    "average": "#804f2f",
+    "waveText": "#ffdac1",
+    "miniPlayer": "#d8b197",
+    "accent": "#c78f6a"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/16469857/989c01aa.a.40113036-1/%%",
+   "lyricsAvailable": false,
+   "type": "music",
+   "rememberPosition": false,
+   "trackSharingFlag": "COVER_ONLY",
+   "lyricsInfo": {
+    "hasAvailableSyncLyrics": true,
+    "hasAvailableTextLyrics": true
+   },
+   "trackSource": "OWN",
+   "specialAudioResources": [
+    "smart_preview"
+   ]
+  },
+  {
+   "id": "41004770",
+   "realId": "41004770",
+   "title": "Lucid Dreams",
+   "contentWarning": "explicit",
+   "major": {
+    "id": 0,
+    "name": "-"
+   },
+   "available": true,
+   "availableForPremiumUsers": true,
+   "availableFullWithoutPermission": false,
+   "availableForOptions": [
+    "bookmate"
+   ],
+   "disclaimers": [
+    "explicit",
+    "exclamationIcon:671a23afcec5646906723a52",
+    "descriptionText:67370c8e13b92b0a60256675"
+   ],
+   "storageDir": "",
+   "durationMs": 239830,
+   "fileSize": 0,
+   "r128": {
+    "i": -7.74,
+    "tp": 0.3
+   },
+   "fade": {
+    "inStart": 0.0,
+    "inStop": 1.5,
+    "outStart": 234.8,
+    "outStop": 239.8
+   },
+   "previewDurationMs": 30000,
+   "artists": [
+    {
+     "id": 5800447,
+     "name": "Juice WRLD",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-artist-photos",
+      "uri": "avatars.yandex.net/get-music-content/176019/318eadb4.p.5800447/%%",
+      "prefix": "318eadb4.p.5800447/"
+     },
+     "genres": [],
+     "disclaimers": [],
+     "cutoutCover": {
+      "uri": "avatars.yandex.net/get-music-content/17784780/877dd19a.c.956391/%%"
+     }
+    }
+   ],
+   "albums": [
+    {
+     "id": 29644163,
+     "title": "Goodbye & Good Riddance",
+     "metaType": "music",
+     "version": "5 Year Anniversary Edition",
+     "contentWarning": "explicit",
+     "year": 2018,
+     "releaseDate": "2023-05-18T00:00:00+03:00",
+     "coverUri": "avatars.yandex.net/get-music-content/10930741/e1f7b302.a.29644163-1/%%",
+     "ogImage": "avatars.yandex.net/get-music-content/10930741/e1f7b302.a.29644163-1/%%",
+     "genre": "rap",
+     "trackCount": 20,
+     "likesCount": 3397,
+     "recent": false,
+     "veryImportant": false,
+     "artists": [
+      {
+       "id": 5800447,
+       "name": "Juice WRLD",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-artist-photos",
+        "uri": "avatars.yandex.net/get-music-content/176019/318eadb4.p.5800447/%%",
+        "prefix": "318eadb4.p.5800447/"
+       },
+       "genres": [],
+       "disclaimers": [],
+       "cutoutCover": {
+        "uri": "avatars.yandex.net/get-music-content/17784780/877dd19a.c.956391/%%"
+       }
+      }
+     ],
+     "labels": [],
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "availableForMobile": true,
+     "availablePartially": false,
+     "bests": [
+      41004770,
+      42089269,
+      40361229
+     ],
+     "disclaimers": [
+      "explicit",
+      "exclamationIcon:671a23afcec5646906723a52",
+      "descriptionText:67370c8e13b92b0a60256675"
+     ],
+     "listeningFinished": false,
+     "trackPosition": {
+      "volume": 1,
+      "index": 3
+     }
+    }
+   ],
+   "coverUri": "avatars.yandex.net/get-music-content/10930741/e1f7b302.a.29644163-1/%%",
+   "derivedColors": {
+    "average": "#999999",
+    "waveText": "#e0e0e0",
+    "miniPlayer": "#b7b7b7",
+    "accent": "#999999"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/10930741/e1f7b302.a.29644163-1/%%",
+   "lyricsAvailable": true,
+   "type": "music",
+   "rememberPosition": false,
+   "trackSharingFlag": "COVER_ONLY",
+   "lyricsInfo": {
+    "hasAvailableSyncLyrics": true,
+    "hasAvailableTextLyrics": true
+   },
+   "trackSource": "OWN",
+   "specialAudioResources": [
+    "smart_preview"
+   ],
+   "clipIds": [
+    21801
+   ]
+  },
+  {
+   "id": "23990869",
+   "realId": "23990869",
+   "title": "Don't Worry  (with Ray Dalton)",
+   "version": "Radio Edit",
+   "major": {
+    "id": 0,
+    "name": "-"
+   },
+   "available": true,
+   "availableForPremiumUsers": true,
+   "availableFullWithoutPermission": false,
+   "availableForOptions": [
+    "bookmate"
+   ],
+   "disclaimers": [],
+   "storageDir": "",
+   "durationMs": 214120,
+   "fileSize": 0,
+   "r128": {
+    "i": -8.37,
+    "tp": 0.76
+   },
+   "fade": {
+    "inStart": 0.1,
+    "inStop": 5.1,
+    "outStart": 209.4,
+    "outStop": 213.4
+   },
+   "previewDurationMs": 30000,
+   "artists": [
+    {
+     "id": 118892,
+     "name": "Madcon",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-artist-photos",
+      "uri": "avatars.yandex.net/get-music-content/32236/32c5e9f0.p.118892/%%",
+      "prefix": "32c5e9f0.p.118892/"
+     },
+     "genres": [],
+     "disclaimers": [],
+     "cutoutCover": {
+      "uri": "avatars.yandex.net/get-music-content/20031403/e871cb32.c.1005417/%%"
+     }
+    },
+    {
+     "id": 1593668,
+     "name": "Ray Dalton",
+     "various": false,
+     "composer": false,
+     "available": true,
+     "cover": {
+      "type": "from-artist-photos",
+      "uri": "avatars.yandex.net/get-music-content/1781407/faa18f32.p.1593668/%%",
+      "prefix": "faa18f32.p.1593668/"
+     },
+     "genres": [],
+     "disclaimers": [],
+     "cutoutCover": {
+      "uri": "avatars.yandex.net/get-music-content/18132539/498d8cd5.c.109038/%%"
+     }
+    }
+   ],
+   "albums": [
+    {
+     "id": 3128191,
+     "title": "HITS 15-16",
+     "type": "compilation",
+     "metaType": "music",
+     "contentWarning": "explicit",
+     "year": 2015,
+     "releaseDate": "2015-12-04T00:00:00+03:00",
+     "coverUri": "avatars.yandex.net/get-music-content/103235/b35bc878.a.3128191-7/%%",
+     "ogImage": "avatars.yandex.net/get-music-content/103235/b35bc878.a.3128191-7/%%",
+     "genre": "pop",
+     "trackCount": 25,
+     "likesCount": 5667,
+     "recent": false,
+     "veryImportant": false,
+     "artists": [
+      {
+       "id": 171,
+       "name": "сборник",
+       "various": true,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-album-cover",
+        "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+        "prefix": "4813bd90.a.15748586-1"
+       },
+       "genres": [],
+       "disclaimers": []
+      }
+     ],
+     "labels": [
+      {
+       "id": 36784,
+       "name": "SBA Production LLC, a Warner Music Group Company"
+      }
+     ],
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "availableForMobile": true,
+     "availablePartially": false,
+     "bests": [
+      23990869,
+      19649078,
+      25063569
+     ],
+     "disclaimers": [
+      "explicit",
+      "exclamationIcon:671a23afcec5646906723a52",
+      "descriptionText:67370c8e13b92b0a60256675"
+     ],
+     "listeningFinished": false,
+     "trackPosition": {
+      "volume": 1,
+      "index": 11
+     }
+    }
+   ],
+   "coverUri": "avatars.yandex.net/get-music-content/103235/b35bc878.a.3128191-7/%%",
+   "derivedColors": {
+    "average": "#999999",
+    "waveText": "#e0e0e0",
+    "miniPlayer": "#b7b7b7",
+    "accent": "#999999"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/103235/b35bc878.a.3128191-7/%%",
+   "lyricsAvailable": true,
+   "type": "music",
+   "rememberPosition": false,
+   "trackSharingFlag": "COVER_ONLY",
+   "lyricsInfo": {
+    "hasAvailableSyncLyrics": true,
+    "hasAvailableTextLyrics": true
+   },
+   "trackSource": "OWN",
+   "specialAudioResources": [
+    "smart_preview"
+   ]
+  }
+ ]
+}
