@@ -74,3 +74,43 @@ describe('player store', () => {
     expect(engine.loaded.at(-1)).toBe('y');
   });
 });
+
+describe('boot and auth', () => {
+  const auth = (signedIn: boolean, hasPlus = true) => ({
+    status: vi.fn(async () => signedIn),
+    account: vi.fn(async () => ({ login: 'x', hasPlus })),
+  });
+
+  test('without a token it shows the login screen', async () => {
+    const store = createPlayerStore({ source: fakeSource([[tr('a')]]), engine: fakeEngine(), auth: auth(false) });
+    await store.getState().boot();
+    expect(store.getState().status).toBe('login');
+  });
+
+  test('with a token it starts the wave and becomes ready', async () => {
+    const source = fakeSource([[tr('a')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), auth: auth(true) });
+    await store.getState().boot();
+    expect(store.getState().status).toBe('ready');
+    expect(source.wave).toHaveBeenCalledTimes(1);
+  });
+
+  test('no Plus shows a toast but keeps playing', async () => {
+    const store = createPlayerStore({ source: fakeSource([[tr('a')]]), engine: fakeEngine(), auth: auth(true, false) });
+    await store.getState().boot();
+    expect(store.getState().toast).toBe('noPlus');
+    expect(store.getState().queue).not.toBeNull();
+  });
+
+  test('an unauthorized error anywhere returns to login and stops playback', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]);
+    source.waveMore = vi.fn(async () => { throw { kind: 'unauthorized', message: '' }; });
+    const store = createPlayerStore({ source, engine, auth: auth(true) });
+    await store.getState().boot();
+    store.getState().nextTrack();
+    await vi.waitFor(() => expect(store.getState().status).toBe('login'));
+    expect(store.getState().queue).toBeNull();
+    expect(engine.pause).toHaveBeenCalled();
+  });
+});

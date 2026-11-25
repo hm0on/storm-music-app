@@ -50,9 +50,20 @@ export type PlayerState = {
   setColorMode(c: ColorMode): void;
   setQuality(q: Quality): void;
   showToast(message: string): void;
+  /** First start: the login screen without a token, otherwise straight into the wave. */
+  boot(): Promise<void>;
+  /** Report a failed source call: unauthorized goes back to login, anything else is a toast. */
+  fail(error: unknown): void;
 };
 
-export type Deps = { source: Source; engine: Engine; storage?: Pick<Storage, 'getItem' | 'setItem'> | null };
+export type AuthPort = {
+  status(): Promise<boolean>;
+  account(): Promise<{ login: string; hasPlus: boolean }>;
+};
+
+export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: Pick<Storage, 'getItem' | 'setItem'> | null };
+
+export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
 const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality' };
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
@@ -60,7 +71,7 @@ const pick = <T extends string>(v: string | null | undefined, allowed: readonly 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const REPEAT_NEXT = { off: 'all', all: 'one', one: 'off' } as const;
 
-export const createPlayerStore = ({ source, engine, storage = null }: Deps) => {
+export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps) => {
   const get = (k: string) => { try { return storage?.getItem(k) ?? null; } catch { return null; } };
   const put = (k: string, v: string) => { try { storage?.setItem(k, v); } catch { /* private mode */ } };
   const storedVolume = parseFloat(get(KEYS.volume) ?? '');
@@ -91,7 +102,7 @@ export const createPlayerStore = ({ source, engine, storage = null }: Deps) => {
             set({ queue: appendWave(latest, tracks, batchId) });
           }
         })
-        .catch(() => getState().showToast('errorNetwork'))
+        .catch((e) => getState().fail(e))
         .finally(() => { fetchingMore = false; });
     };
 
@@ -233,17 +244,17 @@ export const createPlayerStore = ({ source, engine, storage = null }: Deps) => {
           await source.setLiked(t, on);
           const likes = getState().likes;
           if (likes) set({ likes: on ? [{ ...t, liked: true }, ...likes] : likes.filter((x) => x.id !== t.id) });
-        } catch {
+        } catch (e) {
           replaceCurrent((x) => ({ ...x, liked: !on }));
-          getState().showToast('errorNetwork');
+          getState().fail(e);
         }
       },
 
       async loadLikes() {
         try {
           set({ likes: await source.likes() });
-        } catch {
-          getState().showToast('errorNetwork');
+        } catch (e) {
+          getState().fail(e);
         }
       },
 
@@ -258,6 +269,31 @@ export const createPlayerStore = ({ source, engine, storage = null }: Deps) => {
       setColorMode(colorMode) { set({ colorMode }); put(KEYS.color, colorMode); },
       setQuality(quality) { set({ quality }); put(KEYS.quality, quality); },
       showToast(toast) { set({ toast }); },
+
+      async boot() {
+        if (auth && !(await auth.status().catch(() => false))) {
+          set({ status: 'login' });
+          return;
+        }
+        set({ status: 'ready' });
+        auth?.account()
+          .then((a) => { if (!a.hasPlus) getState().showToast('noPlus'); })
+          .catch((e) => getState().fail(e));
+        try {
+          await getState().startWave();
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      fail(error) {
+        if (isUnauthorized(error)) {
+          engine.pause();
+          set({ status: 'login', queue: null, playing: false, likes: null, toast: 'sessionExpired' });
+        } else {
+          getState().showToast('errorNetwork');
+        }
+      },
     };
   });
 

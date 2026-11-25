@@ -1,0 +1,16 @@
+import { api } from '../api';
+import type { Source, WaveEvent } from './ports';
+import type { Track } from './types';
+
+/* The Source the app runs on: everything goes through the Rust core. */
+export class YandexSource implements Source {
+  wave(seeds?: string[]) { return api.waveNew(seeds); }
+  async waveMore(sessionId: string, queue: string[]) {
+    const { batchId, tracks } = await api.waveTracks(sessionId, queue);
+    return { batchId, tracks };
+  }
+  likes() { return api.likes(); }
+  search(q: string) { return api.search(q); }
+  setLiked(t: Track, on: boolean) { return api.setLiked(t.id, on); }
+  feedback(e: WaveEvent) { void api.waveFeedback(e).catch(() => { /* feedback is best effort */ }); }
+}
