@@ -16,6 +16,9 @@ const SHAPES: Pick<RipplePreset, 'thick' | 'amp' | 'segs' | 'gap' | 'tail' | 'of
 /* Yandex sends this exact set for tracks it has not analysed. */
 const isPlaceholder = (p: TrackParams) => p.bpm === 120 && p.energy === 0.5 && p.hue === 23;
 
+/** The track's tempo when Yandex actually analysed it, else null. */
+export const realBpm = (track: Track): number | null => (track.params && !isPlaceholder(track.params) ? track.params.bpm : null);
+
 /* FNV-1a, so presets are stable across sessions. */
 const hash = (s: string) => {
   let h = 0x811c9dc5;

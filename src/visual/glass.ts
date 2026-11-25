@@ -133,6 +133,8 @@ export class LiquidLens {
   region: HTMLCanvasElement;
   rctx: CanvasRenderingContext2D;
   pressed = false;
+  private radiusCss = NaN;
+  private shadeCss = NaN;
 
   constructor(host: HTMLElement, source: HTMLCanvasElement, opts: LensOptions) {
     this.host = host;
@@ -179,9 +181,18 @@ export class LiquidLens {
     host.classList.add('glass--gl');
   }
 
+  /** Re-read the host's CSS (corner radius, --glass-shade); cached because getComputedStyle is costly per frame. */
+  measure() {
+    const cs = getComputedStyle(this.host);
+    this.radiusCss = parseFloat(cs.borderTopLeftRadius) || 0;
+    this.shadeCss = parseFloat(cs.getPropertyValue('--glass-shade'));
+  }
+
   /* Copy the backdrop under the lens (plus a margin for refraction and blur), then shade it. */
   render() {
     const { gl, host, source, opts } = this;
+    if (host.hidden) return;
+    if (Number.isNaN(this.radiusCss)) this.measure();
     const rect = host.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const dpr = source.width / window.innerWidth;
@@ -226,7 +237,7 @@ export class LiquidLens {
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.region);
 
-    const radius = Math.min(parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0, rect.width / 2, rect.height / 2) * dpr;
+    const radius = Math.min(this.radiusCss, rect.width / 2, rect.height / 2) * dpr;
     gl.uniform1i(this.u.u_tex, 0);
     gl.uniform2f(this.u.u_size, w, h);
     gl.uniform2f(this.u.u_texSize, rw, rh);
@@ -239,8 +250,7 @@ export class LiquidLens {
     gl.uniform1f(this.u.u_disperse, opts.disperse);
     gl.uniform1f(this.u.u_dpr, dpr);
     gl.uniform1f(this.u.u_press, this.pressed ? 1 : 0);
-    const cssShade = parseFloat(getComputedStyle(host).getPropertyValue('--glass-shade'));
-    gl.uniform1f(this.u.u_shade, Number.isFinite(cssShade) ? cssShade : opts.shade);
+    gl.uniform1f(this.u.u_shade, Number.isFinite(this.shadeCss) ? this.shadeCss : opts.shade);
     gl.uniform1f(this.u.u_light, opts.light);
 
     gl.clearColor(0, 0, 0, 0);

@@ -3,13 +3,13 @@
    lenses that refract the live artwork. Runs outside React state on requestAnimationFrame. */
 import { useEffect, useRef } from 'react';
 import type { Engine } from '../player/ports';
-import { presetFor } from '../player/preset';
+import { presetFor, realBpm } from '../player/preset';
 import { current } from '../player/queue';
 import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LiquidLens } from '../visual/glass';
 import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
-import { BeatDetector } from '../visual/beats';
+import { BeatTracker, spectralFlux } from '../visual/beats';
 import { RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import type { NowRefs } from './NowPlaying';
 
@@ -19,6 +19,9 @@ const VIEW_GAIN = { now: 1, library: 0, queue: 0, settings: 0 };
 const PAUSE_SWAY = 1;
 const PAUSE_PERIOD = 3.6;
 const RING_GAP_S = 0.4;
+const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
+const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
+const FLUX_BAND_HZ: [number, number] = [30, 8000];
 const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
 
 export type LensHosts = {
@@ -253,35 +256,41 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
     };
 
-    /* ── beats: rings start on the kicks the analyser hears ── */
-    const detector = new BeatDetector();
-    let spectrum = new Uint8Array(0);
+    /* ── beats: a tracker follows the song's rhythm; rings start on its beats ── */
+    const tracker = new BeatTracker();
+    let spectrum = new Float32Array(0);
+    let prevSpectrum = new Float32Array(0);
     let births: Birth[] = [];
     let beatCount = 0;
-    let lastBeatTime = -1;
     const resetBeats = () => {
       births = [];
-      detector.reset();
-      lastBeatTime = -1;
+      tracker.reset();
+      prevSpectrum.fill(-100);
     };
-    const stepBeats = (vt: number) => {
+    const sampleRhythm = () => {
       const an = engine.analyser?.() ?? null;
-      if (!an || reduced.matches) {
+      if (!an || reduced.matches || !state().playing) return;
+      if (spectrum.length !== an.frequencyBinCount) {
+        spectrum = new Float32Array(an.frequencyBinCount);
+        prevSpectrum = new Float32Array(an.frequencyBinCount).fill(-100);
+      }
+      an.getFloatFrequencyData(spectrum);
+      const binHz = an.context.sampleRate / an.fftSize;
+      const lo = Math.max(1, Math.round(FLUX_BAND_HZ[0] / binHz));
+      const hi = Math.min(spectrum.length, Math.round(FLUX_BAND_HZ[1] / binHz));
+      const flux = spectralFlux(prevSpectrum, spectrum, lo, hi) / (hi - lo);
+      prevSpectrum.set(spectrum);
+      for (const beat of tracker.push(flux, engine.currentTime())) {
+        // a ring per beat, but fast songs get every other one so the waves keep some air
+        const last = births[births.length - 1];
+        if (!last || beat.time - last.t >= RING_GAP_S) births.push({ t: beat.time, amp: beat.strength, n: beatCount++ });
+      }
+    };
+    const rhythmTimer = window.setInterval(sampleRhythm, SAMPLE_MS);
+    const stepBeats = (vt: number) => {
+      if (!engine.analyser?.() || reduced.matches) {
         field.births = null;
         return;
-      }
-      if (vt < lastBeatTime - 0.25) resetBeats(); // seeked backwards
-      if (state().playing) {
-        if (spectrum.length !== an.frequencyBinCount) spectrum = new Uint8Array(an.frequencyBinCount);
-        an.getByteFrequencyData(spectrum);
-        const beat = detector.push(spectrum, vt, an.context.sampleRate / an.fftSize);
-        // every kick is heard, but rings keep a little air between them like the prototype's calm waves
-        const last = births[births.length - 1];
-        if (beat && (!last || beat.time - last.t >= RING_GAP_S || beat.strength > 0.9)) {
-          births.push({ t: beat.time, amp: beat.strength, n: beatCount++ });
-          frameDirty = true;
-        }
-        lastBeatTime = vt;
       }
       const life = preset.life * (60 / preset.bpm);
       if (births.length && vt - births[0].t > life) births = births.filter((b) => vt - b.t <= life);
@@ -341,6 +350,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         preset = t ? presetFor(t) : IDLE_PRESET;
         field.setPreset(preset);
         resetBeats();
+        tracker.setPrior(t ? realBpm(t) : null);
         targetPalette();
         requestAnimationFrame(() => { layout(); syncLenses(); });
       }
@@ -348,6 +358,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         lastColor = s.colorMode;
         targetPalette();
       }
+      touchLenses();
       if (s.view !== lastView || s.lang !== lastLang) {
         lastView = s.view;
         lastLang = s.lang;
@@ -358,8 +369,15 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     const unsub = store.subscribe(onState);
 
     /* ── clock ── */
+    // frame costs, readable as window.__stormPerf for profiling
+    const perf = { frames: 0, rippleFrames: 0, ripple: 0, lens: 0 };
+    (window as unknown as { __stormPerf: typeof perf }).__stormPerf = perf;
     let lastNow = performance.now();
+    let lensDirtyUntil = 0;
+    const touchLenses = () => { lensDirtyUntil = performance.now() + 700; };
     const tick = (nowMs: number) => {
+      raf = requestAnimationFrame(tick);
+      if (nowMs - lastNow < 1000 / FPS - 2) return;
       const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
       lastNow = nowMs;
       if (stepPalette(nowMs)) frameDirty = true;
@@ -375,16 +393,32 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const vt = reduced.matches ? staticTime(preset) : track() ? engine.currentTime() : nowMs / 1000;
       const sway = reduced.matches ? 0 : nextSway(dt);
       stepBeats(vt);
-      if (frameDirty || vt !== lastFrameT || sway !== lastSway) {
+      // behind Library/Queue/Settings the ripple is faded out: nothing to draw once it is gone
+      const hidden = field.gain === 0 && gainTarget === 0 && !frameDirty;
+      let drew = false;
+      if (!hidden && (frameDirty || vt !== lastFrameT || sway !== lastSway)) {
+        drew = true;
+        const t0 = performance.now();
         field.render(vt, sway);
+        perf.ripple += performance.now() - t0;
+        perf.rippleFrames++;
         lastFrameT = vt;
         lastSway = sway;
         frameDirty = false;
       }
       renderCoverPulse(vt, sway);
-      for (const lens of lenses.values()) lens.render();
-      raf = requestAnimationFrame(tick);
+      // the lenses only need a new frame when what is behind them changed
+      if (drew || nowMs < lensDirtyUntil) {
+        const t1 = performance.now();
+        for (const [host, lens] of lenses) {
+          if (host === hosts.current.menu && s.sidebar) continue; // faded out while the sidebar is open
+          lens.render();
+        }
+        perf.lens += performance.now() - t1;
+      }
+      perf.frames++;
     };
+    for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.addEventListener(ev, touchLenses, { passive: true });
 
     /* ── boot ── */
     field.setPreset(preset);
@@ -400,7 +434,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     const onResize = () => {
       if (queued) return;
       queued = true;
-      requestAnimationFrame(() => { queued = false; layout(); });
+      requestAnimationFrame(() => {
+        queued = false;
+        layout();
+        for (const lens of lenses.values()) lens.measure();
+        touchLenses();
+      });
     };
     window.addEventListener('resize', onResize);
     const ro = new ResizeObserver(onResize);
@@ -409,6 +448,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
 
     return () => {
       alive = false;
+      window.clearInterval(rhythmTimer);
+      for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
       unsub();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
