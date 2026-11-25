@@ -262,7 +262,7 @@ svg .fill { fill: currentColor; stroke: none; }
   pointer-events: none;
   z-index: 0;
 }
-.play-btn__play { transform: translateX(1px); }
+.play-btn__play { transform: translateX(-1px); } /* the path sits right of centre; keep only a slight optical nudge */
 .play-btn[data-state="playing"] .play-btn__play,
 .play-btn[data-state="paused"] .play-btn__pause { display: none; }
 
