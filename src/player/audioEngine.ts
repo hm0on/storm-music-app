@@ -17,6 +17,10 @@ export const streamUrl = (base: string, t: Track, quality: Quality, canFlac: boo
 export const normalizationGain = (lufs: number | null) => (lufs === null ? 1 : Math.min(1, 10 ** ((TARGET_LUFS - lufs) / 20)));
 
 const RAMP_SECONDS = 0.03;
+/* Soft edges: long enough to lose the click, short enough that pause still feels instant. */
+export const FADE_OUT_S = 0.18;
+export const FADE_IN_S = 0.12;
+export const TRACK_FADE_S = 0.12;
 
 /* Slider position → amplitude. Hearing is logarithmic, so a linear slider is "loud" almost all
    the way down; a cubic curve makes equal slider steps sound like equal loudness steps. */
@@ -35,7 +39,17 @@ type Options = {
   useWebAudio?: boolean;
 };
 
-type Slot = { el: HTMLAudioElement; track: Track | null; gain: GainNode | null };
+type Slot = {
+  el: HTMLAudioElement;
+  track: Track | null;
+  gain: GainNode | null;
+  /** Bumped whenever the slot gets a new source, so a stale fade timer leaves it alone. */
+  gen: number;
+  /** Pending stop at the end of a fade-out. */
+  stop: ReturnType<typeof setTimeout> | null;
+  /** Volume stepping when there is no Web Audio. */
+  stepper: ReturnType<typeof setInterval> | null;
+};
 
 export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio(), useWebAudio = true }: Options): Engine => {
   const handlers = new Map<EngineEvent, Set<(arg?: unknown) => void>>();
@@ -50,7 +64,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     const el = makeAudio();
     el.preload = 'auto';
     el.crossOrigin = 'anonymous';
-    const s: Slot = { el, track: null, gain: null };
+    const s: Slot = { el, track: null, gain: null, gen: 0, stop: null, stepper: null };
     if (useWebAudio && typeof AudioContext !== 'undefined') {
       ctx ??= new AudioContext();
       if (!analyser) {
@@ -76,20 +90,62 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   let next = slot();
   const canFlac = () => cur.el.canPlayType('audio/mp4; codecs="flac"') !== '';
 
-  const applyVolume = () => {
-    for (const s of [cur, next]) {
-      const level = s === cur && !muted ? perceivedGain(volume) * normalizationGain(s.track?.loudnessLufs ?? null) : 0;
-      if (s.gain && ctx) {
-        s.el.volume = 1;
-        rampGain(s.gain.gain, level, ctx.currentTime);
-      } else {
-        s.el.volume = level;
-      }
+  const levelFor = (s: Slot) => (muted ? 0 : perceivedGain(volume) * normalizationGain(s.track?.loudnessLufs ?? null));
+
+  /* Move a slot's loudness to `level` over `seconds` (0 = at once). */
+  const setLevel = (s: Slot, level: number, seconds: number) => {
+    if (s.stepper) {
+      clearInterval(s.stepper);
+      s.stepper = null;
     }
+    if (s.gain && ctx) {
+      s.el.volume = 1;
+      const p = s.gain.gain;
+      const now = ctx.currentTime;
+      if (seconds <= 0) {
+        p.cancelScheduledValues(now);
+        p.setValueAtTime(level, now);
+      } else if (seconds <= RAMP_SECONDS) {
+        rampGain(p, level, now);
+      } else {
+        p.cancelScheduledValues(now);
+        p.setValueAtTime(p.value, now);
+        p.linearRampToValueAtTime(level, now + seconds);
+      }
+      return;
+    }
+    if (seconds <= RAMP_SECONDS) {
+      s.el.volume = level;
+      return;
+    }
+    const from = s.el.volume;
+    const start = Date.now();
+    s.stepper = setInterval(() => {
+      const k = Math.min(1, (Date.now() - start) / (seconds * 1000));
+      s.el.volume = from + (level - from) * k;
+      if (k >= 1 && s.stepper) {
+        clearInterval(s.stepper);
+        s.stepper = null;
+      }
+    }, 10);
   };
+
+  const cancelStop = (s: Slot) => {
+    if (s.stop) clearTimeout(s.stop);
+    s.stop = null;
+  };
+
+  const fadingOut = (s: Slot) => s.stop !== null;
+
+  const applyVolume = () => {
+    if (!fadingOut(cur)) setLevel(cur, levelFor(cur), RAMP_SECONDS);
+  };
+
+  let pendingPreload: Track | null | undefined;
 
   const point = async (s: Slot, t: Track) => {
     s.track = t;
+    s.gen++;
     const url = streamUrl(await base, t, quality(), canFlac());
     if (s.track !== t) return;
     s.el.src = url;
@@ -108,26 +164,65 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     });
   };
 
+  /* Silence a slot that is no longer current: pause it and drop its source. */
+  const retire = (s: Slot) => {
+    cancelStop(s);
+    s.el.pause();
+    s.track = null;
+    s.gen++;
+    s.el.removeAttribute('src');
+    s.el.load();
+    if (pendingPreload !== undefined && s === next) {
+      const t = pendingPreload;
+      pendingPreload = undefined;
+      if (t) void point(next, t);
+    }
+  };
+
   return {
     load(t) {
       // always switch elements, so anything the old one still reports is ignored
-      if (next.track?.id !== t.id) void point(next, t);
+      const old = cur;
+      if (next.track?.id !== t.id) {
+        cancelStop(next);
+        void point(next, t);
+      }
       [cur, next] = [next, cur];
-      next.el.pause();
-      next.track = null;
-      next.el.removeAttribute('src');
-      next.el.load();
+      cancelStop(cur);
       cur.el.currentTime = 0;
-      applyVolume();
+      setLevel(cur, 0, 0);
+      // the old track glides out under the new one instead of being cut
+      if (!old.el.paused && old.el.src) {
+        const gen = old.gen;
+        setLevel(old, 0, TRACK_FADE_S);
+        cancelStop(old);
+        old.stop = setTimeout(() => {
+          old.stop = null;
+          if (old !== cur && old.gen === gen) retire(old);
+        }, TRACK_FADE_S * 1000 + 10);
+      } else {
+        retire(old);
+      }
       if (wantPlay) this.play();
     },
     play() {
       wantPlay = true;
-      if (cur.el.src) startPlayback();
+      const wasStopping = fadingOut(cur);
+      cancelStop(cur);
+      if (!wasStopping && cur.el.paused) setLevel(cur, 0, 0);
+      setLevel(cur, levelFor(cur), FADE_IN_S);
+      if (cur.el.src && cur.el.paused) startPlayback();
     },
     pause() {
       wantPlay = false;
-      cur.el.pause();
+      const s = cur;
+      if (s.el.paused) return;
+      setLevel(s, 0, FADE_OUT_S);
+      cancelStop(s);
+      s.stop = setTimeout(() => {
+        s.stop = null;
+        if (!wantPlay) s.el.pause();
+      }, FADE_OUT_S * 1000 + 10);
     },
     seek(sec) { cur.el.currentTime = sec; },
     setVolume(v, m) {
@@ -136,6 +231,11 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
       applyVolume();
     },
     preload(t) {
+      // the previous track may still be fading out in that slot: preload once it is done
+      if (fadingOut(next)) {
+        pendingPreload = t;
+        return;
+      }
       if (!t) {
         next.track = null;
         return;

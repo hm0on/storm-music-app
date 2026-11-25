@@ -139,3 +139,67 @@ describe('volume slider', () => {
     for (let v = 0.05; v <= 1; v += 0.05) expect(perceivedGain(v)).toBeGreaterThan(perceivedGain(v - 0.05));
   });
 });
+
+describe('soft transitions', () => {
+  const started = async (engine: ReturnType<typeof engineWith>['engine'], made: FakeAudio[], id: string) => {
+    engine.load(tr(id));
+    engine.play();
+    await vi.waitFor(() => expect(made.some((a) => a.src.includes(`/${id}?`))).toBe(true));
+    return made.find((a) => a.src.includes(`/${id}?`))!;
+  };
+
+  test('pause fades out first and stops only at the end of the fade', async () => {
+    const { engine, made } = engineWith();
+    const el = await started(engine, made, 'A');
+    engine.setVolume(1, false);
+    vi.useFakeTimers();
+    engine.pause();
+    expect(el.paused).toBe(false);
+    vi.advanceTimersByTime(90);
+    expect(el.volume).toBeGreaterThan(0);
+    expect(el.volume).toBeLessThan(1);
+    vi.advanceTimersByTime(200);
+    expect(el.paused).toBe(true);
+    vi.useRealTimers();
+  });
+
+  test('play during the fade-out cancels the stop', async () => {
+    const { engine, made } = engineWith();
+    const el = await started(engine, made, 'A');
+    engine.setVolume(1, false);
+    vi.useFakeTimers();
+    engine.pause();
+    vi.advanceTimersByTime(50);
+    engine.play();
+    vi.advanceTimersByTime(400);
+    expect(el.paused).toBe(false);
+    expect(el.volume).toBeCloseTo(1);
+    vi.useRealTimers();
+  });
+
+  test('play fades in from silence', async () => {
+    const { engine, made } = engineWith();
+    engine.setVolume(1, false);
+    const el = await started(engine, made, 'A');
+    engine.pause();
+    await new Promise((r) => setTimeout(r, 250));
+    vi.useFakeTimers();
+    engine.play();
+    expect(el.volume).toBeLessThan(0.2);
+    vi.advanceTimersByTime(300);
+    expect(el.volume).toBeCloseTo(1);
+    vi.useRealTimers();
+  });
+
+  test('switching tracks lets the old one fade out instead of cutting it', async () => {
+    const { engine, made } = engineWith();
+    engine.setVolume(1, false);
+    const a = await started(engine, made, 'A');
+    vi.useFakeTimers();
+    engine.load(tr('B'));
+    expect(a.paused).toBe(false);
+    vi.advanceTimersByTime(300);
+    expect(a.paused).toBe(true);
+    vi.useRealTimers();
+  });
+});
