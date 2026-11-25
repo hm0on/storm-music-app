@@ -2,6 +2,19 @@ import type { Track } from './types';
 
 export type Artist = { id: string; name: string; coverUrl: string | null };
 
+export type Album = { id: string; title: string; year: number | null; coverUrl: string | null; trackCount: number | null; kind: string | null };
+
+export type ArtistPage = {
+  artist: Artist;
+  genres: string[];
+  /** Listeners over the last month. */
+  listeners: number | null;
+  likes: number | null;
+  popular: Track[];
+  albums: Album[];
+  similar: Artist[];
+};
+
 export type WaveEvent = {
   kind: 'radioStarted' | 'trackStarted' | 'trackFinished' | 'skip';
   sessionId: string;
@@ -20,6 +33,8 @@ export interface Source {
   search(q: string): Promise<{ tracks: Track[]; artists: Artist[] }>;
   setLiked(t: Track, on: boolean): Promise<void>;
   feedback(e: WaveEvent): void;
+  artist(id: string): Promise<ArtistPage>;
+  albumTracks(id: string): Promise<Track[]>;
 }
 
 export type EngineEvent = 'time' | 'ended' | 'error' | 'playing' | 'paused';

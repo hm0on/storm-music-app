@@ -38,7 +38,7 @@ export const LibraryView = () => {
   );
 };
 
-const QueueRow = ({ track, now, onPlay }: { track: Track; now: boolean; onPlay?: () => void }) => {
+export const QueueRow = ({ track, now, onPlay }: { track: Track; now: boolean; onPlay?: () => void }) => {
   const t = useT();
   return (
     <li>

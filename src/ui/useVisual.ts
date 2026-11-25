@@ -17,7 +17,7 @@ import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
 const GAIN = { calm: 0.72, normal: 1, vivid: 1.32 };
-const VIEW_GAIN = { now: 1, library: 0, queue: 0, settings: 0 };
+const VIEW_GAIN = { now: 1, library: 0, queue: 0, settings: 0, artist: 0 };
 const PAUSE_SWAY = 1;
 const PAUSE_PERIOD = 3.6;
 const RING_GAP_S = 0.4;

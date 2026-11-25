@@ -1,7 +1,7 @@
 /* Typed wrappers over the Rust commands (src-tauri/src/commands.rs). Errors arrive as
    `{ kind: 'unauthorized' | 'network' | 'api', message }`. */
 import { invoke } from '@tauri-apps/api/core';
-import type { Artist, WaveBatch, WaveEvent } from './player/ports';
+import type { Artist, ArtistPage, WaveBatch, WaveEvent } from './player/ports';
 import type { Track } from './player/types';
 
 export type DeviceCode = { userCode: string; verificationUrl: string; expiresIn: number; interval: number };
@@ -22,5 +22,7 @@ export const api = {
   likes: () => invoke<Track[]>('likes'),
   setLiked: (id: string, on: boolean) => invoke<void>('set_liked', { id, on }),
   search: (q: string) => invoke<{ tracks: Track[]; artists: Artist[] }>('search', { q }),
+  artist: (id: string) => invoke<ArtistPage>('artist', { id }),
+  albumTracks: (id: string) => invoke<Track[]>('album_tracks', { id }),
   streamBase: () => invoke<string>('stream_base'),
 };

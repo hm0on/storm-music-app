@@ -1,6 +1,7 @@
 /* Offline stand-ins for the Yandex source and the audio engine: the UI runs on them in tests and
    with `?fake` in dev. Tracks are the prototype's fictional catalog. */
 import type { Engine, EngineEvent, Source, WaveEvent } from './ports';
+
 import type { Track } from './types';
 
 const CATALOG: [string, string, number, number, number][] = [
@@ -33,6 +34,7 @@ export const fakeTracks = (): Track[] => CATALOG.map(([title, artist, sec, bpm, 
   albumId: null,
   title,
   artists: [artist],
+  artistIds: [`artist-${CATALOG.findIndex((c) => c[1] === artist)}`],
   durationMs: sec * 1000,
   coverUrl: fakeCover(hue),
   accentColor: null,
@@ -62,7 +64,7 @@ export class FakeSource implements Source {
   async search(q: string) {
     const s = q.trim().toLowerCase();
     const tracks = this.tracks.filter((t) => t.title.toLowerCase().includes(s) || t.artists.some((a) => a.toLowerCase().includes(s)));
-    const artists = [...new Set(tracks.flatMap((t) => t.artists))].map((name, i) => ({ id: `artist-${i}`, name, coverUrl: null }));
+    const artists = [...new Set(tracks.flatMap((t) => t.artists))].map((name) => ({ id: `artist-${CATALOG.findIndex((c) => c[1] === name)}`, name, coverUrl: null }));
     return { tracks, artists };
   }
 
@@ -71,6 +73,23 @@ export class FakeSource implements Source {
   }
 
   feedback(e: WaveEvent) { this.events.push(e); }
+
+  async artist(id: string) {
+    const i = Number(id.replace('artist-', '')) || 0;
+    const name = CATALOG[i % CATALOG.length][1];
+    const others = CATALOG.map((c, k) => ({ id: `artist-${k}`, name: c[1], coverUrl: this.tracks[k].coverUrl })).filter((a) => a.name !== name);
+    return {
+      artist: { id, name, coverUrl: this.tracks[i % CATALOG.length].coverUrl },
+      genres: ['electronic', 'ambient'],
+      listeners: 240618,
+      likes: 151,
+      popular: this.tracks.slice(0, 6),
+      albums: this.tracks.slice(0, 5).map((t, k) => ({ id: `album-${k}`, title: t.title, year: 2026 - k, coverUrl: t.coverUrl, trackCount: 8, kind: k ? null : 'single' })),
+      similar: others.slice(0, 6),
+    };
+  }
+
+  async albumTracks() { return this.tracks.slice(2, 6); }
 }
 
 /* Keeps time on a timer instead of playing sound. */

@@ -3,7 +3,7 @@ import { createPlayerStore, type Engine, type Source, type WaveEvent } from './s
 import type { Track } from './types';
 
 const tr = (id: string): Track => ({
-  id, albumId: null, title: id, artists: ['a'], durationMs: 200_000, coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false,
+  id, albumId: null, title: id, artists: ['a'], artistIds: ['1'], durationMs: 200_000, coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false,
 });
 
 const fakeEngine = () => {
@@ -31,6 +31,8 @@ const fakeSource = (batches: Track[][]) => {
     waveMore: vi.fn(async () => ({ batchId: `b${n}`, tracks: batches[n++] ?? [] })),
     likes: vi.fn(async () => [tr('l1'), tr('l2')]),
     search: vi.fn(async () => ({ tracks: [], artists: [] })),
+    artist: vi.fn(async (id: string) => ({ artist: { id, name: 'A', coverUrl: null }, genres: [], listeners: 1, likes: 1, popular: [tr('p1')], albums: [], similar: [] })),
+    albumTracks: vi.fn(async () => [tr('t1'), tr('t2'), tr('t3')]),
     setLiked: vi.fn(async () => {}),
     feedback: (e: WaveEvent) => { events.push(e); },
   };
@@ -224,5 +226,27 @@ describe('play state follows the audio', () => {
     expect(store.getState().playing).toBe(false);
     engine.emit('playing');
     expect(store.getState().playing).toBe(true);
+  });
+});
+
+describe('artist page', () => {
+  test('opening an artist shows their page and back returns to where you were', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().setView('library');
+    store.getState().openArtist('42');
+    expect(store.getState().view).toBe('artist');
+    expect(store.getState().artistId).toBe('42');
+    store.getState().goBack();
+    expect(store.getState().view).toBe('library');
+  });
+
+  test('an album plays from its first track as a list', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource([]);
+    const store = createPlayerStore({ source, engine });
+    await store.getState().playAlbum('7');
+    expect(source.albumTracks).toHaveBeenCalledWith('7');
+    expect(store.getState().queue!.context).toEqual({ kind: 'list', source: 'album' });
+    expect(engine.loaded.at(-1)).toBe('t1');
   });
 });

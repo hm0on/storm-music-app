@@ -1,6 +1,6 @@
 /* Play order, shuffle and repeat (from prototype/js/app.js), plus the wave's endless batches.
    In a wave the order is the server's: shuffle and repeat do not apply. */
-import type { QueueState, Track } from './types';
+import type { ListSource, QueueState, Track } from './types';
 
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
 
@@ -13,7 +13,7 @@ export const waveQueue = (sessionId: string, batchId: string, tracks: Track[]): 
   repeat: 'off',
 });
 
-export const listQueue = (tracks: Track[], index: number, source: 'likes' | 'search'): QueueState => ({
+export const listQueue = (tracks: Track[], index: number, source: ListSource): QueueState => ({
   context: { kind: 'list', source },
   tracks,
   order: identity(tracks.length),

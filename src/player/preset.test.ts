@@ -3,7 +3,7 @@ import { presetFor } from './preset';
 import type { Track } from './types';
 
 const T: Track = {
-  id: '144703685', albumId: '40101544', title: 'will we be okay?', artists: ['Lovi'], durationMs: 180000,
+  id: '144703685', albumId: '40101544', title: 'will we be okay?', artists: ['Lovi'], artistIds: ['249296'], durationMs: 180000,
   coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false,
 };
 

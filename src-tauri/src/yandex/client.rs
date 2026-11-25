@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use super::models;
 use super::sign::{file_info_sign, DESKTOP_CLIENT};
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
+use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
 
 pub const API_BASE: &str = "https://api.music.yandex.net";
 
@@ -86,6 +86,14 @@ impl YandexClient {
     pub async fn search(&self, text: &str, liked: &HashSet<String>) -> CoreResult<SearchResult> {
         let req = self.request(Method::GET, "/search").query(&[("text", text), ("type", "all"), ("page", "0")]);
         models::parse_search(&self.send(req).await?, liked)
+    }
+
+    pub async fn artist_page(&self, id: &str, liked: &HashSet<String>) -> CoreResult<ArtistPage> {
+        models::parse_artist_page(&self.send(self.request(Method::GET, &format!("/artists/{id}/brief-info"))).await?, liked)
+    }
+
+    pub async fn album_tracks(&self, id: &str, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
+        models::parse_album_tracks(&self.send(self.request(Method::GET, &format!("/albums/{id}/with-tracks"))).await?, liked)
     }
 
     pub async fn set_liked(&self, uid: u64, track_id: &str, on: bool) -> CoreResult<()> {

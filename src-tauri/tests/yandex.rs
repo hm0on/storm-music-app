@@ -105,3 +105,36 @@ fn pending_code_is_reused_until_close_to_expiry() {
     assert!(pending.reusable(now + Duration::from_secs(10)));
     assert!(!pending.reusable(now + Duration::from_secs(290)));
 }
+
+#[test]
+fn artist_page_has_header_popular_albums_and_similar() {
+    use storm_lib::yandex::models::parse_artist_page;
+    let page = parse_artist_page(&fixture("artist_brief_info"), &Default::default()).unwrap();
+    assert_eq!(page.artist.name, "Lovi");
+    assert!(page.artist.cover_url.as_deref().unwrap().starts_with("https://"));
+    assert_eq!(page.listeners, Some(240618));
+    assert_eq!(page.likes, Some(151));
+    assert_eq!(page.genres, vec!["pop", "dance", "african"]);
+    assert_eq!(page.popular.len(), 10);
+    assert!(page.popular.iter().all(|t| !t.artist_ids.is_empty()));
+    assert_eq!(page.albums.len(), 9);
+    let a = &page.albums[0];
+    assert_eq!(a.title, "will we be okay? (Slowed)");
+    assert_eq!(a.year, Some(2026));
+    assert!(a.cover_url.as_deref().unwrap().starts_with("https://"));
+    assert_eq!(page.similar.len(), 10);
+}
+
+#[test]
+fn album_tracks_flatten_volumes() {
+    use storm_lib::yandex::models::parse_album_tracks;
+    let tracks = parse_album_tracks(&fixture("album_with_tracks"), &Default::default()).unwrap();
+    assert_eq!(tracks.len(), 2);
+    assert!(tracks.iter().all(|t| t.album_id.is_some() && t.duration_ms > 0));
+}
+
+#[test]
+fn tracks_carry_artist_ids() {
+    let tracks = parse_tracks(&fixture("tracks"), &Default::default()).unwrap();
+    assert!(tracks.iter().all(|t| t.artist_ids.len() == t.artists.len() && !t.artist_ids.is_empty()));
+}

@@ -81,7 +81,7 @@ export const Search = forwardRef<SearchRefs, { onOpenChange: (open: boolean) => 
     if (!item) return;
     close();
     if (item.kind === 'track') store.getState().playList(tracks, item.index, q ? 'search' : 'likes');
-    else void store.getState().startWave([`artist:${item.artist.id}`]);
+    else store.getState().openArtist(item.artist.id);
   };
 
   // ⌘K toggles, pointer outside closes
@@ -185,8 +185,7 @@ export const Search = forwardRef<SearchRefs, { onOpenChange: (open: boolean) => 
                 ) : (
                   <>
                     {it.artist.coverUrl ? <img className="result__art result__art--round" src={it.artist.coverUrl} alt="" width={40} height={40} /> : <span className="result__art result__art--round art-empty" />}
-                    <span className="result__text"><span className="result__title">{it.artist.name}</span><span className="result__artist">{t('playArtist', it.artist.name)}</span></span>
-                    <span className="result__meta"><span className="result__now">{t('wave')}</span></span>
+                    <span className="result__text"><span className="result__title">{it.artist.name}</span><span className="result__artist">{t('artist')}</span></span>
                   </>
                 )}
               </li>

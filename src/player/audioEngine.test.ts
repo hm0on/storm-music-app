@@ -4,7 +4,7 @@ import { createAudioEngine, normalizationGain, perceivedGain, rampGain, streamUr
 import type { Track } from './types';
 
 const tr = (id: string, loudnessLufs: number | null = null): Track => ({
-  id, albumId: null, title: id, artists: ['a'], durationMs: 1000, coverUrl: null, accentColor: null, params: null, loudnessLufs, liked: false,
+  id, albumId: null, title: id, artists: ['a'], artistIds: ['1'], durationMs: 1000, coverUrl: null, accentColor: null, params: null, loudnessLufs, liked: false,
 });
 
 /* A stand-in <audio>: records src, lets tests fire media events. */

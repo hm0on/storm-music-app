@@ -3,11 +3,11 @@
 import { createStore } from 'zustand/vanilla';
 import type { Engine, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
-import type { QueueState, Track } from './types';
+import type { ListSource, QueueState, Track } from './types';
 
-export type { Engine, Source, WaveEvent, Artist } from './ports';
+export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album } from './ports';
 
-export type View = 'now' | 'library' | 'queue' | 'settings';
+export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist';
 export type Lang = 'en' | 'ru';
 export type Intensity = 'calm' | 'normal' | 'vivid';
 export type ColorMode = 'cover' | 'amber';
@@ -29,9 +29,15 @@ export type PlayerState = {
   queue: QueueState | null;
   likes: Track[] | null;
   toast: string | null;
+  /** The artist page being shown (view 'artist'). */
+  artistId: string | null;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
-  playList(tracks: Track[], index: number, source: 'likes' | 'search'): void;
+  playList(tracks: Track[], index: number, source: ListSource): void;
+  playAlbum(albumId: string): Promise<void>;
+  openArtist(id: string): void;
+  /** Leave the artist page for the view it was opened from. */
+  goBack(): void;
   togglePlay(): void;
   nextTrack(): void;
   jumpTo(trackIndex: number): void;
@@ -80,6 +86,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
   const storedVolume = parseFloat(get(KEYS.volume) ?? '');
   let fetchingMore = false;
   let scrubbing = false;
+  let backView: View = 'now';
 
   const store = createStore<PlayerState>()((set, getState) => {
     const waveCtx = () => {
@@ -176,6 +183,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       queue: null,
       likes: null,
       toast: null,
+      artistId: null,
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -187,6 +195,24 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       playList(tracks, index, from) {
         if (!tracks.length) return;
         enter(listQueue(tracks, clamp(index, 0, tracks.length - 1), from));
+      },
+
+      async playAlbum(albumId) {
+        try {
+          getState().playList(await source.albumTracks(albumId), 0, 'album');
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      openArtist(id) {
+        const { view } = getState();
+        if (view !== 'artist') backView = view;
+        set({ view: 'artist', artistId: id });
+      },
+
+      goBack() {
+        set({ view: backView });
       },
 
       togglePlay() {

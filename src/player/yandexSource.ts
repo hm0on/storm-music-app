@@ -12,5 +12,7 @@ export class YandexSource implements Source {
   likes() { return api.likes(); }
   search(q: string) { return api.search(q); }
   setLiked(t: Track, on: boolean) { return api.setLiked(t.id, on); }
+  artist(id: string) { return api.artist(id); }
+  albumTracks(id: string) { return api.albumTracks(id); }
   feedback(e: WaveEvent) { void api.waveFeedback(e).catch(() => { /* feedback is best effort */ }); }
 }

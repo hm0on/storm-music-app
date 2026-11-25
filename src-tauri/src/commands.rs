@@ -6,7 +6,7 @@ use tauri::State;
 use tokio::sync::Mutex;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, SearchResult, Track, WaveBatch, WaveEvent};
+use crate::model::{Account, ArtistPage, SearchResult, Track, WaveBatch, WaveEvent};
 use crate::source::{Source, YandexSource};
 use crate::yandex::auth::{self, AuthPoll, DeviceCode, PendingCode, TokenStore, OAUTH_BASE};
 use crate::yandex::client::YandexClient;
@@ -117,6 +117,16 @@ pub async fn set_liked(state: State<'_, AppState>, id: String, on: bool) -> Core
 #[tauri::command]
 pub async fn search(state: State<'_, AppState>, q: String) -> CoreResult<SearchResult> {
     guard(&state, state.source.search(&q).await).await
+}
+
+#[tauri::command]
+pub async fn artist(state: State<'_, AppState>, id: String) -> CoreResult<ArtistPage> {
+    guard(&state, state.source.artist(&id).await).await
+}
+
+#[tauri::command]
+pub async fn album_tracks(state: State<'_, AppState>, id: String) -> CoreResult<Vec<Track>> {
+    guard(&state, state.source.album_tracks(&id).await).await
 }
 
 #[tauri::command]

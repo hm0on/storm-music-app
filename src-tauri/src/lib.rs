@@ -36,6 +36,8 @@ pub fn run() {
             commands::likes,
             commands::set_liked,
             commands::search,
+            commands::artist,
+            commands::album_tracks,
             commands::stream_base,
         ])
         .run(tauri::generate_context!())

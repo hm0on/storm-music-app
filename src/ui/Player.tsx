@@ -7,6 +7,7 @@ import { Search, type SearchRefs } from './Search';
 import { MenuButton, Sidebar } from './Sidebar';
 import { Transport, type TransportRefs } from './Transport';
 import { useVisual, type LensHosts } from './useVisual';
+import { ArtistView } from './ArtistView';
 import { LibraryView, QueueView, SettingsView } from './Views';
 
 const IDLE_MS = 3000;
@@ -115,6 +116,7 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         {view === 'library' && <LibraryView />}
         {view === 'queue' && <QueueView />}
         {view === 'settings' && <SettingsView account={account} />}
+        {view === 'artist' && <ArtistView />}
         <p className="sr-only" aria-live="polite">{track ? t('announce', track.title, track.artists.join(', ')) : ''}</p>
         <Search ref={searchRefs} onOpenChange={setSearchOpen} />
         <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}

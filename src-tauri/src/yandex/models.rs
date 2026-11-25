@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, Artist, SearchResult, StreamInfo, Track, TrackParams, WaveBatch};
+use crate::model::{Account, Album, Artist, ArtistPage, SearchResult, StreamInfo, Track, TrackParams, WaveBatch};
 
 const COVER_SIZE: &str = "400x400";
 
@@ -39,8 +39,8 @@ pub fn track_from(v: &Value, liked: &HashSet<String>) -> Option<Track> {
     if let Some(version) = v.get("version").and_then(Value::as_str).filter(|s| !s.is_empty()) {
         title = format!("{title} ({version})");
     }
-    let artists = v.get("artists").and_then(Value::as_array).map(|a| {
-        a.iter().filter_map(|x| x.get("name").and_then(Value::as_str).map(str::to_string)).collect::<Vec<_>>()
+    let (artists, artist_ids): (Vec<String>, Vec<String>) = v.get("artists").and_then(Value::as_array).map(|a| {
+        a.iter().filter_map(|x| Some((x.get("name")?.as_str()?.to_string(), id_of(x.get("id")?)?))).unzip()
     }).unwrap_or_default();
     let album_id = v.get("albums").and_then(Value::as_array).and_then(|a| a.first()).and_then(|a| a.get("id")).and_then(id_of);
     Some(Track {
@@ -49,6 +49,7 @@ pub fn track_from(v: &Value, liked: &HashSet<String>) -> Option<Track> {
         album_id,
         title,
         artists,
+        artist_ids,
         duration_ms: v.get("durationMs").and_then(Value::as_u64).unwrap_or(0),
         cover_url: v.get("coverUri").and_then(Value::as_str).map(cover_url),
         accent_color: v.pointer("/derivedColors/accent").and_then(Value::as_str).map(str::to_string),
@@ -104,12 +105,52 @@ pub fn parse_likes_ids(v: &Value) -> CoreResult<Vec<String>> {
 pub fn parse_search(v: &Value, liked: &HashSet<String>) -> CoreResult<SearchResult> {
     let r = result(v)?;
     let tracks = r.pointer("/tracks/results").and_then(Value::as_array).map(|a| a.iter().filter_map(|t| track_from(t, liked)).collect()).unwrap_or_default();
-    let artists = r.pointer("/artists/results").and_then(Value::as_array).map(|a| a.iter().filter_map(|x| Some(Artist {
+    let artists = r.pointer("/artists/results").and_then(Value::as_array).map(|a| a.iter().filter_map(artist_from).collect()).unwrap_or_default();
+    Ok(SearchResult { tracks, artists })
+}
+
+fn artist_from(x: &Value) -> Option<Artist> {
+    Some(Artist {
         id: id_of(x.get("id")?)?,
         name: x.get("name")?.as_str()?.to_string(),
         cover_url: x.pointer("/cover/uri").and_then(Value::as_str).map(cover_url),
-    })).collect()).unwrap_or_default();
-    Ok(SearchResult { tracks, artists })
+    })
+}
+
+fn album_from(x: &Value) -> Option<Album> {
+    if x.get("available").and_then(Value::as_bool) == Some(false) {
+        return None;
+    }
+    Some(Album {
+        id: id_of(x.get("id")?)?,
+        title: x.get("title")?.as_str()?.to_string(),
+        year: x.get("year").and_then(Value::as_u64).map(|y| y as u32),
+        cover_url: x.get("coverUri").and_then(Value::as_str).map(cover_url),
+        track_count: x.get("trackCount").and_then(Value::as_u64).map(|n| n as u32),
+        kind: x.get("type").and_then(Value::as_str).map(str::to_string),
+    })
+}
+
+/// `artists/{id}/brief-info`: header, popular tracks, own albums, similar artists.
+pub fn parse_artist_page(v: &Value, liked: &HashSet<String>) -> CoreResult<ArtistPage> {
+    let r = result(v)?;
+    let list = |key: &str| r.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+    Ok(ArtistPage {
+        artist: artist_from(r.get("artist").ok_or_else(|| bad("no artist"))?).ok_or_else(|| bad("artist"))?,
+        genres: r.pointer("/artist/genres").and_then(Value::as_array)
+            .map(|g| g.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default(),
+        listeners: r.pointer("/stats/lastMonthListeners").and_then(Value::as_u64),
+        likes: r.pointer("/artist/likesCount").and_then(Value::as_u64),
+        popular: list("popularTracks").iter().filter_map(|t| track_from(t, liked)).collect(),
+        albums: list("albums").iter().filter_map(album_from).collect(),
+        similar: list("similarArtists").iter().filter_map(artist_from).collect(),
+    })
+}
+
+/// `albums/{id}/with-tracks`: every volume (disc), in order.
+pub fn parse_album_tracks(v: &Value, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
+    let volumes = result(v)?.get("volumes").and_then(Value::as_array).ok_or_else(|| bad("no volumes"))?;
+    Ok(volumes.iter().filter_map(Value::as_array).flatten().filter_map(|t| track_from(t, liked)).collect())
 }
 
 pub fn parse_file_info(v: &Value) -> CoreResult<StreamInfo> {

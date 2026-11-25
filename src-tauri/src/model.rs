@@ -16,6 +16,7 @@ pub struct Track {
     pub album_id: Option<String>,
     pub title: String,
     pub artists: Vec<String>,
+    pub artist_ids: Vec<String>,
     pub duration_ms: u64,
     pub cover_url: Option<String>,
     pub accent_color: Option<String>,
@@ -72,4 +73,29 @@ pub struct StreamInfo {
     pub key: Option<String>,
     pub codec: String,
     pub bitrate: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Album {
+    pub id: String,
+    pub title: String,
+    pub year: Option<u32>,
+    pub cover_url: Option<String>,
+    pub track_count: Option<u32>,
+    /// "single", "compilation", … — None for a regular album.
+    pub kind: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtistPage {
+    pub artist: Artist,
+    pub genres: Vec<String>,
+    /// Listeners over the last month.
+    pub listeners: Option<u64>,
+    pub likes: Option<u64>,
+    pub popular: Vec<Track>,
+    pub albums: Vec<Album>,
+    pub similar: Vec<Artist>,
 }

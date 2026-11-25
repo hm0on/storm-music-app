@@ -1,0 +1,2415 @@
+{
+ "invocationInfo": {
+  "req-id": "1795649102462383-14638277854689094131",
+  "hostname": "hostname",
+  "exec-duration-millis": 83
+ },
+ "result": {
+  "artist": {
+   "id": "249296",
+   "name": "Lovi",
+   "various": false,
+   "composer": false,
+   "cover": {
+    "type": "from-album-cover",
+    "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+    "prefix": "bf6642d0.a.40101544-1"
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+   "genres": [
+    "pop",
+    "dance",
+    "african"
+   ],
+   "counts": {
+    "tracks": 48,
+    "directAlbums": 27,
+    "alsoAlbums": 11,
+    "alsoTracks": 11
+   },
+   "available": true,
+   "disclaimers": [],
+   "ratings": {
+    "week": 16237,
+    "month": 16252,
+    "day": 15653
+   },
+   "links": [],
+   "ticketsAvailable": false,
+   "likesCount": 151,
+   "dbAliases": [
+    "LoVi",
+    "LoVI",
+    "lovi",
+    "LOVI",
+    "LÖVI",
+    "LÖVI"
+   ],
+   "extraActions": [],
+   "hasTrailer": true,
+   "trailer": {
+    "available": true
+   },
+   "derivedColors": {
+    "average": "#49494a",
+    "waveText": "#e0e0e0",
+    "miniPlayer": "#b7b7b8",
+    "accent": "#989899"
+   }
+  },
+  "albums": [
+   {
+    "id": 40101544,
+    "title": "will we be okay? (Slowed)",
+    "type": "single",
+    "metaType": "music",
+    "year": 2026,
+    "releaseDate": "2026-01-16T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+    "genre": "dance",
+    "trackCount": 2,
+    "likesCount": 41,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 5954860,
+      "name": "EPSILE"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [
+     144703685
+    ],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 39354079,
+    "title": "sweet reminder",
+    "type": "single",
+    "metaType": "music",
+    "year": 2025,
+    "releaseDate": "2025-12-12T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+    "genre": "dance",
+    "trackCount": 1,
+    "likesCount": 15,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 5954860,
+      "name": "EPSILE"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 43592430,
+    "title": "Virtual Love 2001",
+    "type": "single",
+    "metaType": "music",
+    "year": 2026,
+    "releaseDate": "2026-06-26T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+    "genre": "electronics",
+    "trackCount": 1,
+    "likesCount": 4,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 2141275,
+      "name": "Lovi"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 41739778,
+    "title": "C'est toi",
+    "type": "single",
+    "metaType": "music",
+    "year": 2026,
+    "releaseDate": "2026-04-24T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+    "genre": "dance",
+    "trackCount": 3,
+    "likesCount": 4,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 5954860,
+      "name": "EPSILE"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [
+     150621726
+    ],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 17910412,
+    "title": "Kevlar",
+    "type": "single",
+    "metaType": "music",
+    "contentWarning": "explicit",
+    "year": 2021,
+    "releaseDate": "2021-09-10T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/4382102/319453b5.a.17910412-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/4382102/319453b5.a.17910412-1/%%",
+    "genre": "pop",
+    "trackCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 2513529,
+      "name": "CanovaRec"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [
+     "explicit",
+     "exclamationIcon:671a23afcec5646906723a52",
+     "descriptionText:67370c8e13b92b0a60256675"
+    ],
+    "listeningFinished": false
+   },
+   {
+    "id": 17297881,
+    "title": "Jande Jande",
+    "type": "single",
+    "metaType": "music",
+    "year": 2021,
+    "releaseDate": "2021-08-04T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/5309210/9da6029a.a.17297881-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/5309210/9da6029a.a.17297881-1/%%",
+    "genre": "pop",
+    "trackCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 1802459,
+      "name": "Mathoda"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 29619044,
+    "title": "Lacrime e Bombay",
+    "type": "single",
+    "metaType": "music",
+    "contentWarning": "explicit",
+    "year": 2023,
+    "releaseDate": "2023-05-26T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/10139807/25753fff.a.29619044-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/10139807/25753fff.a.29619044-1/%%",
+    "genre": "pop",
+    "trackCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [
+     "explicit",
+     "exclamationIcon:671a23afcec5646906723a52",
+     "descriptionText:67370c8e13b92b0a60256675"
+    ],
+    "listeningFinished": false
+   },
+   {
+    "id": 29652257,
+    "title": "Sistolica",
+    "type": "single",
+    "metaType": "music",
+    "contentWarning": "explicit",
+    "year": 2022,
+    "releaseDate": "2022-03-25T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/5503671/d06e4ad6.a.29652257-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/5503671/d06e4ad6.a.29652257-1/%%",
+    "genre": "pop",
+    "trackCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [
+     "explicit",
+     "exclamationIcon:671a23afcec5646906723a52",
+     "descriptionText:67370c8e13b92b0a60256675"
+    ],
+    "listeningFinished": false
+   },
+   {
+    "id": 42434343,
+    "title": "Maudit l'homme",
+    "type": "single",
+    "metaType": "music",
+    "year": 2018,
+    "releaseDate": "2018-10-17T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/20113429/56f5c05f.a.42434343-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/20113429/56f5c05f.a.42434343-1/%%",
+    "genre": "african",
+    "trackCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 6581564,
+      "name": "Zouloumusic"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   }
+  ],
+  "alsoAlbums": [
+   {
+    "id": 13335105,
+    "title": "Best of 2000's Hits from Decade",
+    "type": "compilation",
+    "metaType": "music",
+    "year": 2021,
+    "coverUri": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+    "genre": "dance",
+    "trackCount": 20,
+    "likesCount": 9,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 2690352,
+      "name": "Freedom For Rhythm"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [
+     75760130
+    ],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 34253014,
+    "title": "Bass Selections, Vol. 04",
+    "type": "compilation",
+    "metaType": "music",
+    "contentWarning": "explicit",
+    "year": 2022,
+    "releaseDate": "2022-08-29T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/14728505/e909ab14.a.34253014-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/14728505/e909ab14.a.34253014-1/%%",
+    "genre": "house",
+    "trackCount": 25,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 268327,
+      "name": "LW Record"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [
+     111275809
+    ],
+    "disclaimers": [
+     "explicit",
+     "exclamationIcon:671a23afcec5646906723a52",
+     "descriptionText:67370c8e13b92b0a60256675"
+    ],
+    "listeningFinished": false
+   },
+   {
+    "id": 22738773,
+    "title": "Smooved - Deep House Collection, Vol. 72",
+    "type": "compilation",
+    "metaType": "music",
+    "contentWarning": "explicit",
+    "year": 2022,
+    "releaseDate": "2022-07-01T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/6300975/352ca09a.a.22738773-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/6300975/352ca09a.a.22738773-1/%%",
+    "genre": "house",
+    "trackCount": 20,
+    "likesCount": 4,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 23089,
+      "name": "Club Session"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [
+     "explicit",
+     "exclamationIcon:671a23afcec5646906723a52",
+     "descriptionText:67370c8e13b92b0a60256675"
+    ],
+    "listeningFinished": false
+   },
+   {
+    "id": 12389762,
+    "title": "Dil",
+    "type": "compilation",
+    "metaType": "music",
+    "year": 2020,
+    "releaseDate": "2020-08-27T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/2359742/7d64fca4.a.12389762-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/2359742/7d64fca4.a.12389762-1/%%",
+    "genre": "pop",
+    "trackCount": 7,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 2310619,
+      "name": "Single Track Studios"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 3339839,
+    "title": "The Sound of Lounge Vol. 2",
+    "type": "compilation",
+    "metaType": "music",
+    "year": 2016,
+    "releaseDate": "2016-02-05T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/49876/9b3b5c8c.a.3339839-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/49876/9b3b5c8c.a.3339839-1/%%",
+    "genre": "electronics",
+    "trackCount": 22,
+    "likesCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 4551,
+      "name": "CheckTime"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 4580487,
+    "title": "Vibes Del Mar (50 Summer Lounge Tunes)",
+    "type": "compilation",
+    "metaType": "music",
+    "year": 2017,
+    "releaseDate": "2017-08-14T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/119639/9e1c5b8f.a.4580487-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/119639/9e1c5b8f.a.4580487-1/%%",
+    "genre": "lounge",
+    "trackCount": 50,
+    "likesCount": 5,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 21900,
+      "name": "Music Is The Answer"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 30457931,
+    "title": "Vision",
+    "metaType": "music",
+    "year": 2024,
+    "releaseDate": "2024-04-01T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/20113429/63fe9b72.a.30457931-3/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/20113429/63fe9b72.a.30457931-3/%%",
+    "genre": "african",
+    "trackCount": 18,
+    "likesCount": 0,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 21927353,
+      "name": "CHIKOBA",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/20855185/b0a0d22a.a.44417017-1/%%",
+       "prefix": "b0a0d22a.a.44417017-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 5509313,
+      "name": "CHIKOBA"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 6983343,
+    "title": "Roller Coaster Ride: the Skio Remix Collection",
+    "type": "single",
+    "metaType": "music",
+    "year": 2019,
+    "releaseDate": "2019-03-15T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/2390047/2d740d80.a.6983343-3/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/2390047/2d740d80.a.6983343-3/%%",
+    "genre": "pop",
+    "trackCount": 6,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 5019866,
+      "name": "Jowst",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/98892/c53583cc.a.4322031-1/%%",
+       "prefix": "c53583cc.a.4322031-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     },
+     {
+      "id": 4443531,
+      "name": "Manel Navarro",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/99892/dc31ef7d.a.5318107-1/%%",
+       "prefix": "dc31ef7d.a.5318107-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     },
+     {
+      "id": 6538896,
+      "name": "Maria Celin",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/2390047/2d740d80.a.6983343-3/%%",
+       "prefix": "2d740d80.a.6983343-3"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 1409063,
+      "name": "JOWST"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   },
+   {
+    "id": 22936874,
+    "title": "Deeper at Night, Vol. 66",
+    "type": "compilation",
+    "metaType": "music",
+    "year": 2022,
+    "releaseDate": "2022-07-29T00:00:00+03:00",
+    "coverUri": "avatars.yandex.net/get-music-content/5966316/a4c9d255.a.22936874-1/%%",
+    "ogImage": "avatars.yandex.net/get-music-content/5966316/a4c9d255.a.22936874-1/%%",
+    "genre": "house",
+    "trackCount": 18,
+    "likesCount": 1,
+    "recent": false,
+    "veryImportant": false,
+    "artists": [
+     {
+      "id": 171,
+      "name": "сборник",
+      "various": true,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+       "prefix": "4813bd90.a.15748586-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "labels": [
+     {
+      "id": 937842,
+      "name": "RH2"
+     }
+    ],
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "availableForMobile": true,
+    "availablePartially": false,
+    "bests": [],
+    "disclaimers": [],
+    "listeningFinished": false
+   }
+  ],
+  "popularTracks": [
+   {
+    "id": "144703685",
+    "realId": "144703685",
+    "title": "will we be okay?",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 199340,
+    "fileSize": 0,
+    "r128": {
+     "i": -9.52,
+     "tp": -0.3
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 195.4,
+     "outStop": 198.8
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 40101544,
+      "title": "will we be okay? (Slowed)",
+      "type": "single",
+      "metaType": "music",
+      "year": 2026,
+      "releaseDate": "2026-01-16T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+      "genre": "dance",
+      "trackCount": 2,
+      "likesCount": 41,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 5954860,
+        "name": "EPSILE"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [
+       144703685
+      ],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 2
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+    "derivedColors": {
+     "average": "#49494a",
+     "waveText": "#e0e0e0",
+     "miniPlayer": "#b7b7b8",
+     "accent": "#989899"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": true,
+     "hasAvailableTextLyrics": true
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "145468535",
+    "realId": "145468535",
+    "title": "sweet reminder",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 186050,
+    "fileSize": 0,
+    "r128": {
+     "i": -9.37,
+     "tp": -0.3
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 184.5,
+     "outStop": 185.9
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 39354079,
+      "title": "sweet reminder",
+      "type": "single",
+      "metaType": "music",
+      "year": 2025,
+      "releaseDate": "2025-12-12T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+      "genre": "dance",
+      "trackCount": 1,
+      "likesCount": 15,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 5954860,
+        "name": "EPSILE"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 1
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+    "derivedColors": {
+     "average": "#1f3060",
+     "waveText": "#c1d1ff",
+     "miniPlayer": "#93a5db",
+     "accent": "#667fcb"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/14350511/bad2632a.a.39354079-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "154916869",
+    "realId": "154916869",
+    "title": "Virtual Love 2001",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 204410,
+    "fileSize": 0,
+    "r128": {
+     "i": -10.21,
+     "tp": 0.09
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 4.0,
+     "outStart": 197.3,
+     "outStop": 202.3
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 43592430,
+      "title": "Virtual Love 2001",
+      "type": "single",
+      "metaType": "music",
+      "year": 2026,
+      "releaseDate": "2026-06-26T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+      "genre": "electronics",
+      "trackCount": 1,
+      "likesCount": 4,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 2141275,
+        "name": "Lovi"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 1
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+    "derivedColors": {
+     "average": "#3898cd",
+     "waveText": "#c1e9ff",
+     "miniPlayer": "#75caf9",
+     "accent": "#3ab4f7"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/20305588/98ef1e46.a.43592430-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "75760130",
+    "realId": "75760130",
+    "title": "Uptown Funk",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 269370,
+    "fileSize": 0,
+    "r128": {
+     "i": -5.78,
+     "tp": 2.38
+    },
+    "fade": {
+     "inStart": 0.1,
+     "inStop": 1.5,
+     "outStart": 266.8,
+     "outStop": 267.9
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 13335105,
+      "title": "Best of 2000's Hits from Decade",
+      "type": "compilation",
+      "metaType": "music",
+      "year": 2021,
+      "coverUri": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+      "genre": "dance",
+      "trackCount": 20,
+      "likesCount": 9,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 171,
+        "name": "сборник",
+        "various": true,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/4467280/4813bd90.a.15748586-1/%%",
+         "prefix": "4813bd90.a.15748586-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 2690352,
+        "name": "Freedom For Rhythm"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [
+       75760130
+      ],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 16
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+    "derivedColors": {
+     "average": "#868fa8",
+     "waveText": "#c1d2ff",
+     "miniPlayer": "#abb2c3",
+     "accent": "#8891a9"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/2480468/5d8d5364.a.13335105-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "150621725",
+    "realId": "150621725",
+    "title": "C'est toi",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 196530,
+    "fileSize": 0,
+    "r128": {
+     "i": -9.09,
+     "tp": -0.3
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 189.3,
+     "outStop": 194.3
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 41739778,
+      "title": "C'est toi",
+      "type": "single",
+      "metaType": "music",
+      "year": 2026,
+      "releaseDate": "2026-04-24T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+      "genre": "dance",
+      "trackCount": 3,
+      "likesCount": 4,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 5954860,
+        "name": "EPSILE"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [
+       150621726
+      ],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 1
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+    "derivedColors": {
+     "average": "#527394",
+     "waveText": "#c1e0ff",
+     "miniPlayer": "#a3b7cc",
+     "accent": "#7b99b6"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/20113429/b9af697a.a.41739778-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "92839048",
+    "realId": "92839048",
+    "title": "Tapiolan Immet",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 184400,
+    "fileSize": 0,
+    "r128": {
+     "i": -9.64,
+     "tp": 0.08
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 181.9,
+     "outStop": 182.9
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 18647901,
+      "title": "Kirmukarmu",
+      "metaType": "music",
+      "year": 2021,
+      "releaseDate": "2021-05-07T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "genre": "folk",
+      "trackCount": 6,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 3822591,
+        "name": "3376584 Records DK"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 2
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "derivedColors": {
+     "average": "#71715a",
+     "waveText": "#ffffc1",
+     "miniPlayer": "#bfbfaf",
+     "accent": "#a4a48d"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "92839049",
+    "realId": "92839049",
+    "title": "Metsänpeitto",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 230660,
+    "fileSize": 0,
+    "r128": {
+     "i": -13.25,
+     "tp": -4.79
+    },
+    "fade": {
+     "inStart": 0.4,
+     "inStop": 2.1,
+     "outStart": 223.2,
+     "outStop": 228.2
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 18647901,
+      "title": "Kirmukarmu",
+      "metaType": "music",
+      "year": 2021,
+      "releaseDate": "2021-05-07T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "genre": "folk",
+      "trackCount": 6,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 3822591,
+        "name": "3376584 Records DK"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 3
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "derivedColors": {
+     "average": "#71715a",
+     "waveText": "#ffffc1",
+     "miniPlayer": "#bfbfaf",
+     "accent": "#a4a48d"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "92839050",
+    "realId": "92839050",
+    "title": "Uhri",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 502000,
+    "fileSize": 0,
+    "r128": {
+     "i": -11.38,
+     "tp": -1.86
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 492.1,
+     "outStop": 493.0
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 18647901,
+      "title": "Kirmukarmu",
+      "metaType": "music",
+      "year": 2021,
+      "releaseDate": "2021-05-07T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "genre": "folk",
+      "trackCount": 6,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 3822591,
+        "name": "3376584 Records DK"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 4
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "derivedColors": {
+     "average": "#71715a",
+     "waveText": "#ffffc1",
+     "miniPlayer": "#bfbfaf",
+     "accent": "#a4a48d"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "128713262",
+    "realId": "128713262",
+    "title": "Wonderland",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 182790,
+    "fileSize": 0,
+    "r128": {
+     "i": -9.92,
+     "tp": -1.6
+    },
+    "fade": {
+     "inStart": 0.0,
+     "inStop": 1.5,
+     "outStart": 178.4,
+     "outStop": 181.2
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     },
+     {
+      "id": 10423229,
+      "name": "Alyssa Jane",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/20372582/6fd13039.a.45007583-1/%%",
+       "prefix": "6fd13039.a.45007583-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 32328787,
+      "title": "Wonderland",
+      "type": "single",
+      "metaType": "music",
+      "year": 2023,
+      "releaseDate": "2023-06-30T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/10960834/e468c451.a.32328787-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/10960834/e468c451.a.32328787-1/%%",
+      "genre": "electronics",
+      "trackCount": 1,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       },
+       {
+        "id": 10423229,
+        "name": "Alyssa Jane",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/20372582/6fd13039.a.45007583-1/%%",
+         "prefix": "6fd13039.a.45007583-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 1
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/10960834/e468c451.a.32328787-1/%%",
+    "derivedColors": {
+     "average": "#be73be",
+     "waveText": "#fec1ff",
+     "miniPlayer": "#d19dd1",
+     "accent": "#be73be"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/10960834/e468c451.a.32328787-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   },
+   {
+    "id": "92839051",
+    "realId": "92839051",
+    "title": "Häme",
+    "major": {
+     "id": 0,
+     "name": "-"
+    },
+    "available": true,
+    "availableForPremiumUsers": true,
+    "availableFullWithoutPermission": false,
+    "availableForOptions": [
+     "bookmate"
+    ],
+    "disclaimers": [],
+    "storageDir": "",
+    "durationMs": 163200,
+    "fileSize": 0,
+    "r128": {
+     "i": -12.53,
+     "tp": -4.96
+    },
+    "fade": {
+     "inStart": 0.6,
+     "inStop": 1.5,
+     "outStart": 151.8,
+     "outStop": 156.8
+    },
+    "previewDurationMs": 30000,
+    "artists": [
+     {
+      "id": 249296,
+      "name": "Lovi",
+      "various": false,
+      "composer": false,
+      "available": true,
+      "cover": {
+       "type": "from-album-cover",
+       "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+       "prefix": "bf6642d0.a.40101544-1"
+      },
+      "genres": [],
+      "disclaimers": []
+     }
+    ],
+    "albums": [
+     {
+      "id": 18647901,
+      "title": "Kirmukarmu",
+      "metaType": "music",
+      "year": 2021,
+      "releaseDate": "2021-05-07T00:00:00+03:00",
+      "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+      "genre": "folk",
+      "trackCount": 6,
+      "recent": false,
+      "veryImportant": false,
+      "artists": [
+       {
+        "id": 249296,
+        "name": "Lovi",
+        "various": false,
+        "composer": false,
+        "available": true,
+        "cover": {
+         "type": "from-album-cover",
+         "uri": "avatars.yandex.net/get-music-content/16508792/bf6642d0.a.40101544-1/%%",
+         "prefix": "bf6642d0.a.40101544-1"
+        },
+        "genres": [],
+        "disclaimers": []
+       }
+      ],
+      "labels": [
+       {
+        "id": 3822591,
+        "name": "3376584 Records DK"
+       }
+      ],
+      "available": true,
+      "availableForPremiumUsers": true,
+      "availableForOptions": [
+       "bookmate"
+      ],
+      "availableForMobile": true,
+      "availablePartially": false,
+      "bests": [],
+      "disclaimers": [],
+      "listeningFinished": false,
+      "trackPosition": {
+       "volume": 1,
+       "index": 5
+      }
+     }
+    ],
+    "coverUri": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "derivedColors": {
+     "average": "#71715a",
+     "waveText": "#ffffc1",
+     "miniPlayer": "#bfbfaf",
+     "accent": "#a4a48d"
+    },
+    "ogImage": "avatars.yandex.net/get-music-content/5457712/6a01a971.a.18647901-1/%%",
+    "lyricsAvailable": false,
+    "type": "music",
+    "rememberPosition": false,
+    "trackSharingFlag": "COVER_ONLY",
+    "lyricsInfo": {
+     "hasAvailableSyncLyrics": false,
+     "hasAvailableTextLyrics": false
+    },
+    "trackSource": "OWN",
+    "specialAudioResources": [
+     "smart_preview"
+    ]
+   }
+  ],
+  "similarArtists": [
+   {
+    "id": 2453894,
+    "name": "Mssingno",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/4446014/082c6fd3.a.19105649-1/%%",
+     "prefix": "082c6fd3.a.19105649-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics"
+    ],
+    "counts": {
+     "tracks": 8,
+     "directAlbums": 2,
+     "alsoAlbums": 3,
+     "alsoTracks": 2
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 19915279,
+    "name": "Courten",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/14715139/9daee4cc.a.34922431-1/%%",
+     "prefix": "9daee4cc.a.34922431-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "rap",
+     "newage",
+     "dance"
+    ],
+    "counts": {
+     "tracks": 13,
+     "directAlbums": 14,
+     "alsoAlbums": 0,
+     "alsoTracks": 0
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 11001861,
+    "name": "DJ Cinema Quartier Latin",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/5587254/adfd27f7.a.20193506-1/%%",
+     "prefix": "adfd27f7.a.20193506-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics",
+     "dance",
+     "trance"
+    ],
+    "counts": {
+     "tracks": 26,
+     "directAlbums": 10,
+     "alsoAlbums": 4,
+     "alsoTracks": 4
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 5759504,
+    "name": "Venera's Kiss",
+    "cover": {
+     "type": "from-artist-photos",
+     "uri": "avatars.yandex.net/get-music-content/10703962/b9be3c30.p.5759504/%%",
+     "prefix": "b9be3c30.p.5759504/"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics",
+     "foreignrap",
+     "relax"
+    ],
+    "counts": {
+     "tracks": 50,
+     "directAlbums": 11,
+     "alsoAlbums": 1,
+     "alsoTracks": 1
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 9257805,
+    "name": "SHADOWSTAR",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/16464214/80990312.a.39593489-1/%%",
+     "prefix": "80990312.a.39593489-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "techno",
+     "dance",
+     "rap"
+    ],
+    "counts": {
+     "tracks": 29,
+     "directAlbums": 9,
+     "alsoAlbums": 16,
+     "alsoTracks": 17
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 8115069,
+    "name": "ASHFIVE",
+    "cover": {
+     "type": "from-artist-photos",
+     "uri": "avatars.yandex.net/get-music-content/17730916/fdcb924a.p.8115069/%%",
+     "prefix": "fdcb924a.p.8115069/"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics",
+     "dance",
+     "idmgenre"
+    ],
+    "counts": {
+     "tracks": 54,
+     "directAlbums": 14,
+     "alsoAlbums": 2,
+     "alsoTracks": 2
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 8685597,
+    "name": "DJ Planet Express",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/20013662/4ac5183b.a.41515002-2/%%",
+     "prefix": "4ac5183b.a.41515002-2"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "house",
+     "dance",
+     "electronics"
+    ],
+    "counts": {
+     "tracks": 98,
+     "directAlbums": 33,
+     "alsoAlbums": 2,
+     "alsoTracks": 2
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 25138227,
+    "name": "Vitoblue",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/20031403/fc150044.a.39963892-2/%%",
+     "prefix": "fc150044.a.39963892-2"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics",
+     "house",
+     "dance"
+    ],
+    "counts": {
+     "tracks": 11,
+     "directAlbums": 10,
+     "alsoAlbums": 1,
+     "alsoTracks": 1
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 11711139,
+    "name": "XIOSY",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/4796762/eb85e3a1.a.16042119-1/%%",
+     "prefix": "eb85e3a1.a.16042119-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "rap"
+    ],
+    "counts": {
+     "tracks": 8,
+     "directAlbums": 6,
+     "alsoAlbums": 0,
+     "alsoTracks": 0
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   },
+   {
+    "id": 6729505,
+    "name": "Jamesjamesjames",
+    "cover": {
+     "type": "from-album-cover",
+     "uri": "avatars.yandex.net/get-music-content/4716681/8881f497.a.14520191-1/%%",
+     "prefix": "8881f497.a.14520191-1"
+    },
+    "various": false,
+    "composer": false,
+    "available": true,
+    "genres": [
+     "electronics",
+     "dance",
+     "house"
+    ],
+    "counts": {
+     "tracks": 24,
+     "directAlbums": 11,
+     "alsoAlbums": 10,
+     "alsoTracks": 11
+    },
+    "ticketsAvailable": false,
+    "disclaimers": []
+   }
+  ],
+  "stats": {
+   "lastMonthListeners": 240618,
+   "lastMonthListenersDelta": -219944
+  }
+ }
+}

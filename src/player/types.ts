@@ -5,6 +5,8 @@ export type Track = {
   albumId: string | null;
   title: string;
   artists: string[];
+  /** Ids of `artists`, same order. */
+  artistIds: string[];
   durationMs: number;
   coverUrl: string | null;
   accentColor: string | null;
@@ -16,7 +18,9 @@ export type Track = {
 
 export type PlayContext =
   | { kind: 'wave'; sessionId: string; batchId: string }
-  | { kind: 'list'; source: 'likes' | 'search' };
+  | { kind: 'list'; source: ListSource };
+
+export type ListSource = 'likes' | 'search' | 'artist' | 'album';
 
 export type Repeat = 'off' | 'all' | 'one';
 

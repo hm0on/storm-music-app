@@ -3,7 +3,7 @@ import { advanceOnEnd, appendWave, listQueue, needsMoreWave, next, prev, setShuf
 import type { Track } from './types';
 
 const tr = (id: string): Track => ({
-  id, albumId: null, title: id, artists: ['a'], durationMs: 1000, coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false,
+  id, albumId: null, title: id, artists: ['a'], artistIds: ['1'], durationMs: 1000, coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false,
 });
 const four = ['a', 'b', 'c', 'd'].map(tr);
 

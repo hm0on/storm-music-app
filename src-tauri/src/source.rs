@@ -6,7 +6,7 @@ use std::sync::{Arc, RwLock};
 use async_trait::async_trait;
 
 use crate::error::CoreResult;
-use crate::model::{Account, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
+use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
 use crate::yandex::client::YandexClient;
 
 pub const DEFAULT_WAVE: &str = "user:onyourwave";
@@ -20,6 +20,8 @@ pub trait Source: Send + Sync {
     async fn likes(&self) -> CoreResult<Vec<Track>>;
     async fn set_liked(&self, id: &str, on: bool) -> CoreResult<()>;
     async fn search(&self, q: &str) -> CoreResult<SearchResult>;
+    async fn artist(&self, id: &str) -> CoreResult<ArtistPage>;
+    async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>>;
     async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo>;
 }
 
@@ -94,6 +96,14 @@ impl Source for YandexSource {
 
     async fn search(&self, q: &str) -> CoreResult<SearchResult> {
         self.client.search(q, &self.liked()).await
+    }
+
+    async fn artist(&self, id: &str) -> CoreResult<ArtistPage> {
+        self.client.artist_page(id, &self.liked()).await
+    }
+
+    async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>> {
+        self.client.album_tracks(id, &self.liked()).await
     }
 
     async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo> {
