@@ -22,7 +22,7 @@ export interface Source {
   feedback(e: WaveEvent): void;
 }
 
-export type EngineEvent = 'time' | 'ended' | 'error' | 'playing';
+export type EngineEvent = 'time' | 'ended' | 'error' | 'playing' | 'paused';
 
 /** Plays one track at a time and preloads the next. */
 export interface Engine {

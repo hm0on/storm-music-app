@@ -55,6 +55,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     el.addEventListener('ended', () => { if (s === cur) emit('ended'); });
     el.addEventListener('error', () => { if (s === cur && s.track) emit('error'); });
     el.addEventListener('playing', () => { if (s === cur) emit('playing'); });
+    el.addEventListener('pause', () => { if (s === cur) emit('paused'); });
     return s;
   };
 
@@ -77,7 +78,21 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   const point = async (s: Slot, t: Track) => {
     s.track = t;
     const url = streamUrl(await base, t, quality(), canFlac());
-    if (s.track === t) s.el.src = url;
+    if (s.track !== t) return;
+    s.el.src = url;
+    if (s === cur && wantPlay) startPlayback();
+  };
+
+  /* The webview may refuse to start without a user gesture: report that as paused, so the
+     play button never claims to be playing in silence. */
+  const startPlayback = () => {
+    void ctx?.resume();
+    cur.el.play()?.catch((e: unknown) => {
+      if ((e as DOMException | null)?.name === 'NotAllowedError') {
+        wantPlay = false;
+        emit('paused');
+      }
+    });
   };
 
   return {
@@ -95,8 +110,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     },
     play() {
       wantPlay = true;
-      void ctx?.resume();
-      cur.el.play()?.catch(() => { /* not loaded yet: autoplay continues on canplay */ });
+      if (cur.el.src) startPlayback();
     },
     pause() {
       wantPlay = false;

@@ -89,7 +89,7 @@ export class FakeEngine implements Engine {
     this.timer ??= setInterval(() => this.tick(), 250);
     this.emit('playing');
   }
-  pause() { this.tick(); this.playing = false; }
+  pause() { this.tick(); this.playing = false; this.emit('paused'); }
   seek(sec: number) { this.time = sec; this.last = performance.now(); this.emit('time', sec); }
   setVolume() {}
   preload() {}

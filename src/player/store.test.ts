@@ -203,3 +203,26 @@ describe('scrubbing', () => {
     expect(engine.seek).toHaveBeenCalledWith(20);
   });
 });
+
+describe('play state follows the audio', () => {
+  const auth = { status: vi.fn(async () => true), account: vi.fn(async () => ({ login: 'x', hasPlus: true })) };
+
+  test('boot loads the wave without starting playback', async () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([[tr('a')]]), engine, auth });
+    await store.getState().boot();
+    expect(store.getState().queue).not.toBeNull();
+    expect(store.getState().playing).toBe(false);
+    expect(engine.play).not.toHaveBeenCalled();
+  });
+
+  test('the engine reporting pause or playing updates the button', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().playList([tr('x')], 0, 'likes');
+    engine.emit('paused');
+    expect(store.getState().playing).toBe(false);
+    engine.emit('playing');
+    expect(store.getState().playing).toBe(true);
+  });
+});

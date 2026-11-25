@@ -110,3 +110,15 @@ describe('gain ramp', () => {
     expect(param.value).toBe(1);
   });
 });
+
+describe('blocked autoplay', () => {
+  test('a rejected play() is reported as paused', async () => {
+    const { engine, made } = engineWith();
+    made.forEach((a) => { a.play = () => Promise.reject(new DOMException('blocked', 'NotAllowedError')); });
+    const paused = vi.fn();
+    engine.on('paused', paused);
+    engine.load(tr('1'));
+    engine.play();
+    await vi.waitFor(() => expect(paused).toHaveBeenCalled());
+  });
+});

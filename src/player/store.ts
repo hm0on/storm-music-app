@@ -30,7 +30,7 @@ export type PlayerState = {
   likes: Track[] | null;
   toast: string | null;
 
-  startWave(seeds?: string[]): Promise<void>;
+  startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   playList(tracks: Track[], index: number, source: 'likes' | 'search'): void;
   togglePlay(): void;
   nextTrack(): void;
@@ -130,6 +130,8 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       set({ queue: { ...q, tracks } });
     };
 
+    engine.on('playing', () => set({ playing: true }));
+    engine.on('paused', () => set({ playing: false }));
     engine.on('time', (t) => { if (!scrubbing) set({ elapsed: Number(t) || 0 }); });
     engine.on('error', () => {
       const q = getState().queue;
@@ -175,11 +177,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       likes: null,
       toast: null,
 
-      async startWave(seeds) {
+      async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
         if (!batch.tracks.length) return;
         source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
-        enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks));
+        enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks), { autoplay });
       },
 
       playList(tracks, index, from) {
@@ -312,7 +314,8 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
           .then((a) => { if (!a.hasPlus) getState().showToast('noPlus'); })
           .catch((e) => getState().fail(e));
         try {
-          await getState().startWave();
+          // ready to play, but wait for the user: webviews block sound before the first gesture
+          await getState().startWave(undefined, { autoplay: false });
         } catch (e) {
           getState().fail(e);
         }
