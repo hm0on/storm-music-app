@@ -1,0 +1,267 @@
+/* App state and playback actions. The store owns the queue and talks to the music Source and the
+   audio Engine; components only read state and call actions. */
+import { createStore } from 'zustand/vanilla';
+import type { Engine, Source } from './ports';
+import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
+import type { QueueState, Track } from './types';
+
+export type { Engine, Source, WaveEvent, Artist } from './ports';
+
+export type View = 'now' | 'library' | 'queue' | 'settings';
+export type Lang = 'en' | 'ru';
+export type Intensity = 'calm' | 'normal' | 'vivid';
+export type ColorMode = 'cover' | 'amber';
+export type Quality = 'lossless' | 'hq' | 'nq';
+export type Status = 'boot' | 'login' | 'ready';
+
+export type PlayerState = {
+  status: Status;
+  view: View;
+  sidebar: boolean;
+  lang: Lang;
+  intensity: Intensity;
+  colorMode: ColorMode;
+  quality: Quality;
+  volume: number;
+  muted: boolean;
+  playing: boolean;
+  elapsed: number;
+  queue: QueueState | null;
+  likes: Track[] | null;
+  toast: string | null;
+
+  startWave(seeds?: string[]): Promise<void>;
+  playList(tracks: Track[], index: number, source: 'likes' | 'search'): void;
+  togglePlay(): void;
+  nextTrack(): void;
+  jumpTo(trackIndex: number): void;
+  prevTrack(): void;
+  seekTo(sec: number): void;
+  setVolume(v: number): void;
+  toggleMute(): void;
+  toggleShuffle(): void;
+  cycleRepeat(): void;
+  toggleLike(): Promise<void>;
+  loadLikes(): Promise<void>;
+  setView(v: View): void;
+  toggleSidebar(): void;
+  setLang(l: Lang): void;
+  setIntensity(i: Intensity): void;
+  setColorMode(c: ColorMode): void;
+  setQuality(q: Quality): void;
+  showToast(message: string): void;
+};
+
+export type Deps = { source: Source; engine: Engine; storage?: Pick<Storage, 'getItem' | 'setItem'> | null };
+
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality' };
+const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
+  (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const REPEAT_NEXT = { off: 'all', all: 'one', one: 'off' } as const;
+
+export const createPlayerStore = ({ source, engine, storage = null }: Deps) => {
+  const get = (k: string) => { try { return storage?.getItem(k) ?? null; } catch { return null; } };
+  const put = (k: string, v: string) => { try { storage?.setItem(k, v); } catch { /* private mode */ } };
+  const storedVolume = parseFloat(get(KEYS.volume) ?? '');
+  let fetchingMore = false;
+
+  const store = createStore<PlayerState>()((set, getState) => {
+    const waveCtx = () => {
+      const q = getState().queue;
+      return q?.context.kind === 'wave' ? q.context : null;
+    };
+
+    const report = (kind: 'skip' | 'trackFinished') => {
+      const ctx = waveCtx();
+      const q = getState().queue;
+      if (!ctx || !q) return;
+      source.feedback({ kind, sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(engine.currentTime()) });
+    };
+
+    const fetchMoreIfNeeded = () => {
+      const q = getState().queue;
+      if (!q || !needsMoreWave(q) || fetchingMore || q.context.kind !== 'wave') return;
+      fetchingMore = true;
+      const { sessionId } = q.context;
+      source.waveMore(sessionId, q.tracks.map((t) => t.id))
+        .then(({ batchId, tracks }) => {
+          const latest = getState().queue;
+          if (latest?.context.kind === 'wave' && latest.context.sessionId === sessionId) {
+            set({ queue: appendWave(latest, tracks, batchId) });
+          }
+        })
+        .catch(() => getState().showToast('errorNetwork'))
+        .finally(() => { fetchingMore = false; });
+    };
+
+    /* Make `q` current: load its track, start playing, preload the next one. */
+    const enter = (q: QueueState, { autoplay = true } = {}) => {
+      set({ queue: q, elapsed: 0, playing: autoplay ? true : getState().playing });
+      engine.load(current(q));
+      if (getState().playing) engine.play();
+      engine.preload(upcoming(q)[0] ?? null);
+      fetchMoreIfNeeded();
+    };
+
+    const replaceCurrent = (fn: (t: Track) => Track) => {
+      const q = getState().queue;
+      if (!q) return;
+      const tracks = q.tracks.slice();
+      tracks[q.index] = fn(tracks[q.index]);
+      set({ queue: { ...q, tracks } });
+    };
+
+    engine.on('time', (t) => set({ elapsed: Number(t) || 0 }));
+    engine.on('ended', () => {
+      const q = getState().queue;
+      if (!q) return;
+      const ctx = waveCtx();
+      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(current(q).durationMs / 1000) });
+      const n = advanceOnEnd(q);
+      if (n === 'restart') {
+        engine.seek(0);
+        engine.play();
+      } else if (n) {
+        enter(n);
+      } else {
+        set({ playing: false });
+        engine.pause();
+      }
+    });
+
+    return {
+      status: 'boot',
+      view: 'now',
+      sidebar: get(KEYS.sidebar) === 'open',
+      lang: pick(get(KEYS.lang), ['en', 'ru'], 'ru'),
+      intensity: pick(get(KEYS.intensity), ['calm', 'normal', 'vivid'], 'normal'),
+      colorMode: pick(get(KEYS.color), ['cover', 'amber'], 'cover'),
+      quality: pick(get(KEYS.quality), ['lossless', 'hq', 'nq'], 'lossless'),
+      volume: Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.72,
+      muted: false,
+      playing: false,
+      elapsed: 0,
+      queue: null,
+      likes: null,
+      toast: null,
+
+      async startWave(seeds) {
+        const batch = await source.wave(seeds);
+        if (!batch.tracks.length) return;
+        enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks));
+      },
+
+      playList(tracks, index, from) {
+        if (!tracks.length) return;
+        enter(listQueue(tracks, clamp(index, 0, tracks.length - 1), from));
+      },
+
+      togglePlay() {
+        const playing = !getState().playing;
+        set({ playing });
+        if (playing) engine.play();
+        else engine.pause();
+      },
+
+      nextTrack() {
+        const q = getState().queue;
+        if (!q) return;
+        const n = next(q);
+        if (!n) return;
+        report('skip');
+        enter(n, { autoplay: false });
+      },
+
+      jumpTo(trackIndex) {
+        const q = getState().queue;
+        if (!q || trackIndex === q.index || !q.tracks[trackIndex]) return;
+        report('skip');
+        enter({ ...q, index: trackIndex }, { autoplay: false });
+      },
+
+      prevTrack() {
+        const q = getState().queue;
+        if (!q) return;
+        const { q: p, restart } = prev(q, engine.currentTime());
+        if (restart) getState().seekTo(0);
+        else enter(p, { autoplay: false });
+      },
+
+      seekTo(sec) {
+        const q = getState().queue;
+        if (!q) return;
+        const s = clamp(sec, 0, Math.max(0, current(q).durationMs / 1000 - 0.05));
+        engine.seek(s);
+        set({ elapsed: s });
+      },
+
+      setVolume(v) {
+        const volume = clamp(v, 0, 1);
+        set({ volume, muted: false });
+        put(KEYS.volume, volume.toFixed(2));
+        engine.setVolume(volume, false);
+      },
+
+      toggleMute() {
+        const { volume, muted } = getState();
+        if (volume === 0) set({ volume: 0.5, muted: false });
+        else set({ muted: !muted });
+        engine.setVolume(getState().volume, getState().muted);
+      },
+
+      toggleShuffle() {
+        const q = getState().queue;
+        if (!q) return;
+        const s = setShuffle(q, !q.shuffle);
+        set({ queue: s });
+        engine.preload(upcoming(s)[0] ?? null);
+      },
+
+      cycleRepeat() {
+        const q = getState().queue;
+        if (q) set({ queue: setRepeat(q, REPEAT_NEXT[q.repeat]) });
+      },
+
+      async toggleLike() {
+        const q = getState().queue;
+        if (!q) return;
+        const t = current(q);
+        const on = !t.liked;
+        replaceCurrent((x) => ({ ...x, liked: on }));
+        try {
+          await source.setLiked(t, on);
+          const likes = getState().likes;
+          if (likes) set({ likes: on ? [{ ...t, liked: true }, ...likes] : likes.filter((x) => x.id !== t.id) });
+        } catch {
+          replaceCurrent((x) => ({ ...x, liked: !on }));
+          getState().showToast('errorNetwork');
+        }
+      },
+
+      async loadLikes() {
+        try {
+          set({ likes: await source.likes() });
+        } catch {
+          getState().showToast('errorNetwork');
+        }
+      },
+
+      setView(view) { set({ view }); },
+      toggleSidebar() {
+        const sidebar = !getState().sidebar;
+        set({ sidebar });
+        put(KEYS.sidebar, sidebar ? 'open' : 'closed');
+      },
+      setLang(lang) { set({ lang }); put(KEYS.lang, lang); },
+      setIntensity(intensity) { set({ intensity }); put(KEYS.intensity, intensity); },
+      setColorMode(colorMode) { set({ colorMode }); put(KEYS.color, colorMode); },
+      setQuality(quality) { set({ quality }); put(KEYS.quality, quality); },
+      showToast(toast) { set({ toast }); },
+    };
+  });
+
+  return store;
+};
+
+export type PlayerStore = ReturnType<typeof createPlayerStore>;

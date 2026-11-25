@@ -1,0 +1,377 @@
+/* The artwork loop, ported from prototype/js/app.js: pixel ripple behind everything, palette
+   cross-fade from the cover, beat-driven cover pulse, paused "breathing", and the liquid-glass
+   lenses that refract the live artwork. Runs outside React state on requestAnimationFrame. */
+import { useEffect, useRef } from 'react';
+import type { Engine } from '../player/ports';
+import { presetFor } from '../player/preset';
+import { current } from '../player/queue';
+import type { PlayerState, PlayerStore } from '../player/store';
+import type { Track } from '../player/types';
+import { createLens, type LensOptions, type LiquidLens } from '../visual/glass';
+import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
+import { RippleField, staticTime, type RipplePreset } from '../visual/ripple';
+import type { NowRefs } from './NowPlaying';
+
+const PALETTE_FADE_MS = 650;
+const GAIN = { calm: 0.72, normal: 1, vivid: 1.32 };
+const VIEW_GAIN = { now: 1, library: 0, queue: 0, settings: 0 };
+const PAUSE_SWAY = 1;
+const PAUSE_PERIOD = 3.6;
+const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
+
+export type LensHosts = {
+  play: HTMLElement | null;
+  volume: HTMLElement | null;
+  menu: HTMLElement | null;
+  field: HTMLElement | null;
+  panel: HTMLElement | null;
+};
+
+type SceneWord = { text: string; x: number; y: number; w: number; h: number; font: string; color: string; spacing: string };
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/* Palette for a track: dominant hue of its cover, else Yandex's accent colour if it has one. */
+const paletteFor = async (track: Track): Promise<Palette> => {
+  const fallback = () => {
+    const hc = track.accentColor ? hueOfHex(track.accentColor) : null;
+    return hc ? ripplePalette(hc) : AMBER;
+  };
+  if (!track.coverUrl) return fallback();
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = track.coverUrl;
+  try {
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0, 32, 32);
+    const hc = extractHue(ctx.getImageData(0, 0, 32, 32));
+    return hc ? ripplePalette(hc) : fallback();
+  } catch {
+    return fallback();
+  }
+};
+
+const collectText = (node: HTMLElement | null, color: string, out: SceneWord[]) => {
+  if (!node) return;
+  const cs = getComputedStyle(node);
+  const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let tn = walker.nextNode() as Text | null; tn; tn = walker.nextNode() as Text | null) {
+    const re = /\S+/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(tn.data))) {
+      range.setStart(tn, m.index);
+      range.setEnd(tn, m.index + m[0].length);
+      const r = range.getBoundingClientRect();
+      if (r.width) out.push({ text: m[0], x: r.left, y: r.top + r.height / 2, w: r.width, h: r.height, font, color, spacing: cs.letterSpacing });
+    }
+  }
+};
+
+export const useVisual = ({ store, engine, art, stage, now, hosts, transport, seekDragging }: {
+  store: PlayerStore;
+  engine: Engine;
+  art: React.RefObject<HTMLCanvasElement | null>;
+  stage: React.RefObject<HTMLElement | null>;
+  now: React.RefObject<NowRefs>;
+  hosts: React.RefObject<LensHosts>;
+  transport: React.RefObject<HTMLElement | null>;
+  seekDragging: React.RefObject<boolean>;
+}) => {
+  const relayout = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const canvas = art.current!;
+    const field = new RippleField(canvas);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const state = () => store.getState();
+    const track = () => (state().queue ? current(state().queue!) : null);
+
+    let preset: RipplePreset = IDLE_PRESET;
+    let frameDirty = true;
+    let lastFrameT = -1;
+    let lastCoverScale = 1;
+    let sceneText: SceneWord[] = [];
+    let raf = 0;
+    let alive = true;
+
+    /* ── palette cross-fade ── */
+    const pal = { from: AMBER, to: AMBER, current: AMBER, start: 0 };
+    const coverPalette = new Map<string, Palette>();
+    const applyAccent = (p: Palette) => {
+      const [r3, g3, b3] = p.rgb[3]!;
+      const style = document.documentElement.style;
+      style.setProperty('--amber', `rgb(${r3} ${g3} ${b3})`);
+      style.setProperty('--amber-hot', `rgb(${p.rgb[4]!.join(' ')})`);
+      style.setProperty('--amber-soft', `rgb(${r3} ${g3} ${b3} / 0.14)`);
+      style.setProperty('--amber-glow', `rgb(${r3} ${g3} ${b3} / 0.4)`);
+    };
+    const retarget = (to: Palette) => {
+      if (to === pal.to) return;
+      pal.from = pal.current;
+      pal.to = to;
+      pal.start = reduced.matches ? performance.now() - PALETTE_FADE_MS : performance.now();
+    };
+    const targetPalette = () => {
+      const t = track();
+      if (state().colorMode !== 'cover' || !t) {
+        retarget(AMBER);
+        return;
+      }
+      const known = coverPalette.get(t.id);
+      if (known) {
+        retarget(known);
+        return;
+      }
+      void paletteFor(t).then((p) => {
+        coverPalette.set(t.id, p);
+        if (alive && track()?.id === t.id && state().colorMode === 'cover') retarget(p);
+      });
+    };
+    const stepPalette = (now: number) => {
+      if (pal.current === pal.to) return false;
+      const k = clamp((now - pal.start) / PALETTE_FADE_MS, 0, 1);
+      const e = k * k * (3 - 2 * k);
+      pal.current = k >= 1 ? pal.to : mixPalette(pal.from, pal.to, e);
+      field.setPalette(pal.current);
+      applyAccent(pal.current);
+      return true;
+    };
+
+    /* ── layout + text mask ── */
+    const updateMask = () => {
+      const words: SceneWord[] = [];
+      collectText(now.current.title, '#ece6da', words);
+      collectText(now.current.artist, 'rgba(236,230,218,0.8)', words);
+      sceneText = words;
+      field.setMask(state().view === 'now' ? words.map((w) => ({ x: w.x, y: w.y - w.h / 2, w: w.w, h: w.h })) : []);
+      frameDirty = true;
+    };
+    const layout = () => {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cell = clamp(Math.round(W / 288), 4, 6);
+      const cover = now.current.cover;
+      let cx = (stage.current?.getBoundingClientRect().left ?? 0) + (stage.current?.clientWidth ?? W) / 2;
+      let cy = H * 0.42;
+      let core = 0;
+      if (cover) {
+        cover.style.transform = '';
+        lastCoverScale = 1;
+        const c = cover.getBoundingClientRect();
+        cx = c.left + c.width / 2;
+        cy = c.top + c.height / 2;
+        core = c.width / 2;
+      }
+      field.configure({ width: W, height: H, dpr, cell, gap: 1, centerX: cx, centerY: cy, coreRadius: core });
+      updateMask();
+    };
+    relayout.current = layout;
+
+    /* ── grain ── */
+    const grain = document.createElement('canvas');
+    grain.width = grain.height = 160;
+    const g = grain.getContext('2d')!;
+    const img = g.createImageData(160, 160);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = Math.random() < 0.5 ? 9 : 0;
+    }
+    g.putImageData(img, 0, 0);
+    canvas.parentElement?.style.setProperty('--grain', `url(${grain.toDataURL()})`);
+
+    /* ── glass ── */
+    const paintScene = (ctx: CanvasRenderingContext2D) => {
+      const cover = now.current.cover;
+      const coverImg = now.current.img;
+      if (cover && coverImg?.complete && coverImg.naturalWidth) {
+        const c = cover.getBoundingClientRect();
+        const alpha = parseFloat(getComputedStyle(cover).opacity);
+        if (alpha > 0.01) {
+          ctx.globalAlpha = alpha;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(coverImg, c.left, c.top, c.width, c.height);
+          ctx.globalAlpha = 1;
+        }
+      }
+      const meta = now.current.meta ? parseFloat(getComputedStyle(now.current.meta).opacity) : 0;
+      ctx.textBaseline = 'middle';
+      ctx.globalAlpha = Number.isFinite(meta) ? meta : 1;
+      for (const w of sceneText) {
+        ctx.font = w.font;
+        if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = w.spacing === 'normal' ? '0px' : w.spacing;
+        ctx.fillStyle = w.color;
+        ctx.fillText(w.text, w.x, w.y);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const paintTransportShade = (ctx: CanvasRenderingContext2D) => {
+      const el = transport.current;
+      if (!el) return;
+      const opacity = parseFloat(getComputedStyle(el, '::before').opacity) || 0;
+      if (!opacity) return;
+      const r = el.getBoundingClientRect();
+      const grad = ctx.createLinearGradient(0, r.top, 0, r.bottom);
+      grad.addColorStop(0, 'rgba(5,5,5,0)');
+      grad.addColorStop(0.7, 'rgba(5,5,5,0.55)');
+      grad.addColorStop(1, 'rgba(5,5,5,0.7)');
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = grad;
+      ctx.fillRect(r.left, r.top, r.width, r.height);
+      ctx.globalAlpha = 1;
+    };
+    const paintUnderTransport = (ctx: CanvasRenderingContext2D) => { paintScene(ctx); paintTransportShade(ctx); };
+    const lensSpecs: [keyof LensHosts, LensOptions][] = [
+      ['play', { bezel: 15, refract: 15, mag: 1.14, blur: 2.6, disperse: 0.18, paintOver: paintUnderTransport }],
+      ['volume', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.7, shade: 0.35, paintOver: paintUnderTransport }],
+      ['menu', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.75, shade: 0.3, paintOver: paintScene }],
+      ['field', { bezel: 12, refract: 7, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.12, light: 0.75, paintOver: paintScene }],
+      ['panel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6, paintOver: paintScene }],
+    ];
+    const lenses = new Map<HTMLElement, LiquidLens>();
+    const syncLenses = () => {
+      for (const [key, opts] of lensSpecs) {
+        const host = hosts.current[key];
+        if (host && !lenses.has(host)) {
+          const lens = createLens(host, canvas, opts);
+          if (lens) lenses.set(host, lens);
+        }
+      }
+      for (const [host, lens] of lenses) {
+        if (!host.isConnected) {
+          lens.destroy();
+          lenses.delete(host);
+        }
+      }
+    };
+
+    /* ── paused breathing ── */
+    let lastSway = 0;
+    let pausedFor = 0;
+    let swayCarry = 0;
+    let wasPlaying = state().playing;
+    const nextSway = (dt: number) => {
+      const playing = state().playing;
+      if (playing !== wasPlaying) {
+        swayCarry = lastSway;
+        pausedFor = 0;
+        wasPlaying = playing;
+      }
+      swayCarry *= Math.exp(-dt / 0.35);
+      if (Math.abs(swayCarry) < 1e-4) swayCarry = 0;
+      if (playing || seekDragging.current) return swayCarry;
+      pausedFor += dt;
+      return swayCarry + PAUSE_SWAY * Math.sin((pausedFor / PAUSE_PERIOD) * Math.PI * 2);
+    };
+
+    const renderCoverPulse = (vt: number, sway: number) => {
+      const cover = now.current.cover;
+      if (!cover) return;
+      let s = 1;
+      if (!reduced.matches) {
+        const beat = 60 / preset.bpm;
+        const phase = (vt % beat) / beat;
+        const kick = state().playing ? Math.pow(Math.max(0, 1 - phase / 0.35), 2) : 0;
+        s = 1 + 0.02 * kick + 0.008 * sway;
+      }
+      if (Math.abs(s - lastCoverScale) > 1e-4) {
+        cover.style.transform = `scale(${s.toFixed(4)})`;
+        lastCoverScale = s;
+      }
+    };
+
+    /* ── react to state ── */
+    let lastTrackId: string | null = null;
+    let lastView = state().view;
+    let lastLang = state().lang;
+    let lastColor = state().colorMode;
+    const onState = (s: PlayerState) => {
+      const t = s.queue ? current(s.queue) : null;
+      if ((t?.id ?? null) !== lastTrackId) {
+        lastTrackId = t?.id ?? null;
+        preset = t ? presetFor(t) : IDLE_PRESET;
+        field.setPreset(preset);
+        targetPalette();
+        requestAnimationFrame(() => { layout(); syncLenses(); });
+      }
+      if (s.colorMode !== lastColor) {
+        lastColor = s.colorMode;
+        targetPalette();
+      }
+      if (s.view !== lastView || s.lang !== lastLang) {
+        lastView = s.view;
+        lastLang = s.lang;
+        requestAnimationFrame(() => { updateMask(); syncLenses(); });
+      }
+      frameDirty = true;
+    };
+    const unsub = store.subscribe(onState);
+
+    /* ── clock ── */
+    let lastNow = performance.now();
+    const tick = (nowMs: number) => {
+      const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
+      lastNow = nowMs;
+      if (stepPalette(nowMs)) frameDirty = true;
+      const s = state();
+      const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
+      if (Math.abs(field.gain - gainTarget) > 0.002) {
+        field.gain += (gainTarget - field.gain) * (1 - Math.exp(-dt / 0.12));
+        frameDirty = true;
+      } else if (field.gain !== gainTarget) {
+        field.gain = gainTarget;
+        frameDirty = true;
+      }
+      const vt = reduced.matches ? staticTime(preset) : track() ? engine.currentTime() : nowMs / 1000;
+      const sway = reduced.matches ? 0 : nextSway(dt);
+      if (frameDirty || vt !== lastFrameT || sway !== lastSway) {
+        field.render(vt, sway);
+        lastFrameT = vt;
+        lastSway = sway;
+        frameDirty = false;
+      }
+      renderCoverPulse(vt, sway);
+      for (const lens of lenses.values()) lens.render();
+      raf = requestAnimationFrame(tick);
+    };
+
+    /* ── boot ── */
+    field.setPreset(preset);
+    field.setPalette(pal.current);
+    field.gain = GAIN[state().intensity];
+    applyAccent(pal.current);
+    layout();
+    syncLenses();
+    onState(state());
+    raf = requestAnimationFrame((t) => { lastNow = t; raf = requestAnimationFrame(tick); });
+
+    let queued = false;
+    const onResize = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; layout(); });
+    };
+    window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(onResize);
+    if (stage.current) ro.observe(stage.current);
+    const lensTimer = window.setInterval(syncLenses, 500);
+
+    return () => {
+      alive = false;
+      unsub();
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      ro.disconnect();
+      window.clearInterval(lensTimer);
+      for (const lens of lenses.values()) lens.destroy();
+    };
+  }, [store, engine, art, stage, now, hosts, transport, seekDragging]);
+
+  return relayout;
+};
