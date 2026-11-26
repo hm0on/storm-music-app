@@ -49,6 +49,8 @@ type Slot = {
   stop: ReturnType<typeof setTimeout> | null;
   /** Volume stepping when there is no Web Audio. */
   stepper: ReturnType<typeof setInterval> | null;
+  /** Where playback should begin once the source is attached (seconds). */
+  start: number;
 };
 
 export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio(), useWebAudio = true }: Options): Engine => {
@@ -64,7 +66,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     const el = makeAudio();
     el.preload = 'auto';
     el.crossOrigin = 'anonymous';
-    const s: Slot = { el, track: null, gain: null, gen: 0, stop: null, stepper: null };
+    const s: Slot = { el, track: null, gain: null, gen: 0, stop: null, stepper: null, start: 0 };
     if (useWebAudio && typeof AudioContext !== 'undefined') {
       ctx ??= new AudioContext();
       if (!analyser) {
@@ -147,9 +149,12 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   const point = async (s: Slot, t: Track) => {
     s.track = t;
     s.gen++;
+    s.start = 0;
     const url = streamUrl(await base, t, quality(), canFlac());
     if (s.track !== t) return;
     s.el.src = url;
+    // a new source rewinds to 0: apply the start asked for before it was attached
+    if (s.start) s.el.currentTime = s.start;
     if (s === cur && wantPlay) startPlayback();
   };
 
@@ -191,7 +196,8 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
       }
       [cur, next] = [next, cur];
       cancelStop(cur);
-      cur.el.currentTime = opts?.startAt ?? 0;
+      cur.start = opts?.startAt ?? 0;
+      cur.el.currentTime = cur.start;
       setLevel(cur, 0, 0);
       // the old track glides out under the new one instead of being cut
       if (!old.el.paused && old.el.src) {

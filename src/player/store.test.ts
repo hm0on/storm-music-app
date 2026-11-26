@@ -398,6 +398,56 @@ describe('albums, playlists, history', () => {
   });
 });
 
+describe('resume after restart', () => {
+  const memStorage = () => {
+    const mem = new Map<string, string>();
+    return { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+  };
+
+  test('the queue, the track and the position come back, paused, instead of a new wave', async () => {
+    const storage = memStorage();
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine, storage });
+    store.getState().playList([tr('a'), tr('b'), tr('c')], 1, 'likes');
+    engine.emit('time', 42.4);
+
+    const source2 = fakeSource([[tr('w')]]);
+    const engine2 = fakeEngine();
+    const again = createPlayerStore({ source: source2, engine: engine2, storage });
+    await again.getState().boot();
+    const q = again.getState().queue!;
+    expect(q.tracks.map((t) => t.id)).toEqual(['a', 'b', 'c']);
+    expect(q.tracks[q.index].id).toBe('b');
+    expect(again.getState().elapsed).toBeCloseTo(42.4);
+    expect(engine2.load).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'b' }), expect.objectContaining({ startAt: 42.4 }));
+    expect(engine2.play).not.toHaveBeenCalled();
+    expect(source2.wave).not.toHaveBeenCalled();
+  });
+
+  test('with nothing saved it starts the wave as before', async () => {
+    const source = fakeSource([[tr('w')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), storage: memStorage() });
+    await store.getState().boot();
+    expect(source.wave).toHaveBeenCalled();
+  });
+
+  test('a restored wave whose session expired carries on with a fresh session', async () => {
+    const storage = memStorage();
+    const first = createPlayerStore({ source: fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]), engine: fakeEngine(), storage });
+    await first.getState().startWave();
+    first.getState().nextTrack();
+
+    const source = fakeSource([[tr('x'), tr('y')]]);
+    source.waveMore = vi.fn(async () => { throw new Error('session expired'); });
+    const again = createPlayerStore({ source, engine: fakeEngine(), storage });
+    await again.getState().boot();
+    again.getState().nextTrack(); // now two from the end: time to fetch more
+    await vi.waitFor(() => expect(again.getState().queue!.tracks.map((t) => t.id)).toContain('x'));
+    expect(source.wave).toHaveBeenCalled();
+    expect(again.getState().toast).toBeNull();
+  });
+});
+
 describe('DJ mix', () => {
   const faded = (id: string): Track => ({ ...tr(id), fade: { inStart: 1.5, inStop: 3, outStart: 190, outStop: 194 } });
 

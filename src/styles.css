@@ -1510,3 +1510,6 @@ svg .fill { fill: currentColor; stroke: none; }
   outline: none;
 }
 .add-pl__new input:focus { border-color: var(--amber); }
+
+.view__label--icon { display: flex; align-items: center; gap: 7px; }
+.label-heart { width: 13px; height: 13px; color: #ff5c8a; }

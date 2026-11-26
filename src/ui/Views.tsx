@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Playlist } from '../player/ports';
-import { iconPath } from './pixelIcons';
+import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
 import type { ColorMode, Intensity, Lang, Quality, VisualStyle } from '../player/store';
@@ -49,7 +49,7 @@ export const LibraryView = () => {
         {(playlists ?? []).map((p) => <li key={p.kind}><PlaylistTile playlist={p} /></li>)}
       </ul>
 
-      <p className="view__label">{t('likedTracks')} · {likes ? likes.length : '…'}</p>
+      <p className="view__label view__label--icon"><PixelGlyph rows={PIXEL_ICONS.favorite} className="label-heart" />{t('likedTracks')} · {likes ? likes.length : '…'}</p>
       <ul className="lib">
         {(likes ?? []).map((tr, i) => (
           <li key={tr.id}>
@@ -130,8 +130,8 @@ const PlaylistTile = ({ playlist: p }: { playlist: Playlist }) => {
 
 const PLUS = ['.......', '...#...', '...#...', '.#####.', '...#...', '...#...', '.......'];
 const CROSS = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
-export const PixelGlyph = ({ rows }: { rows: string[] }) => (
-  <svg className="px-glyph" viewBox={`0 0 ${rows[0].length} ${rows.length}`} aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(rows)} /></svg>
+export const PixelGlyph = ({ rows, className = '' }: { rows: string[]; className?: string }) => (
+  <svg className={`px-glyph ${className}`} viewBox={`0 0 ${rows[0].length} ${rows.length}`} aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(rows)} /></svg>
 );
 
 export const QueueRow = ({ track, now, onPlay }: { track: Track; now: boolean; onPlay?: () => void }) => {

@@ -108,8 +108,24 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
+const POSITION_SAVE_S = 5; // how often the playhead is written down
+const WAVE_KEEP_BEHIND = 20; // a saved wave keeps only this many played tracks
+
+/* The queue as it is written down: a long wave keeps only its recent past. */
+const queueToSave = (q: QueueState): QueueState => {
+  if (q.context.kind !== 'wave' || q.index <= WAVE_KEEP_BEHIND) return q;
+  const from = q.index - WAVE_KEEP_BEHIND;
+  const tracks = q.tracks.slice(from);
+  return { ...q, tracks, order: tracks.map((_, i) => i), index: q.index - from };
+};
+
+const isQueue = (v: unknown): v is QueueState => {
+  const q = v as QueueState | null;
+  return Boolean(q && Array.isArray(q.tracks) && q.tracks.length && Array.isArray(q.order) && q.order.length === q.tracks.length
+    && Number.isInteger(q.index) && q.tracks[q.index] && q.context && (q.context.kind === 'wave' || q.context.kind === 'list'));
+};
 const WAVE_GROUPS = ['activity', 'diversity', 'moodEnergy', 'language'];
 export const MY_WAVE = 'user:onyourwave';
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
@@ -130,6 +146,17 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       return v && typeof v === 'object' ? (v as Record<string, string>) : {};
     } catch {
       return {};
+    }
+  })();
+  const savedSession = (() => {
+    try {
+      const queue: unknown = JSON.parse(get(KEYS.queue) ?? 'null');
+      if (!isQueue(queue)) return null;
+      const pos = JSON.parse(get(KEYS.position) ?? 'null') as { id?: string; t?: number } | null;
+      const at = pos && pos.id === queue.tracks[queue.index].id && Number.isFinite(pos.t) ? Number(pos.t) : 0;
+      return { queue, at };
+    } catch {
+      return null;
     }
   })();
   const storedHistory = (() => {
@@ -167,7 +194,13 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
             set({ queue: appendWave(latest, tracks, batchId) });
           }
         })
-        .catch((e) => getState().fail(e))
+        // a wave restored after a restart may outlive its session: carry on in a fresh one
+        .catch((e) => source.wave(waveSeeds(getState().waveOptions)).then((b) => {
+          const latest = getState().queue;
+          if (latest?.context.kind !== 'wave' || latest.context.sessionId !== sessionId) return;
+          const q = appendWave(latest, b.tracks, b.batchId);
+          set({ queue: { ...q, context: { kind: 'wave', sessionId: b.sessionId, batchId: b.batchId } } });
+        }).catch(() => getState().fail(e)))
         .finally(() => { fetchingMore = false; });
     };
 
@@ -178,13 +211,14 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       put(KEYS.history, JSON.stringify(history));
     };
 
-    const enter = (q: QueueState, { autoplay = true, mix }: { autoplay?: boolean; mix?: { crossfade: number; startAt: number } } = {}) => {
-      set({ queue: q, elapsed: 0, playing: autoplay ? true : getState().playing });
+    const enter = (q: QueueState, { autoplay = true, mix, startAt }: { autoplay?: boolean; mix?: { crossfade: number; startAt: number }; startAt?: number } = {}) => {
+      set({ queue: q, elapsed: startAt ?? 0, playing: autoplay ? true : getState().playing });
       remember(current(q));
       if (q.context.kind === 'wave') {
         source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
       }
       if (mix) engine.load(current(q), mix);
+      else if (startAt) engine.load(current(q), { startAt });
       else engine.load(current(q));
       if (getState().playing) engine.play();
       engine.preload(upcoming(q)[0] ?? null);
@@ -218,11 +252,20 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       const crossfade = clamp(fade.outStop - fade.outStart, 1, 8);
       enter(n, { mix: { crossfade, startAt: current(n).fade?.inStart ?? 0 } });
     };
+    let savedAt = -Infinity;
+    const savePosition = (time: number) => {
+      const q = getState().queue;
+      if (!q) return;
+      savedAt = time;
+      put(KEYS.position, JSON.stringify({ id: current(q).id, t: Math.round(time * 10) / 10 }));
+    };
     engine.on('time', (t) => {
       const time = Number(t) || 0;
       if (!scrubbing) set({ elapsed: time });
+      if (Math.abs(time - savedAt) >= POSITION_SAVE_S) savePosition(time);
       maybeMix(time);
     });
+    engine.on('paused', () => savePosition(getState().elapsed));
     engine.on('error', () => {
       const q = getState().queue;
       if (!q) return;
@@ -536,6 +579,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         auth?.account()
           .then((a) => { if (!a.hasPlus) getState().showToast('noPlus'); })
           .catch((e) => getState().fail(e));
+        // pick up where the last launch stopped: same queue, same track, same second, paused
+        if (savedSession) {
+          enter(savedSession.queue, { autoplay: false, startAt: savedSession.at });
+          return;
+        }
         try {
           // ready to play, but wait for the user: webviews block sound before the first gesture
           await getState().startWave(waveSeeds(getState().waveOptions), { autoplay: false });
@@ -556,6 +604,10 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
   });
 
   engine.setVolume(store.getState().volume, store.getState().muted);
+  // every change of queue (new track, more wave, shuffle) is written down for the next launch
+  store.subscribe((s, prev) => {
+    if (s.queue && s.queue !== prev.queue) put(KEYS.queue, JSON.stringify(queueToSave(s.queue)));
+  });
   return store;
 };
 
