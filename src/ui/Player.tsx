@@ -1,3 +1,4 @@
+import { SPIKY_GRID } from '../visual/mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isStringKey } from '../i18n';
 import { current } from '../player/queue';
@@ -37,6 +38,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
   const lensRefs = useRef<TransportRefs>({ play: null, volume: null });
   const waveRefs = useRef<WaveRefs>({ button: null, panel: null });
   const menu = useRef<HTMLButtonElement>(null);
+  const actor = useRef<HTMLCanvasElement>(null);
+  const shadow = useRef<HTMLDivElement>(null);
   const seekDragging = useRef(false);
   // lens hosts are read lazily by the visual loop, so they follow re-mounted elements
   const hosts = useRef<LensHosts>({
@@ -47,6 +50,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
     get panel() { return searchRefs.current.panel; },
     get waveButton() { return waveRefs.current.button; },
     get wavePanel() { return waveRefs.current.panel; },
+    get actor() { return actor.current; },
+    get shadow() { return shadow.current; },
   });
 
   useVisual({ store, engine, art, stage, now, hosts, transport, seekDragging });
@@ -137,6 +142,9 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
           onSeekDrag={(on) => { seekDragging.current = on; }} />
       </main>
+      {/* Spiky when it leaves its button to hop along the lyrics */}
+      <div className="spiky-shadow" ref={shadow} aria-hidden="true" />
+      <canvas className="spiky spiky--actor" ref={actor} width={SPIKY_GRID.w} height={SPIKY_GRID.h} aria-hidden="true" />
       <p className="toast" role="status" aria-live="polite" data-show={String(Boolean(toast))}>
         {toast && isStringKey(toast) ? t(toast) : toast}
       </p>

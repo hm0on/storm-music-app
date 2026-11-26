@@ -1513,3 +1513,19 @@ svg .fill { fill: currentColor; stroke: none; }
 
 .view__label--icon { display: flex; align-items: center; gap: 7px; }
 .label-heart { width: 13px; height: 13px; color: #ff5c8a; }
+
+/* Spiky out on the lyrics: drawn above everything, placed by the visual loop */
+.spiky--actor { position: absolute; left: 0; top: 0; z-index: 45; pointer-events: none; visibility: hidden; will-change: transform; }
+.spiky-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 44;
+  width: 30px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform, opacity;
+}

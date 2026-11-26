@@ -15,7 +15,8 @@ import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { planRings, ringsFromPlan, type RingPlan } from '../visual/rhythm';
 import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
-import { Dancer, rasterSpiky, SPIKY_GRID, type BeatInput } from '../visual/mascot';
+import { Dancer, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type Pose } from '../visual/mascot';
+import { Hopper, type HopLine } from '../visual/hopper';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -37,6 +38,10 @@ export type LensHosts = {
   menu: HTMLElement | null;
   field: HTMLElement | null;
   panel: HTMLElement | null;
+  /** Spiky's own canvas for when it leaves the button (not a lens). */
+  actor?: HTMLCanvasElement | null;
+  /** Its shadow on the line under it. */
+  shadow?: HTMLElement | null;
 };
 
 type SceneWord = { text: string; x: number; y: number; w: number; h: number; font: string; color: string; spacing: string };
@@ -396,15 +401,46 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
     };
 
-    /* ── Spiky on the wave button dances to the same beats as the rings ── */
+    /* ── Spiky: dances on the wave button to the same beats as the rings; while lyrics are
+       open it drops onto the line being sung and hops along it (see Hopper) ── */
     const dancer = new Dancer();
+    let hopper = new Hopper();
     let lastPose = '';
-    let mascotCanvas: HTMLCanvasElement | null = null;
-    let mascotCtx: CanvasRenderingContext2D | null = null;
-    let mascotImg: ImageData | null = null;
-    const renderMascot = (vt: number, dt: number) => {
+    let wasHome = true;
+    const painters = new WeakMap<HTMLCanvasElement, { ctx: CanvasRenderingContext2D; img: ImageData }>();
+    const paint = (canvas: HTMLCanvasElement, p: Pose) => {
+      let pt = painters.get(canvas);
+      if (!pt) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        pt = { ctx, img: ctx.createImageData(SPIKY_GRID.w, SPIKY_GRID.h) };
+        painters.set(canvas, pt);
+      }
+      rasterSpiky(p, pt.img.data);
+      pt.ctx.putImageData(pt.img, 0, 0);
+    };
+    /* the line being sung, if the lyrics are open and not over yet */
+    const lyricsLine = (): { open: boolean; line: HopLine | null } => {
+      const box = stage.current?.dataset.lyrics === 'on' ? stage.current.querySelector<HTMLElement>('.lyrics') : null;
+      if (!box || box.dataset.done !== undefined || !box.querySelector('.lyrics__list')) return { open: false, line: null };
+      const el = box.querySelector<HTMLElement>('.lyrics__line[aria-current]');
+      if (!el?.textContent?.trim()) return { open: true, line: null };
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      return { open: true, line: { key: el.dataset.i ?? '', left: r.left, right: r.right, top: r.top + 2 } };
+    };
+    const renderMascot = (vt: number, dt: number, nowMs: number) => {
       const canvas = hosts.current.waveButton?.querySelector<HTMLCanvasElement>('.spiky');
-      if (!canvas) return;
+      const actor = hosts.current.actor;
+      if (!canvas) {
+        // no button on this screen: Spiky is simply home when it comes back
+        if (actor) actor.style.visibility = 'hidden';
+        if (hosts.current.shadow) hosts.current.shadow.style.visibility = 'hidden';
+        hopper = new Hopper();
+        wasHome = true;
+        return;
+      }
       // the latest beat that has started, and the one before it (births may come in any order)
       const births = field.births ?? periodicBirths(preset, vt); // the same beats the rings use
       let last: Birth | null = null;
@@ -418,17 +454,54 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const beat: BeatInput | null = last ? { ...last, prevT } : null;
       const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches });
-      const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink].map((v) => v.toFixed(3)).join() + p.happy;
-      if (key === lastPose && canvas === mascotCanvas) return;
-      lastPose = key;
-      if (canvas !== mascotCanvas) {
-        mascotCanvas = canvas;
-        mascotCtx = canvas.getContext('2d');
-        mascotImg = mascotCtx?.createImageData(SPIKY_GRID.w, SPIKY_GRID.h) ?? null;
+
+      // where is it: on the button, or out on the lyrics
+      const hr = canvas.getBoundingClientRect();
+      const home = { x: hr.left + hr.width / 2, y: hr.top + hr.height * SPIKY_FEET };
+      const { open, line } = reduced.matches || !actor ? { open: false, line: null } : lyricsLine();
+      const hop = hopper.step({
+        lyrics: open,
+        home,
+        line,
+        beat: beat && state().playing ? { t: beat.t, n: beat.n, period: beat.prevT !== null ? beat.t - beat.prevT : 0.5 } : null,
+        now: nowMs / 1000,
+      });
+      if (hop.home !== wasHome) {
+        wasHome = hop.home;
+        canvas.style.visibility = hop.home ? '' : 'hidden';
+        if (actor) actor.style.visibility = hop.home ? 'hidden' : 'visible';
+        if (hosts.current.shadow) hosts.current.shadow.style.visibility = hop.home ? 'hidden' : 'visible';
+        lastPose = '';
       }
-      if (!mascotCtx || !mascotImg) return;
-      rasterSpiky(p, mascotImg.data);
-      mascotCtx.putImageData(mascotImg, 0, 0);
+      if (hop.home || !actor) {
+        const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink].map((v) => v.toFixed(3)).join() + p.happy;
+        if (key === lastPose) return;
+        lastPose = key;
+        paint(canvas, p);
+        return;
+      }
+      // out on the lyrics: stretched while rising and falling, round at the top of the arc,
+      // leaning into the jump; on the ground squashed by the crouch and the landing wobble
+      const speed = hop.air >= 0 ? Math.cos(Math.PI * hop.air) : 0; // 1 rising … -1 falling
+      const pose: Pose = {
+        ...p,
+        y: 0,
+        tilt: hop.air >= 0 ? hop.dir * 13 * speed : p.tilt * 0.4,
+        yaw: hop.dir * 0.4,
+        sx: hop.air >= 0 ? 1 - 0.1 * Math.abs(speed) : 1 + 0.8 * hop.squash,
+        sy: hop.air >= 0 ? 1 + 0.15 * Math.abs(speed) : 1 - hop.squash,
+        bristle: hop.air >= 0 ? 1.08 : p.bristle,
+      };
+      const w = actor.offsetWidth;
+      const h = actor.offsetHeight;
+      actor.style.transform = `translate(${(hop.x - w / 2).toFixed(1)}px, ${(hop.y - h * SPIKY_FEET).toFixed(1)}px)`;
+      paint(actor, pose);
+      const shadow = hosts.current.shadow;
+      if (shadow) {
+        const k = 1 - Math.min(0.65, Math.max(0, hop.ground - hop.y) / 110); // smaller and fainter the higher it is
+        shadow.style.transform = `translate(${(hop.x - shadow.offsetWidth / 2).toFixed(1)}px, ${(hop.ground - shadow.offsetHeight / 2).toFixed(1)}px) scale(${k.toFixed(3)})`;
+        shadow.style.opacity = (0.55 * k).toFixed(3);
+      }
     };
 
     /* ── react to state ── */
@@ -518,7 +591,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         frameDirty = false;
       }
       renderCoverPulse(vt, sway);
-      renderMascot(vt, dt);
+      renderMascot(vt, dt, nowMs);
       // the lenses only need a new frame when what is behind them changed
       if (drew || nowMs < lensDirtyUntil) {
         const t1 = performance.now();

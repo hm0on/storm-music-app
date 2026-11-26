@@ -89,6 +89,8 @@ export class Dancer {
 
 /** Size of the pixel grid; the canvas is shown a little larger, pixelated. */
 export const SPIKY_GRID = { w: 38, h: 30 };
+/** Where the feet are, as a share of the canvas height (the floor is 3 pixels up). */
+export const SPIKY_FEET = (SPIKY_GRID.h - 3) / SPIKY_GRID.h;
 
 type V3 = [number, number, number];
 const norm = ([x, y, z]: V3): V3 => {
