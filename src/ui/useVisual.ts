@@ -14,7 +14,8 @@ import { AMBER, extractHue, hueOfHex, mixPalette, NEUTRAL, paletteForCover, ripp
 import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { planRings, ringsFromPlan, type RingPlan } from '../visual/rhythm';
 import { BeatTracker, spectralFlux } from '../visual/beats';
-import { RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
+import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
+import { Dancer, SPIKY_EYES, SPIKY_VIEW, type BeatInput } from '../visual/mascot';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -395,6 +396,43 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
     };
 
+    /* ── Spiky on the wave button dances to the same beats as the rings ── */
+    const dancer = new Dancer();
+    let lastPose = '';
+    const renderMascot = (vt: number, dt: number) => {
+      const svg = hosts.current.waveButton?.querySelector('.spiky');
+      if (!svg) return;
+      // the latest beat that has started, and the one before it (births may come in any order)
+      const births = field.births ?? periodicBirths(preset, vt); // the same beats the rings use
+      let last: Birth | null = null;
+      let prevT: number | null = null;
+      for (const b of births) {
+        if (b.t > vt) continue;
+        if (!last || b.t > last.t) {
+          if (last) prevT = last.t;
+          last = b;
+        } else if (prevT === null || b.t > prevT) prevT = b.t;
+      }
+      const beat: BeatInput | null = last ? { ...last, prevT } : null;
+      const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches });
+      const { cx, cy, floor } = SPIKY_VIEW;
+      const rig = `translate(${cx} ${(floor + p.y).toFixed(2)}) rotate(${p.tilt.toFixed(2)}) scale(${p.sx.toFixed(3)} ${p.sy.toFixed(3)}) translate(${-cx} ${-floor})`;
+      const body = `translate(${cx} ${cy}) scale(${p.bristle.toFixed(3)}) translate(${-cx} ${-cy})`;
+      const eyes = p.happy ? 'hidden' : `translate(0 ${SPIKY_EYES.y}) scale(1 ${(1 - 0.9 * p.blink).toFixed(3)}) translate(0 ${-SPIKY_EYES.y})`;
+      const key = rig + body + eyes;
+      if (key === lastPose) return;
+      lastPose = key;
+      svg.querySelector('.spiky__rig')?.setAttribute('transform', rig);
+      svg.querySelector('.spiky__body')?.setAttribute('transform', body);
+      const eyesEl = svg.querySelector<SVGGElement>('.spiky__eyes');
+      const happyEl = svg.querySelector<SVGGElement>('.spiky__happy');
+      if (eyesEl) {
+        eyesEl.style.visibility = p.happy ? 'hidden' : '';
+        if (!p.happy) eyesEl.setAttribute('transform', eyes);
+      }
+      if (happyEl) happyEl.style.visibility = p.happy ? 'visible' : '';
+    };
+
     /* ── react to state ── */
     let lastTrackId: string | null = null;
     let lastView = state().view;
@@ -482,6 +520,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         frameDirty = false;
       }
       renderCoverPulse(vt, sway);
+      renderMascot(vt, dt);
       // the lenses only need a new frame when what is behind them changed
       if (drew || nowMs < lensDirtyUntil) {
         const t1 = performance.now();

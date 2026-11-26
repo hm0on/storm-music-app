@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { WaveSettings } from '../player/ports';
 import { useApp, usePlayer, useT } from './context';
-import { WaveIcon } from './Icons';
+import { Spiky } from './Spiky';
 
 export type WaveRefs = { button: HTMLButtonElement | null; panel: HTMLDivElement | null };
 
@@ -50,12 +50,9 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   return (
     <div className="wave-ctl" ref={root}>
       <button className="wave-btn glass-surface" type="button" ref={(n) => { refs.button = n; }}
-        aria-expanded={open} aria-label={t('waveSettings')} onClick={() => setOpen((o) => !o)}>
-        <WaveIcon />
-        <span className="wave-btn__text">
-          <span className="wave-btn__title">{t('myWave')}</span>
-          <span className="wave-btn__sub">{summary || t('waveAny')}</span>
-        </span>
+        aria-expanded={open} aria-label={`${t('myWave')} · ${summary || t('waveAny')}`} title={`${t('myWave')} · ${summary || t('waveAny')}`}
+        onClick={() => setOpen((o) => !o)}>
+        <Spiky />
       </button>
       <div className="wave-panel glass-surface" ref={(n) => { refs.panel = n; }} hidden={!open}>
         {!settings ? (

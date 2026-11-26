@@ -47,9 +47,6 @@ export const VolumeOffIcon = () => (
 export const DislikeIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" /><path d="m6.8 6.8 10.4 10.4" /></svg>
 );
-export const WaveIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12c1.4-3.2 2.8-3.2 4.2 0s2.8 3.2 4.2 0 2.8-3.2 4.2 0 2.8 3.2 4.2 0" /></svg>
-);
 export const LyricsIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h10M5 11.5h14M5 16h8" /><circle className="fill" cx="18" cy="16.5" r="1.6" /><path d="M19.6 16.5V8.8l1.9-.8" /></svg>
 );

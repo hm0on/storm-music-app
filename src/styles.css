@@ -1218,17 +1218,19 @@ svg .fill { fill: currentColor; stroke: none; }
   align-items: center;
   gap: 10px;
   height: 44px;
-  padding: 0 16px 0 12px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   color: var(--text);
   cursor: pointer;
 }
 .wave-btn > :not(.glass__gl) { position: relative; z-index: 1; }
-.wave-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
-.wave-btn__text { display: grid; text-align: left; line-height: 1.15; }
-.wave-btn__title { font: 650 13.5px/1.15 var(--font-ui); }
-.wave-btn__sub { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font: 500 11.5px/1.2 var(--font-ui); }
+.spiky { width: 46px; height: 36px; overflow: visible; }
+.spiky__body { fill: #f0531f; stroke: none; }
+.spiky__eyes, .spiky__mouth, .spiky__happy { fill: #1b0c06; stroke: #1b0c06; }
+.spiky__eyes { stroke: none; }
+.spiky__mouth, .spiky__happy { fill: none; stroke-width: 1.4; stroke-linecap: round; }
+.spiky__happy { visibility: hidden; }
 
 .wave-panel {
   position: relative;
