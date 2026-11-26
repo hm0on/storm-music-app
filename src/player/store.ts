@@ -798,6 +798,8 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         if (e?.kind === 'unauthorized') lose('yandex', true);
         else if (e?.kind === 'sc-unauthorized') lose('soundcloud', true);
         else if (e?.message === 'scNoLikes' || e?.message === 'otherService') getState().showToast(e.message);
+        // name the service that failed (SoundCloud errors say so in their message)
+        else if (String(e?.message ?? '').toLowerCase().includes('soundcloud')) getState().showToast('errorNetworkSc');
         else getState().showToast('errorNetwork');
       },
     };

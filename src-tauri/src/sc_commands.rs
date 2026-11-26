@@ -29,11 +29,18 @@ fn close_login_windows(app: &AppHandle) {
 
 /// A login that is no longer valid is forgotten, so the UI shows SoundCloud as disconnected.
 fn guard<T>(state: &AppState, r: CoreResult<T>) -> CoreResult<T> {
+    if let Err(e) = &r {
+        eprintln!("[soundcloud] {e}"); // in the dev log, to tell which service failed and why
+    }
     if matches!(r, Err(CoreError::ScUnauthorized)) {
         ScTokenStore::clear();
         state.sc.set_token(None);
     }
-    r
+    // a network error says it was SoundCloud, so the UI does not blame Yandex
+    r.map_err(|e| match e {
+        CoreError::Network(m) if !m.starts_with("soundcloud") => CoreError::Network(format!("soundcloud: {m}")),
+        e => e,
+    })
 }
 
 #[tauri::command]

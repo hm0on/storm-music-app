@@ -1,4 +1,6 @@
-import { serviceOf } from '../player/services';
+import { serviceOf, type ServiceName } from '../player/services';
+import type { Source } from '../player/ports';
+import { ServiceBadge } from './ServiceBadge';
 import { useEffect, useState } from 'react';
 import type { Album, ArtistPage } from '../player/ports';
 import { current } from '../player/queue';
@@ -22,6 +24,27 @@ export const ArtistView = () => {
   const [page, setPage] = useState<ArtistPage | null>(null);
   const [failed, setFailed] = useState(false);
   const s = store.getState;
+  const services = usePlayer((st) => st.services);
+  // the same artist on the other service (same name), shown under their popular tracks
+  const [twin, setTwin] = useState<ArtistPage | null>(null);
+  const here = page ? serviceOf(page.artist.id) : null;
+  const other: ServiceName | null = here === 'yandex' ? 'soundcloud' : here === 'soundcloud' ? 'yandex' : null;
+  const otherOn = other !== null && services[other].connected;
+  useEffect(() => {
+    setTwin(null);
+    const multi = source as Source & { searchIn?: (sv: ServiceName, q: string) => Promise<{ artists: { id: string; name: string }[] }> };
+    if (!page || !other || !otherOn || !multi.searchIn) return;
+    let alive = true;
+    const same = (a: string) => a.toLowerCase().replace(/\s+/g, ' ').trim();
+    multi.searchIn(other, page.artist.name)
+      .then((r) => {
+        const match = r.artists.find((a) => same(a.name) === same(page.artist.name));
+        return match ? source.artist(match.id) : null;
+      })
+      .then((p) => { if (alive && p && p.popular.length) setTwin(p); })
+      .catch(() => { /* quietly: this page is fine without it */ });
+    return () => { alive = false; };
+  }, [page, other, otherOn, source]);
 
   useEffect(() => {
     if (!id) return;
@@ -56,7 +79,7 @@ export const ArtistView = () => {
             <Avatar url={page.artist.coverUrl} className="artist__avatar" />
             <div className="artist__info">
               <p className="view__label artist__kicker">{t('artist')}</p>
-              <h2 className="artist__name" id="h-artist">{page.artist.name}</h2>
+              <h2 className="artist__name" id="h-artist">{page.artist.name} <ServiceBadge id={page.artist.id} /></h2>
               <p className="artist__stats">
                 {[
                   page.listeners !== null ? t('listeners', number.format(page.listeners), page.listeners) : null,
@@ -87,6 +110,20 @@ export const ArtistView = () => {
                   <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => s().playList(page.popular, i, 'artist')} />
                 ))}
               </ol>
+            </>
+          )}
+
+          {twin && other && (
+            <>
+              <p className="view__label view__label--icon"><ServiceBadge service={other} always />{t('popularOn', t(other === 'soundcloud' ? 'soundcloud' : 'yandexMusic'))}</p>
+              <ol className="rows rows--numbered">
+                {twin.popular.slice(0, 10).map((tr, i) => (
+                  <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => s().playList(twin.popular, i, 'artist')} />
+                ))}
+              </ol>
+              <button className="pill artist__twin" type="button" onClick={() => s().openArtist(twin.artist.id)}>
+                {t('openOn', t(other === 'soundcloud' ? 'soundcloud' : 'yandexMusic'))}
+              </button>
             </>
           )}
 

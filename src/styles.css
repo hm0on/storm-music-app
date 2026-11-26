@@ -1595,3 +1595,6 @@ svg .fill { fill: currentColor; stroke: none; }
 .fav-art--soundcloud { background: linear-gradient(150deg, #ff9a4a 0%, #ff3d00 100%); }
 .tile__title .svc { margin: 0 0 0 4px; }
 .collection__title .svc { font-size: 11px; height: 18px; min-width: 24px; vertical-align: middle; }
+.artist__twin { margin: 10px 0 6px; }
+.artist__name .svc { font-size: 11px; height: 18px; min-width: 24px; vertical-align: middle; }
+.view__label--icon .svc { margin-right: 2px; }

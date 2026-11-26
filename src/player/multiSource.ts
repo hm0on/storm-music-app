@@ -52,6 +52,10 @@ export class MultiSource implements Source {
     for (let i = 0; i < longest; i++) for (const f of found) if (f.tracks[i]) tracks.push(f.tracks[i]);
     return { tracks, artists: found.flatMap((f) => f.artists) };
   }
+  /** Search one service only (e.g. the same artist on the other service). */
+  searchIn(service: ServiceName, q: string) {
+    return (service === 'soundcloud' ? this.sc : this.yandex).search(q);
+  }
   async playlists() {
     return (await this.gather((s) => s.playlists())).flat();
   }

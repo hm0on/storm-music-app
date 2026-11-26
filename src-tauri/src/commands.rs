@@ -30,6 +30,9 @@ pub enum AuthPollResult {
 
 /// Wraps a source call: an expired token is dropped so the next start asks to sign in again.
 async fn guard<T>(state: &AppState, r: CoreResult<T>) -> CoreResult<T> {
+    if let Err(e) = &r {
+        eprintln!("[yandex] {e}"); // in the dev log, to tell which service failed and why
+    }
     if matches!(r, Err(CoreError::Unauthorized)) {
         TokenStore::clear();
         state.client.set_token(None);

@@ -592,6 +592,16 @@ describe('a wave from a track', () => {
   });
 });
 
+describe('errors name their service', () => {
+  test('a SoundCloud failure says SoundCloud, anything else Yandex', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().fail({ kind: 'network', message: 'soundcloud: connect timeout' });
+    expect(store.getState().toast).toBe('errorNetworkSc');
+    store.getState().fail({ kind: 'network', message: 'timeout' });
+    expect(store.getState().toast).toBe('errorNetwork');
+  });
+});
+
 describe('Spiky', () => {
   test('hopping on lyrics and its colour are settings that survive a restart', () => {
     const mem = new Map<string, string>();
