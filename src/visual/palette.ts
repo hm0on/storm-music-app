@@ -103,6 +103,15 @@ export const AMBER: Palette = (() => {
   return { levels: ['', ...rgb.map(hex)], rgb: [null, ...rgb], glow: [null, null, null, [228, 132, 26, 64], [255, 184, 82, 150]] };
 })();
 
+/* For covers without a dominant colour (black, white, grey): a clean white-on-black look. */
+export const NEUTRAL: Palette = (() => {
+  const rgb: Rgb[] = [[0x3a, 0x3a, 0x3a], [0x7a, 0x7a, 0x7a], [0xc8, 0xc8, 0xc8], [0xf4, 0xf4, 0xf4]];
+  return { levels: ['', ...rgb.map(hex)], rgb: [null, ...rgb], glow: [null, null, null, [200, 200, 200, 56], [244, 244, 244, 130]] };
+})();
+
+/** The ripple palette for a cover: its dominant hue, or neutral white when it has none. */
+export const paletteForCover = (hc: HueChroma | null): Palette => (hc ? ripplePalette(hc) : NEUTRAL);
+
 /* Blend two palettes (0..1) — used for the cross-fade between tracks. */
 export const mixPalette = (a: Palette, b: Palette, t: number): Palette => {
   const rgb: (Rgb | null)[] = [null];

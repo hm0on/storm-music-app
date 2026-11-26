@@ -34,3 +34,18 @@ describe('palettes', () => {
     expect(AMBER.levels).toEqual(['', '#4b2a0c', '#94520f', '#e4841a', '#ffc45e']);
   });
 });
+
+import { NEUTRAL, paletteForCover } from './palette';
+
+describe('colourless covers', () => {
+  test('a black or white cover gets a neutral white palette, not amber', () => {
+    const p = paletteForCover(null);
+    expect(p).toBe(NEUTRAL);
+    for (const c of p.rgb.slice(1)) expect(c![0] === c![1] && c![1] === c![2]).toBe(true);
+    expect(p.rgb[4]![0]).toBeGreaterThan(230); // the brightest level reads as white
+  });
+
+  test('a coloured cover keeps its hue', () => {
+    expect(paletteForCover({ h: 200, c: 0.15 })).toEqual(ripplePalette({ h: 200, c: 0.15 }));
+  });
+});

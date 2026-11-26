@@ -10,7 +10,7 @@ import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LensScene, type LiquidLens } from '../visual/glass';
 import { RippleGLField } from '../visual/rippleGL';
-import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
+import { AMBER, extractHue, hueOfHex, mixPalette, NEUTRAL, paletteForCover, ripplePalette, type Palette } from '../visual/palette';
 import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { ringsFromGrid, type Grid } from '../visual/beatGrid';
 import { BeatTracker, spectralFlux } from '../visual/beats';
@@ -44,9 +44,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /* Palette for a track: dominant hue of its cover, else Yandex's accent colour if it has one. */
 const paletteFor = async (track: Track): Promise<Palette> => {
+  // no image to look at: Yandex's accent colour if it has one, else neutral white
   const fallback = () => {
     const hc = track.accentColor ? hueOfHex(track.accentColor) : null;
-    return hc ? ripplePalette(hc) : AMBER;
+    return hc ? ripplePalette(hc) : NEUTRAL;
   };
   if (!track.coverUrl) return fallback();
   const img = new Image();
@@ -58,8 +59,7 @@ const paletteFor = async (track: Track): Promise<Palette> => {
     c.width = c.height = 32;
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(img, 0, 0, 32, 32);
-    const hc = extractHue(ctx.getImageData(0, 0, 32, 32));
-    return hc ? ripplePalette(hc) : fallback();
+    return paletteForCover(extractHue(ctx.getImageData(0, 0, 32, 32)));
   } catch {
     return fallback();
   }
