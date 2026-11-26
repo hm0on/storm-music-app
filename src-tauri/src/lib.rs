@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod crypto;
 pub mod error;
+pub mod media;
 pub mod model;
 pub mod source;
 pub mod stream;
@@ -24,6 +25,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(state)
+        .setup(|app| {
+            use tauri::Manager;
+            let controls = media::init(app.handle());
+            app.manage(media::MediaState(std::sync::Mutex::new(controls)));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::auth_status,
             commands::account,
@@ -41,6 +48,7 @@ pub fn run() {
             commands::dislike,
             commands::wave_settings,
             commands::lyrics,
+            media::media_update,
             commands::stream_base,
         ])
         .run(tauri::generate_context!())

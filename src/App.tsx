@@ -1,6 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { api, isTauri } from './api';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { createAudioEngine } from './player/audioEngine';
+import { connectMedia, type MediaAction } from './player/media';
 import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
@@ -30,6 +33,12 @@ export const App = () => {
       auth: fake ? undefined : { status: api.authStatus, account: api.account },
       storage: window.localStorage,
     });
+    if (!fake) {
+      // media keys and the system "Now Playing" widget
+      connectMedia(store, engine,
+        (now) => { void invoke('media_update', { now }).catch(() => {}); },
+        (cb) => { void listen<MediaAction>('media-control', (e) => cb(e.payload)); });
+    }
     return { fake, source, engine, store };
   }, []);
 
