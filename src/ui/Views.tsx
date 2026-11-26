@@ -7,7 +7,7 @@ import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, Visu
 import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
-import { isTauri } from '../api';
+import { api, isTauri, type AudioOutput } from '../api';
 import { favoritesKind, SC_WAVE, serviceOf, type ServiceName } from '../player/services';
 import { ServicesSettings } from './LoginView';
 import { ServiceBadge } from './ServiceBadge';
@@ -234,6 +234,32 @@ function Segmented<V extends string>({ label, id, value, options, onChange }: {
   );
 }
 
+/* Which speaker plays: the Mac's sound outputs (the list refreshes each time Settings opens). */
+const OutputPicker = () => {
+  const { store } = useApp();
+  const t = useT();
+  const [outputs, setOutputs] = useState<AudioOutput[]>([]);
+  const load = () => api.audioOutputs().then(setOutputs).catch(() => setOutputs([]));
+  useEffect(() => { void load(); }, []);
+  if (!outputs.length) return null;
+  const current = outputs.find((o) => o.current);
+  return (
+    <div className="setting">
+      <label className="setting__name" htmlFor="audioOut">
+        {t('audioOutput')}
+        <span className="setting__sub">{t('audioOutputHint')}</span>
+      </label>
+      <select id="audioOut" className="select" value={current?.id ?? ''} onFocus={() => void load()}
+        onChange={(e) => {
+          api.setAudioOutput(Number(e.target.value)).then(load).catch((err) => store.getState().fail(err));
+        }}>
+        {!current && <option value="">—</option>}
+        {outputs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </div>
+  );
+};
+
 export const SettingsView = () => {
   const { store } = useApp();
   const t = useT();
@@ -289,6 +315,7 @@ export const SettingsView = () => {
         <p className="view__label">{t('playback')}</p>
         <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
           options={[['off', t('off')], ['on', t('on')]]} />
+        {!fakeMode && <OutputPicker />}
       </div>
 
       <div className="group">

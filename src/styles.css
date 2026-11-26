@@ -1606,3 +1606,19 @@ svg .fill { fill: currentColor; stroke: none; }
 .artist__logo { width: 20px; height: 20px; }
 .artist__sources .seg__btn[aria-checked="false"] .artist__logo { opacity: 0.65; }
 .artist__sources .seg__btn[aria-checked="true"] .artist__logo { opacity: 1; }
+
+/* a native list styled like the segmented controls */
+.select {
+  max-width: 220px;
+  height: 34px;
+  padding: 0 30px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(236, 230, 218, 0.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ece6da' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center / 10px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font: 550 13px/1 var(--font-ui);
+  appearance: none;
+  cursor: pointer;
+}
+.select:hover { background-color: rgba(236, 230, 218, 0.12); }

@@ -1,3 +1,4 @@
+pub mod audio_out;
 pub mod commands;
 pub mod crypto;
 pub mod error;
@@ -74,6 +75,8 @@ pub fn run() {
             sc_commands::sc_delete_playlist,
             sc_commands::sc_add_to_playlist,
             sc_commands::sc_album,
+            audio_out::audio_outputs,
+            audio_out::set_audio_output,
             commands::album,
             media::media_update,
             commands::stream_base,

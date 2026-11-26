@@ -11,6 +11,8 @@ export type AuthPoll = { status: 'pending' | 'done' | 'expired' };
 
 export type ScAccount = { uid: number; login: string; avatarUrl: string | null };
 
+export type AudioOutput = { id: number; name: string; current: boolean };
+
 export const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export const api = {
@@ -37,6 +39,8 @@ export const api = {
   waveSettings: () => invoke<WaveSettings>('wave_settings'),
   albumTracks: (id: string) => invoke<Track[]>('album_tracks', { id }),
   streamBase: () => invoke<string>('stream_base'),
+  audioOutputs: () => invoke<AudioOutput[]>('audio_outputs'),
+  setAudioOutput: (id: number) => invoke<void>('set_audio_output', { id }),
 
   // SoundCloud (src-tauri/src/sc_commands.rs); its errors may be { kind: 'sc-unauthorized' }
   scStatus: () => invoke<boolean>('sc_status'),
