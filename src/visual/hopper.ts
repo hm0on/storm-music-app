@@ -5,8 +5,16 @@
    Positions are screen pixels of Spiky's feet; `now` is wall-clock seconds. */
 
 export type Pt = { x: number; y: number };
-/** The line being sung: its text's left/right edges, its top, and an id that changes with the line. */
-export type HopLine = { key: string; left: number; right: number; top: number };
+/** The line being sung: its text's left/right edges, its top, an id that changes with the line,
+    and (when known) the centres of its words and how far through the line the singing is (0…1). */
+export type HopLine = { key: string; left: number; right: number; top: number; words?: number[]; progress?: number };
+
+/** The centre of the word being sung, from how far the line has got (lyrics carry no word times). */
+export const wordX = (l: HopLine): number | null => {
+  const n = l.words?.length ?? 0;
+  if (!n) return null;
+  return l.words![Math.min(n - 1, Math.max(0, Math.floor((l.progress ?? 0) * n)))];
+};
 export type HopInput = {
   /** Lyrics open and still going: Spiky should be out on them. */
   lyrics: boolean;
@@ -39,6 +47,7 @@ const BACK_S = 0.75;
 const CROUCH = 0.2; // share of a beat hop spent crouching before take-off
 const LINE_SWITCH_WAIT_S = 0.7; // without a beat, move to a new line after this long anyway
 const LOST_LINE_S = 3; // no line to stand on for this long: go home and wait there
+const NO_BEAT_S = 0.8; // with no beat for this long, it walks to the next word on its own
 
 const easeInOut = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
 /** A landing: a squash that springs back with a little overshoot, gone in ~0.35 s. */
@@ -53,6 +62,7 @@ export class Hopper {
   private pendingSince = 0;
   private lastBeat = Number.NaN;
   private lineSince = 0; // when it last had a line under it
+  private beatAt = -Infinity; // wall time of the last beat it hopped on
   private dir = 1;
   private landedAt = -Infinity;
 
@@ -82,7 +92,7 @@ export class Hopper {
         this.mode = 'out';
         this.lineKey = line.key;
         this.dir = line.left + (line.right - line.left) / 2 >= home.x ? 1 : -1;
-        jump(spot(line, line.left + (line.right - line.left) * 0.25), DROP_S, 34, line.key, { fall: true });
+        jump(spot(line, wordX(line) ?? line.left + (line.right - line.left) * 0.25), DROP_S, 34, line.key, { fall: true });
       } else if ((this.mode === 'lyrics' || this.mode === 'out') && (!lyrics || lost)) {
         this.mode = 'back';
         jump({ ...home }, BACK_S, 90, null, { crouch: 0.15 });
@@ -97,8 +107,20 @@ export class Hopper {
           if (newBeat || now - this.pendingSince > LINE_SWITCH_WAIT_S) {
             if (beat) this.lastBeat = beat.t;
             this.lineKey = line.key;
-            const x = this.pos.x < line.left + EDGE || this.pos.x > line.right - EDGE ? line.left + (line.right - line.left) / 2 : this.pos.x;
-            jump(spot(line, x), beat ? beatHop(beat.period) : 0.45, 34, line.key, { crouch: CROUCH });
+            const keep = this.pos.x < line.left + EDGE || this.pos.x > line.right - EDGE ? line.left + (line.right - line.left) / 2 : this.pos.x;
+            jump(spot(line, wordX(line) ?? keep), beat ? beatHop(beat.period) : 0.45, 34, line.key, { crouch: CROUCH });
+          }
+        } else if (wordX(line) !== null) {
+          // word by word: on each beat to the word being sung (a hop on the spot if it is the same);
+          // with no beat it still walks along with the singing
+          const x = wordX(line)!;
+          const moved = Math.abs(x - this.pos.x) > 4;
+          if (newBeat) {
+            this.lastBeat = beat.t;
+            this.beatAt = now;
+            jump(spot(line, x), beatHop(beat.period), moved ? (beat.n === 0 ? 34 : 24) : (beat.n === 0 ? 22 : 12), line.key, { crouch: CROUCH });
+          } else if (moved && now - this.beatAt > NO_BEAT_S) {
+            jump(spot(line, x), 0.36, 20, line.key, { crouch: CROUCH });
           }
         } else if (newBeat) {
           // left and right along the line, a bigger leap on the first beat of a bar

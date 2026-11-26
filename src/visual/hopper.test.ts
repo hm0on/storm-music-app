@@ -94,3 +94,39 @@ describe('Hopper', () => {
     expect(out.home).toBe(true);
   });
 });
+
+describe('Hopper on words', () => {
+  const words = [320, 400, 480, 560, 640];
+  const wline = (key: string, progress: number, top = 400) => ({ key, left: 300, right: 700, top, words, progress });
+
+  test('lands on the first word of a new line', () => {
+    const h = new Hopper();
+    const out = run(h, 0, 1.5, { lyrics: true, home, line: wline('a', 0), beat: null });
+    expect(out.x).toBeCloseTo(320);
+  });
+
+  test('on each beat it hops to the word being sung', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: wline('a', 0), beat: null });
+    let out = run(h, 1.5, 2.2, { lyrics: true, home, line: wline('a', 0.5), beat: beat(1.5) });
+    expect(out.x).toBeCloseTo(480);
+    out = run(h, 2.2, 2.9, { lyrics: true, home, line: wline('a', 0.95), beat: beat(2.2) });
+    expect(out.x).toBeCloseTo(640);
+  });
+
+  test('on the same word it just hops on the spot', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: wline('a', 0.05), beat: null });
+    let out = run(h, 1.5, 1.75, { lyrics: true, home, line: wline('a', 0.1), beat: beat(1.5) });
+    expect(out.air).toBeGreaterThan(0);
+    out = run(h, 1.75, 2.2, { lyrics: true, home, line: wline('a', 0.1), beat: beat(1.5) });
+    expect(out.x).toBeCloseTo(320);
+  });
+
+  test('follows the words even without a beat', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: wline('a', 0), beat: null });
+    const out = run(h, 1.5, 3, { lyrics: true, home, line: wline('a', 0.7), beat: null });
+    expect(out.x).toBeCloseTo(560);
+  });
+});

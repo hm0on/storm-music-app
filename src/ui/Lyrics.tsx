@@ -74,7 +74,8 @@ export const Lyrics = () => {
         <ol className="lyrics__list" ref={list}>
           {lines.map((l, i) => (
             <li key={`${i}-${l.t}`}>
-              <button className="lyrics__line" type="button" data-i={i} aria-current={i === active || undefined}
+              <button className="lyrics__line" type="button" data-i={i} data-t={l.t} data-next={lines[i + 1]?.t ?? l.t + LAST_LINE_S}
+                aria-current={i === active || undefined}
                 data-near={Math.abs(i - active) === 1 || undefined} onClick={() => store.getState().seekTo(l.t)}>
                 {l.text}
               </button>

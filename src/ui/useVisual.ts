@@ -444,7 +444,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       pt.ctx.putImageData(pt.img, 0, 0);
     };
     /* the line being sung, if the lyrics are open and not over yet */
-    const lyricsLine = (): { open: boolean; line: HopLine | null } => {
+    const lyricsLine = (vt: number): { open: boolean; line: HopLine | null } => {
       const box = stage.current?.dataset.lyrics === 'on' ? stage.current.querySelector<HTMLElement>('.lyrics') : null;
       if (!box || box.dataset.done !== undefined || !box.querySelector('.lyrics__list')) return { open: false, line: null };
       const el = box.querySelector<HTMLElement>('.lyrics__line[aria-current]');
@@ -457,7 +457,22 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const left = Math.max(r.left, sidebar + 8);
       const right = Math.min(r.right, window.innerWidth - 8);
       if (r.height <= 0 || right - left < 20 || r.top < 20 || r.top > window.innerHeight - 20) return { open: true, line: null };
-      return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2 } };
+      // the words' centres (only those on the line's first row, where it stands), and how far
+      // through the line the singing is: lyrics carry line times only
+      const words: number[] = [];
+      const text = el.firstChild;
+      if (text?.nodeType === Node.TEXT_NODE) {
+        for (const m of (text.textContent ?? '').matchAll(/\S+/g)) {
+          range.setStart(text, m.index!);
+          range.setEnd(text, m.index! + m[0].length);
+          const wr = range.getBoundingClientRect();
+          if (wr.top - r.top < wr.height * 0.6 && wr.left + wr.width / 2 >= left && wr.left + wr.width / 2 <= right) words.push(wr.left + wr.width / 2);
+        }
+      }
+      const t0 = Number(el.dataset.t);
+      const t1 = Number(el.dataset.next);
+      const progress = t1 > t0 ? Math.min(1, Math.max(0, (vt - t0) / (t1 - t0))) : 0;
+      return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2, words, progress } };
     };
     const renderMascot = (vt: number, dt: number, nowMs: number) => {
       const canvas = hosts.current.waveButton?.querySelector<HTMLCanvasElement>('.spiky');
@@ -487,7 +502,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const home = { x: hr.left + hr.width / 2, y: hr.top + hr.height * SPIKY_FEET };
       const look = nowMs - pointerAt < 8000 ? (pointerX - home.x) / Math.max(200, window.innerWidth / 2) : undefined;
       const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches, look });
-      const { open, line } = reduced.matches || !actor ? { open: false, line: null } : lyricsLine();
+      const { open, line } = reduced.matches || !actor ? { open: false, line: null } : lyricsLine(vt);
       if (!open) recalled = false;
       const hop = hopper.step({
         lyrics: open && state().spikyHop && !recalled,
