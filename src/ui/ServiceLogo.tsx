@@ -1,40 +1,37 @@
 import type { ServiceName } from '../player/services';
 
-/* The services' marks, drawn small: Yandex Music's soft star (yellow to red) and SoundCloud's
+/* The services' marks, drawn small: Yandex Music's burst (yellow to red) and SoundCloud's
    orange cloud with its bars. Only to tell the services apart in the app. */
 
-/** A five-pointed star with every corner rounded: each side bends through the next point. */
-const softStar = (cx: number, cy: number, outer: number, inner: number) => {
-  const pts: [number, number][] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? inner : outer;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-  }
-  const mid = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const f = (n: number) => n.toFixed(2);
-  const start = mid(pts[9], pts[0]);
-  let d = `M${f(start[0])} ${f(start[1])}`;
-  for (let i = 0; i < 10; i++) {
-    const p = pts[i];
-    const m = mid(p, pts[(i + 1) % 10]);
-    d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`;
-  }
+/** Yandex Music's "impulse" (2023): a burst of narrow rays, long and short in turn, of uneven
+    length; drawn with a round join so the tips come out softened. */
+const burst = (cx: number, cy: number, radius: number) => {
+  const lengths = [1, 0.55, 0.82, 0.62, 0.95, 0.5, 0.86, 0.66, 0.98, 0.54, 0.8, 0.6, 0.92, 0.5, 0.84, 0.64];
+  const n = lengths.length;
+  const core = radius * 0.22;
+  const half = (Math.PI / n) * 0.55; // how wide a ray is at its base
+  const f = (v: number) => v.toFixed(2);
+  const at = (r: number, a: number) => `${f(cx + r * Math.cos(a))} ${f(cy + r * Math.sin(a))}`;
+  let d = '';
+  lengths.forEach((len, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n + (i % 3 === 1 ? 0.05 : i % 3 === 2 ? -0.04 : 0);
+    d += `${i ? 'L' : 'M'}${at(core, a - half)}L${at(radius * len, a)}L${at(core, a + half)}`;
+  });
   return `${d}Z`;
 };
 
-const STAR = softStar(12, 12.6, 11.4, 5.6);
+const BURST = burst(12, 12, 11.2);
 
 export const YandexMusicLogo = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <defs>
-      <linearGradient id="ym-grad" x1="0.15" y1="0.05" x2="0.85" y2="1">
-        <stop offset="0" stopColor="#ffdd3c" />
-        <stop offset="0.55" stopColor="#ff9a1f" />
+      <linearGradient id="ym-grad" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#ffdf3d" />
+        <stop offset="0.5" stopColor="#ff9a1f" />
         <stop offset="1" stopColor="#ff3d2e" />
       </linearGradient>
     </defs>
-    <path d={STAR} fill="url(#ym-grad)" />
+    <path d={BURST} fill="url(#ym-grad)" stroke="url(#ym-grad)" strokeWidth="0.8" strokeLinejoin="round" />
   </svg>
 );
 
