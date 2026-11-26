@@ -154,7 +154,6 @@ export type Deps = {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
 };
 
-export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
 const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', waveService: 'storm:waveService', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;

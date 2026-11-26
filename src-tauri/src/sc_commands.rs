@@ -12,6 +12,20 @@ use crate::soundcloud::{token_from_cookies, ScTokenStore};
 const LOGIN_WINDOW: &str = "sc-login";
 const LOGIN_URL: &str = "https://soundcloud.com/signin";
 const LOGIN_TIMEOUT_S: u64 = 600;
+/// "Continue with Apple / Google" open a pop-up: these windows carry this prefix.
+const POPUP_PREFIX: &str = "sc-login-popup-";
+/// Sign-in pages (Apple, Google) can refuse embedded browsers: present the login as Safari.
+const SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+static POPUPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The login window and its sign-in pop-ups.
+fn close_login_windows(app: &AppHandle) {
+    for (label, w) in app.webview_windows() {
+        if label == LOGIN_WINDOW || label.starts_with(POPUP_PREFIX) {
+            let _ = w.close();
+        }
+    }
+}
 
 /// A login that is no longer valid is forgotten, so the UI shows SoundCloud as disconnected.
 fn guard<T>(state: &AppState, r: CoreResult<T>) -> CoreResult<T> {
@@ -41,10 +55,26 @@ pub async fn sc_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<
         return Ok(());
     }
     let url = LOGIN_URL.parse().map_err(|_| CoreError::Api("login url".into()))?;
+    let opener = app.clone();
     tauri::WebviewWindowBuilder::new(&app, LOGIN_WINDOW, tauri::WebviewUrl::External(url))
         .title("SoundCloud")
         .inner_size(480.0, 720.0)
+        .user_agent(SAFARI_UA)
         .incognito(true) // its own cookies: signing out of Storm really signs out
+        // "Continue with Apple / Google" open a pop-up that reports back to this page: it must
+        // be a real window sharing this one's web configuration, or the sign-in never returns
+        .on_new_window(move |url, features| {
+            let label = format!("{POPUP_PREFIX}{}", POPUPS.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
+            match tauri::WebviewWindowBuilder::new(&opener, label, tauri::WebviewUrl::External(url))
+                .window_features(features)
+                .title("SoundCloud")
+                .user_agent(SAFARI_UA)
+                .build()
+            {
+                Ok(window) => tauri::webview::NewWindowResponse::Create { window },
+                Err(_) => tauri::webview::NewWindowResponse::Deny,
+            }
+        })
         .build()
         .map_err(|e| CoreError::Api(format!("login window: {e}")))?;
     let sc = state.sc.clone();
@@ -61,15 +91,13 @@ pub async fn sc_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<
             sc.set_token(Some(token.clone()));
             if sc.account().await.is_ok() {
                 let _ = ScTokenStore::save(&token);
-                let _ = w.close();
+                close_login_windows(&app);
                 let _ = app.emit("sc-login", true);
                 return;
             }
             sc.set_token(None);
         }
-        if let Some(w) = app.get_webview_window(LOGIN_WINDOW) {
-            let _ = w.close();
-        }
+        close_login_windows(&app);
         let _ = app.emit("sc-login", false);
     });
     Ok(())
@@ -79,9 +107,7 @@ type Url = tauri::Url;
 
 #[tauri::command]
 pub fn sc_login_cancel(app: AppHandle) {
-    if let Some(w) = app.get_webview_window(LOGIN_WINDOW) {
-        let _ = w.close();
-    }
+    close_login_windows(&app);
 }
 
 #[tauri::command]

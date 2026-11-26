@@ -1,10 +1,3 @@
-import { ServicesSettings } from './LoginView';
-import { ServiceBadge } from './ServiceBadge';
-import { serviceOf, type ServiceName } from '../player/services';
-import { isTauri } from '../api';
-
-/** The demo build (a plain browser) has no real services to sign in to. */
-const fakeMode = !isTauri();
 import { useEffect, useState } from 'react';
 import type { Playlist } from '../player/ports';
 import { iconPath, PIXEL_ICONS } from './pixelIcons';
@@ -14,6 +7,13 @@ import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, Visu
 import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
+import { isTauri } from '../api';
+import { SC_WAVE, serviceOf, type ServiceName } from '../player/services';
+import { ServicesSettings } from './LoginView';
+import { ServiceBadge } from './ServiceBadge';
+
+/** The demo build (a plain browser) has no real services to sign in to. */
+const fakeMode = !isTauri();
 
 const artistsOf = (t: Track) => t.artists.join(', ');
 
@@ -192,7 +192,7 @@ export const QueueView = () => {
       <header className="view__head">
         <h2 className="view__title" id="h-queue">{t('queue')}</h2>
         {queue.context.kind === 'wave' && (
-          <p className="view__sub">{queue.context.seeds ? t('trackWave', queue.tracks[0].title) : t('wave')}</p>
+          <p className="view__sub">{queue.context.seeds?.[0] === SC_WAVE ? t('scWave') : queue.context.seeds ? t('trackWave', queue.tracks[0].title) : t('wave')}</p>
         )}
       </header>
       <p className="view__label">{t('nowPlaying')}</p>
