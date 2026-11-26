@@ -7,7 +7,7 @@
 export type Pt = { x: number; y: number };
 /** The line being sung: its text's left/right edges, its top, an id that changes with the line,
     and (when known) the centres of its words and how far through the line the singing is (0…1). */
-export type HopLine = { key: string; left: number; right: number; top: number; words?: number[]; progress?: number };
+export type HopLine = { key: string; left: number; right: number; top: number; words?: number[]; progress?: number; wordSec?: number };
 
 /** The centre of the word being sung, from how far the line has got (lyrics carry no word times). */
 export const wordX = (l: HopLine): number | null => {
@@ -47,7 +47,7 @@ const BACK_S = 0.75;
 const CROUCH = 0.2; // share of a beat hop spent crouching before take-off
 const LINE_SWITCH_WAIT_S = 0.7; // without a beat, move to a new line after this long anyway
 const LOST_LINE_S = 3; // no line to stand on for this long: go home and wait there
-const NO_BEAT_S = 0.8; // with no beat for this long, it walks to the next word on its own
+const IDLE_HOP_S = 1.3; // on a long word with no beat, a small hop on the spot this often
 
 const easeInOut = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
 /** A landing: a squash that springs back with a little overshoot, gone in ~0.35 s. */
@@ -111,16 +111,19 @@ export class Hopper {
             jump(spot(line, wordX(line) ?? keep), beat ? beatHop(beat.period) : 0.45, 34, line.key, { crouch: CROUCH });
           }
         } else if (wordX(line) !== null) {
-          // word by word: on each beat to the word being sung (a hop on the spot if it is the same);
-          // with no beat it still walks along with the singing
+          // led by the words: the moment the next word is sung it hops onto it, as quick as the
+          // singing; on a long word the beat adds bounces on the spot, or, with no beat, a small
+          // hop now and then so it never just stands there
           const x = wordX(line)!;
-          const moved = Math.abs(x - this.pos.x) > 4;
-          if (newBeat) {
-            this.lastBeat = beat.t;
+          if (newBeat) this.lastBeat = beat.t;
+          if (Math.abs(x - this.pos.x) > 4) {
+            const dur = Math.min(0.5, Math.max(0.22, (line.wordSec ?? 0.4) * 0.9));
+            jump(spot(line, x), dur, newBeat && beat.n === 0 ? 30 : 20, line.key, { crouch: CROUCH * 0.6 });
+          } else if (newBeat) {
             this.beatAt = now;
-            jump(spot(line, x), beatHop(beat.period), moved ? (beat.n === 0 ? 34 : 24) : (beat.n === 0 ? 22 : 12), line.key, { crouch: CROUCH });
-          } else if (moved && now - this.beatAt > NO_BEAT_S) {
-            jump(spot(line, x), 0.36, 20, line.key, { crouch: CROUCH });
+            jump(spot(line, x), Math.min(0.4, beatHop(beat.period) * 0.8), beat.n === 0 ? 18 : 10, line.key, { crouch: CROUCH });
+          } else if (now - Math.max(this.landedAt, this.beatAt) > IDLE_HOP_S) {
+            jump(spot(line, x), 0.32, 8, line.key, { crouch: CROUCH });
           }
         } else if (newBeat) {
           // left and right along the line, a bigger leap on the first beat of a bar

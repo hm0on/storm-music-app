@@ -3,7 +3,7 @@ import type { Playlist } from '../player/ports';
 import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
-import type { ColorMode, Intensity, Lang, Quality, SpikyColor, VisualStyle } from '../player/store';
+import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, VisualStyle } from '../player/store';
 import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
@@ -215,6 +215,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
   const djMix = usePlayer((s) => s.djMix);
   const spikyHop = usePlayer((s) => s.spikyHop);
   const spikyColor = usePlayer((s) => s.spikyColor);
+  const spikyFollow = usePlayer((s) => s.spikyFollow);
   const s = store.getState;
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
@@ -235,6 +236,8 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
           options={[['cover', t('fromCover')], ['amber', t('amberColor')]]} />
         <Segmented<'on' | 'off'> label={t('spikyHop')} id="lblSpikyHop" value={spikyHop ? 'on' : 'off'} onChange={(v) => s().setSpikyHop(v === 'on')}
           options={[['off', t('off')], ['on', t('on')]]} />
+        <Segmented<SpikyFollow> label={t('spikyFollow')} id="lblSpikyFollow" value={spikyFollow} onChange={(v) => s().setSpikyFollow(v)}
+          options={[['words', t('byWords')], ['beat', t('toBeat')]]} />
         <Segmented<SpikyColor> label={t('spikyColor')} id="lblSpikyColor" value={spikyColor} onChange={(v) => s().setSpikyColor(v)}
           options={[['orange', t('orangeColor')], ['cover', t('fromCover')]]} />
       </div>

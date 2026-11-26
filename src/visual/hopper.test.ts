@@ -130,3 +130,23 @@ describe('Hopper on words', () => {
     expect(out.x).toBeCloseTo(560);
   });
 });
+
+describe('Hopper led by the words', () => {
+  const words = [320, 400, 480, 560, 640];
+  const wline = (progress: number) => ({ key: 'a', left: 300, right: 700, top: 400, words, progress, wordSec: 0.4 });
+
+  test('a new word is a hop right away, no beat needed', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: wline(0), beat: null });
+    const out = run(h, 1.5, 2.0, { lyrics: true, home, line: wline(0.25), beat: null });
+    expect(out.x).toBeCloseTo(400);
+  });
+
+  test('on a long word with no beat it still bounces now and then', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: wline(0), beat: null });
+    let airborne = false;
+    for (let t = 1.5; t < 4.5; t += 1 / 60) if (h.step({ lyrics: true, home, line: wline(0.05), beat: null, now: t }).air > 0) airborne = true;
+    expect(airborne).toBe(true);
+  });
+});

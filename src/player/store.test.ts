@@ -469,11 +469,12 @@ describe('Spiky', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
     const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
-    expect(store.getState()).toMatchObject({ spikyHop: true, spikyColor: 'orange' });
+    expect(store.getState()).toMatchObject({ spikyHop: true, spikyColor: 'orange', spikyFollow: 'words' });
     store.getState().setSpikyHop(false);
     store.getState().setSpikyColor('cover');
+    store.getState().setSpikyFollow('beat');
     const again = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
-    expect(again.getState()).toMatchObject({ spikyHop: false, spikyColor: 'cover' });
+    expect(again.getState()).toMatchObject({ spikyHop: false, spikyColor: 'cover', spikyFollow: 'beat' });
   });
 
   test('a like and a dislike leave a cue for Spiky to react to', async () => {

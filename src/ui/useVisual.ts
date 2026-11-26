@@ -472,7 +472,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const t0 = Number(el.dataset.t);
       const t1 = Number(el.dataset.next);
       const progress = t1 > t0 ? Math.min(1, Math.max(0, (vt - t0) / (t1 - t0))) : 0;
-      return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2, words, progress } };
+      const wordSec = words.length && t1 > t0 ? (t1 - t0) / words.length : undefined;
+      // "to the beat": no words, so it hops left and right along the line on each beat
+      if (state().spikyFollow === 'beat') return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2 } };
+      return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2, words, progress, wordSec } };
     };
     const renderMascot = (vt: number, dt: number, nowMs: number) => {
       const canvas = hosts.current.waveButton?.querySelector<HTMLCanvasElement>('.spiky');

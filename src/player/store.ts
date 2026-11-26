@@ -6,6 +6,7 @@ import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev
 import type { ListSource, QueueState, Track } from './types';
 
 export type SpikyColor = 'orange' | 'cover';
+export type SpikyFollow = 'words' | 'beat';
 export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, AlbumPage, Playlist, WaveSettings, WaveOption } from './ports';
 
 export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist' | 'album' | 'playlist';
@@ -53,6 +54,8 @@ export type PlayerState = {
   spikyHop: boolean;
   /** Spiky's colour: its own orange, or the interface colour taken from the cover. */
   spikyColor: SpikyColor;
+  /** On the lyrics it follows the words being sung, or hops left and right on the beat. */
+  spikyFollow: SpikyFollow;
   /** Something Spiky reacts to (a like, a dislike); `id` grows with each new one. */
   cue: { kind: 'like' | 'dislike'; id: number } | null;
 
@@ -86,6 +89,7 @@ export type PlayerState = {
   setDjMix(on: boolean): void;
   setSpikyHop(on: boolean): void;
   setSpikyColor(c: SpikyColor): void;
+  setSpikyFollow(f: SpikyFollow): void;
   loadLikes(): Promise<void>;
   loadPlaylists(): Promise<void>;
   /** Creates an empty private playlist; resolves to it (null if nothing was created). */
@@ -117,7 +121,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', queue: 'storm:queue', position: 'storm:position' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
 const POSITION_SAVE_S = 5; // how often the playhead is written down
 const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
@@ -343,6 +347,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       djMix: get(KEYS.mix) === 'on',
       spikyHop: get(KEYS.spikyHop) !== 'off',
       spikyColor: get(KEYS.spikyColor) === 'cover' ? 'cover' : 'orange',
+      spikyFollow: get(KEYS.spikyFollow) === 'beat' ? 'beat' : 'words',
       cue: null,
 
       async startWave(seeds, { autoplay = true } = {}) {
@@ -573,6 +578,10 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       setSpikyHop(spikyHop) {
         set({ spikyHop });
         put(KEYS.spikyHop, spikyHop ? 'on' : 'off');
+      },
+      setSpikyFollow(spikyFollow) {
+        set({ spikyFollow });
+        put(KEYS.spikyFollow, spikyFollow);
       },
       setSpikyColor(spikyColor) {
         set({ spikyColor });
