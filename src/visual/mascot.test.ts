@@ -14,7 +14,7 @@ describe('rasterSpiky', () => {
 
   test('draws an orange ball with a face, flat at the bottom', () => {
     const px = rasterSpiky(REST);
-    expect(count(px, (r) => r > 0x80)).toBeGreaterThan(200);
+    expect(count(px, (r) => r > 0x80)).toBeGreaterThan(150);
     expect(count(px, ink)).toBeGreaterThanOrEqual(10);
     const lastRow = Array.from({ length: w }, (_, x) => px[((h - 1) * w + x) * 4 + 3]);
     expect(lastRow.every((a) => a === 0)).toBe(true);

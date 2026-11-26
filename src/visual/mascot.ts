@@ -119,9 +119,9 @@ const SPIKES: { d: V3; len: number }[] = (() => {
 })();
 
 const LIGHT = norm([-0.45, 0.6, 0.65]);
-const EYE_L = norm([-0.4, 0.16, 0.9]);
-const EYE_R = norm([0.4, 0.16, 0.9]);
-const MOUTH = norm([0.08, -0.4, 0.91]);
+const EYE_L = norm([-0.34, 0.14, 0.93]);
+const EYE_R = norm([0.34, 0.14, 0.93]);
+const MOUTH = norm([0.07, -0.3, 0.95]);
 const PITCH = 0.28; // we look at it a little from above
 
 const BODY: [number, number, number][] = [[0x8f, 0x26, 0x0a], [0xc9, 0x3d, 0x14], [0xf0, 0x53, 0x1f], [0xff, 0x82, 0x45]];
@@ -220,12 +220,11 @@ export const rasterSpiky = (pose: Pose, out = new Uint8ClampedArray(SPIKY_GRID.w
       inkAt(ex + 1, ey);
       continue;
     }
-    // 2×3 pixels face-on, one pixel wide when turned away, a line when blinking
-    const ew = d[2] > 0.75 ? 2 : 1;
-    const eh = pose.blink > 0.5 ? 1 : 3;
-    const x0 = Math.round(ex - ew / 2);
-    const y0 = Math.round(ey - eh / 2);
-    for (let y = y0; y < y0 + eh; y++) for (let x = x0; x < x0 + ew; x++) put(x, y, 2, 0);
+    const rx = d[2] > 0.75 ? 1 : 0.5; // two pixels wide face-on, one when turned away
+    const ry = Math.max(0.5, 1.5 * (1 - 0.8 * pose.blink));
+    for (let y = Math.round(ey - ry); y <= Math.round(ey + ry - 0.01); y++) {
+      for (let x = Math.round(ex - rx); x <= Math.round(ex + rx - 0.01); x++) put(x, y, 2, 0);
+    }
   }
   const m = rot(MOUTH);
   if (m[2] > 0.25) {
