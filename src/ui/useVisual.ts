@@ -67,6 +67,7 @@ const collectText = (node: HTMLElement | null, color: string, out: SceneWord[]) 
   if (!node) return;
   const cs = getComputedStyle(node);
   const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const clip = node.getBoundingClientRect(); // one-line titles hide what does not fit
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let tn = walker.nextNode() as Text | null; tn; tn = walker.nextNode() as Text | null) {
@@ -76,7 +77,7 @@ const collectText = (node: HTMLElement | null, color: string, out: SceneWord[]) 
       range.setStart(tn, m.index);
       range.setEnd(tn, m.index + m[0].length);
       const r = range.getBoundingClientRect();
-      if (r.width) out.push({ text: m[0], x: r.left, y: r.top + r.height / 2, w: r.width, h: r.height, font, color, spacing: cs.letterSpacing });
+      if (r.width && r.right > clip.left && r.left < clip.right) out.push({ text: m[0], x: r.left, y: r.top + r.height / 2, w: r.width, h: r.height, font, color, spacing: cs.letterSpacing });
     }
   }
 };

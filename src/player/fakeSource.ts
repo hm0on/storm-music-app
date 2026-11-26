@@ -7,7 +7,7 @@ import type { Track } from './types';
 const CATALOG: [string, string, number, number, number][] = [
   ['Low Signal', 'Mira Voss', 228, 84, 62],
   ['Sodium Hours', 'The Quiet Relay', 252, 96, 88],
-  ['Afterglow Telemetry', 'Juno Kestrel', 201, 110, 352],
+  ['Afterglow Telemetry (Extended Night Drive Version, Remastered)', 'Juno Kestrel', 201, 110, 352],
   ['Night Shift Cartography', 'Okoye & Lark', 304, 72, 192],
   ['Static Lullaby', 'Ines Marlowe', 178, 64, 300],
   ['Harbor Frequency', 'Teodor Ash', 276, 102, 165],
