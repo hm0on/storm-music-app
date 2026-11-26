@@ -16,6 +16,8 @@ export type LensOptions = {
   light?: number;
   shade?: number;
   background?: string;
+  /** What the shaded glass tints towards: near-black smoke, or pale pink in Dora's light theme. */
+  smoke?: string;
   /** Draw the dark gradient that sits under the transport controls. */
   transportShade?: boolean;
 };
@@ -91,7 +93,7 @@ void main() {
   if (u_shadeAlpha > 0.0 && p.y >= u_shade.x) {
     float k = clamp((p.y - u_shade.x) / (u_shade.y - u_shade.x), 0.0, 1.0);
     float a = k < 0.7 ? 0.55 * k / 0.7 : 0.55 + 0.15 * (k - 0.7) / 0.3;
-    col = mix(col, vec3(5.0 / 255.0), a * u_shadeAlpha);
+    col = mix(col, u_bg, a * u_shadeAlpha);
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -111,7 +113,8 @@ uniform float u_blur;
 uniform float u_disperse;
 uniform float u_dpr;
 uniform float u_press;
-uniform float u_shade;    // 0 = clear glass, 1 = dark smoked
+uniform float u_shade;    // 0 = clear glass, 1 = fully smoked
+uniform vec3 u_smoke;     // the smoke's colour
 uniform float u_light;    // highlight strength
 
 float sdRoundRect(vec2 p, vec2 b, float r) {
@@ -165,8 +168,8 @@ void main() {
   // glass body: dark smoked glass — keep the backdrop's darkness, only a whisper of tint
   float luma = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(luma), col, 1.35);
-  col = col * 0.9 + vec3(0.012, 0.012, 0.014);
-  col = mix(col, vec3(0.028, 0.028, 0.03), u_shade);
+  col = mix(col * 0.9 + vec3(0.012, 0.012, 0.014), col, step(0.5, dot(u_smoke, vec3(0.333))));
+  col = mix(col, u_smoke, u_shade);
 
   // light
   float bez = 1.0 - clamp(t, 0.0, 1.0);
@@ -184,7 +187,7 @@ void main() {
   gl_FragColor = vec4(clamp(col, 0.0, 1.0) * cover, cover);
 }`;
 
-const GLASS_UNIFORMS = ['u_tex', 'u_size', 'u_texSize', 'u_offset', 'u_radius', 'u_bezel', 'u_refract', 'u_mag', 'u_blur', 'u_disperse', 'u_dpr', 'u_press', 'u_shade', 'u_light'] as const;
+const GLASS_UNIFORMS = ['u_tex', 'u_size', 'u_texSize', 'u_offset', 'u_radius', 'u_bezel', 'u_refract', 'u_mag', 'u_blur', 'u_disperse', 'u_dpr', 'u_press', 'u_shade', 'u_light', 'u_smoke'] as const;
 const SCENE_UNIFORMS = ['u_origin', 'u_bg', 'u_wall', 'u_wallRect', 'u_wallOn', 'u_wallDim', 'u_cover', 'u_coverRect', 'u_coverAlpha', 'u_coverRadius', 'u_text', 'u_textRect', 'u_textAlpha', 'u_shade', 'u_shadeAlpha'] as const;
 
 const hexRgb = (hex: string): [number, number, number] => {
@@ -217,7 +220,7 @@ export class LiquidLens {
 
   constructor(host: HTMLElement, opts: LensOptions) {
     this.host = host;
-    this.opts = { bezel: 15, refract: 16, mag: 1.12, blur: 3.2, preblur: 0, disperse: 0.16, light: 1, shade: 0, background: '#050505', transportShade: false, ...opts };
+    this.opts = { bezel: 15, refract: 16, mag: 1.12, blur: 3.2, preblur: 0, disperse: 0.16, light: 1, shade: 0, background: '#050505', smoke: '#070708', transportShade: false, ...opts };
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'glass__gl';
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -379,6 +382,7 @@ export class LiquidLens {
     gl.uniform1f(gu.u_press, this.pressed ? 1 : 0);
     gl.uniform1f(gu.u_shade, Number.isFinite(this.shadeCss) ? this.shadeCss : opts.shade);
     gl.uniform1f(gu.u_light, opts.light);
+    gl.uniform3fv(gu.u_smoke, hexRgb(opts.smoke));
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

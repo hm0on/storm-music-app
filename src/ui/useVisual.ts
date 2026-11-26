@@ -30,8 +30,14 @@ const PAUSE_PERIOD = 3.6;
 const RING_GAP_S = 0.4;
 const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
 /** Dora mode: Dora's pink for the ripple and the interface; her photo drawn 4× sharper than the pixel grid. */
-const DORA_PALETTE = ripplePalette(hueOfHex(DORA_PINK) ?? { h: 0, c: 0.2 });
+// on pale pink paper the waves go from soft pink at the edges to Dora's hot pink at the peaks
+const DORA_PALETTE: Palette = (() => {
+  const rgb: [number, number, number][] = [[0xff, 0xc4, 0xdd], [0xff, 0x96, 0xc4], [0xff, 0x5c, 0xa6], [0xe0, 0x2a, 0x86]];
+  return { levels: ['', ...rgb.map(([r, g, b]) => `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`)], rgb: [null, ...rgb], glow: [null, null, null, [255, 92, 166, 70], [224, 42, 134, 140]] };
+})();
 const DORA_SCALE = 4;
+const DARK_GLASS = { background: '#050505', smoke: '#070708' };
+const DORA_GLASS = { background: '#ffe4ef', smoke: '#fff2f7' };
 const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
 const QUIET_AFTER_MS = 2500;
 const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
@@ -289,13 +295,16 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       ['wavePanel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6 }],
     ];
     const lenses = new Map<HTMLElement, LiquidLens>();
+    // the glass sits on the page colour: near-black, or Dora's pale pink
+    const lensTheme = () => (state().dora !== 'off' ? DORA_GLASS : DARK_GLASS);
+    const retintLenses = () => { for (const lens of lenses.values()) Object.assign(lens.opts, lensTheme()); };
     const failed = new WeakSet<HTMLElement>(); // never retry a host whose lens could not be built
     const syncLenses = () => {
       if (!gpuField) return; // the CSS glass stays as the fallback
       for (const [key, opts] of lensSpecs) {
         const host = hosts.current[key];
         if (host && !lenses.has(host) && !failed.has(host)) {
-          const lens = createLens(host, opts);
+          const lens = createLens(host, { ...opts, ...lensTheme() });
           if (lens) lenses.set(host, lens);
           else failed.add(host);
         }
@@ -647,6 +656,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         lastColor = s.colorMode;
         lastDora = s.dora;
         lastPose = '';
+        retintLenses();
         targetPalette();
       }
       touchLenses();
