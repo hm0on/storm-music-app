@@ -19,6 +19,7 @@ import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import { Dancer, ORANGE, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type BodyColors, type Pose } from '../visual/mascot';
 import { Hopper, type HopLine } from '../visual/hopper';
+import { DORA_FACE, DORA_PINK } from './dora';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -28,6 +29,9 @@ const PAUSE_SWAY = 1;
 const PAUSE_PERIOD = 3.6;
 const RING_GAP_S = 0.4;
 const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
+/** Dora mode: Dora's pink for the ripple and the interface; her photo drawn 4× sharper than the pixel grid. */
+const DORA_PALETTE = ripplePalette(hueOfHex(DORA_PINK) ?? { h: 0, c: 0.2 });
+const DORA_SCALE = 4;
 const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
 const QUIET_AFTER_MS = 2500;
 const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
@@ -147,6 +151,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     };
     const targetPalette = () => {
       const t = track();
+      if (state().dora !== 'off') {
+        retarget(DORA_PALETTE);
+        return;
+      }
       if (state().colorMode !== 'cover' || !t) {
         retarget(AMBER);
         return;
@@ -158,7 +166,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       void paletteFor(t).then((p) => {
         coverPalette.set(t.id, p);
-        if (alive && track()?.id === t.id && state().colorMode === 'cover') retarget(p);
+        if (alive && track()?.id === t.id && state().colorMode === 'cover' && state().dora === 'off') retarget(p);
       });
     };
     const stepPalette = (now: number) => {
@@ -170,6 +178,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       applyAccent(pal.current);
       return true;
     };
+    if (state().dora !== 'off') targetPalette(); // pink from the start, track or not
 
     /* ── layout + text mask ── */
     const updateMask = () => {
@@ -441,7 +450,22 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       return body;
     };
     const painters = new WeakMap<HTMLCanvasElement, { ctx: CanvasRenderingContext2D; img: ImageData }>();
+    // in Dora mode Dora's face takes its place, moved by the same pose, drawn sharper
+    const doraFace = new Image();
+    doraFace.onload = () => { lastPose = ''; };
+    doraFace.src = DORA_FACE;
+    const doraOn = () => state().dora !== 'off';
     const paint = (canvas: HTMLCanvasElement, p: Pose, colors: BodyColors) => {
+      const scale = doraOn() ? DORA_SCALE : 1;
+      if (canvas.width !== SPIKY_GRID.w * scale) {
+        canvas.width = SPIKY_GRID.w * scale;
+        canvas.height = SPIKY_GRID.h * scale;
+        painters.delete(canvas);
+      }
+      if (scale !== 1) {
+        paintDora(canvas, p);
+        return;
+      }
       let pt = painters.get(canvas);
       if (!pt) {
         const ctx = canvas.getContext('2d');
@@ -451,6 +475,33 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       rasterSpiky(p, pt.img.data, colors);
       pt.ctx.putImageData(pt.img, 0, 0);
+    };
+    const paintDora = (canvas: HTMLCanvasElement, p: Pose) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!doraFace.complete || !doraFace.naturalWidth) return;
+      // grid units, like the urchin: feet on the floor 3 pixels up, lifted by y body radii
+      const floor = SPIKY_GRID.h - 3;
+      const size = 25;
+      ctx.setTransform(DORA_SCALE, 0, 0, DORA_SCALE, 0, 0);
+      ctx.translate(SPIKY_GRID.w / 2, floor + p.y * 9);
+      ctx.rotate((p.tilt * Math.PI) / 180);
+      // the turn (yaw) reads as a flip of the photo: a full spin flips her round once
+      const turn = Math.cos(p.yaw);
+      ctx.scale(p.sx * (Math.abs(turn) < 0.08 ? Math.sign(turn || 1) * 0.08 : turn), p.sy);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(doraFace, -size / 2, -size, size, size);
+      if (p.heart !== undefined && p.heart >= 0) {
+        ctx.setTransform(DORA_SCALE, 0, 0, DORA_SCALE, 0, 0);
+        ctx.globalAlpha = 1 - p.heart;
+        ctx.fillStyle = DORA_PINK;
+        ctx.font = '9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('❤', SPIKY_GRID.w / 2 + 11, 9 - p.heart * 6);
+        ctx.globalAlpha = 1;
+      }
     };
     /* the line being sung, if the lyrics are open and not over yet */
     const lyricsLine = (vt: number): { open: boolean; line: HopLine | null } => {
@@ -532,7 +583,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const colors = bodyColors();
       if (hop.home || !actor) {
-        const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink, p.zzz ?? -1, p.heart ?? -1].map((v) => v.toFixed(3)).join() + p.happy + p.wide + colors[2].join();
+        const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink, p.zzz ?? -1, p.heart ?? -1].map((v) => v.toFixed(3)).join() + p.happy + p.wide + colors[2].join() + state().dora;
         if (key === lastPose) return;
         lastPose = key;
         paint(canvas, p, colors);
@@ -571,6 +622,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let lastView = state().view;
     let lastLang = state().lang;
     let lastColor = state().colorMode;
+    let lastDora = state().dora;
     let lastLyrics = state().lyricsOpen;
     let relayoutUntil = 0; // the cover glides when lyrics open: follow it for a moment
     let lastCue = store.getState().cue?.id ?? 0;
@@ -591,8 +643,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         targetPalette();
         requestAnimationFrame(() => { layout(); syncLenses(); });
       }
-      if (s.colorMode !== lastColor) {
+      if (s.colorMode !== lastColor || s.dora !== lastDora) {
         lastColor = s.colorMode;
+        lastDora = s.dora;
+        lastPose = '';
         targetPalette();
       }
       touchLenses();

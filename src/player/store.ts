@@ -8,6 +8,8 @@ import type { ListSource, QueueState, Track } from './types';
 
 export type SpikyColor = 'orange' | 'cover';
 export type SpikyFollow = 'words' | 'beat';
+/** Dora mode: off; partial (Dora instead of Spiky, a pink interface); full (plus a rare video). */
+export type DoraMode = 'off' | 'partial' | 'full';
 export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, AlbumPage, Playlist, WaveSettings, WaveOption } from './ports';
 
 export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist' | 'album' | 'playlist';
@@ -65,8 +67,9 @@ export type PlayerState = {
   spikyColor: SpikyColor;
   /** On the lyrics it follows the words being sung, or hops left and right on the beat. */
   spikyFollow: SpikyFollow;
-  /** Something Spiky reacts to (a like, a dislike); `id` grows with each new one. */
-  cue: { kind: 'like' | 'dislike'; id: number } | null;
+  /** Something Spiky reacts to (a like, a dislike, five taps); `id` grows with each new one. */
+  cue: { kind: 'like' | 'dislike' | 'jump'; id: number } | null;
+  dora: DoraMode;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   /** Play this track now; the queue then becomes a wave from it (it first, similar ones after). */
@@ -110,6 +113,9 @@ export type PlayerState = {
   setSpikyHop(on: boolean): void;
   setSpikyColor(c: SpikyColor): void;
   setSpikyFollow(f: SpikyFollow): void;
+  setDora(mode: DoraMode): void;
+  /** Five quick taps on Spiky: it jumps. */
+  poke(): void;
   loadLikes(): Promise<void>;
   loadPlaylists(): Promise<void>;
   /** Creates an empty private playlist; resolves to it (null if nothing was created). */
@@ -157,7 +163,7 @@ export type Deps = {
 };
 
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', waveService: 'storm:waveService', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', waveService: 'storm:waveService', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', dora: 'storm:dora', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
 const POSITION_SAVE_S = 5; // how often the playhead is written down
 const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
@@ -334,7 +340,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       }
     };
 
-    const cue = (kind: 'like' | 'dislike') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
+    const cue = (kind: 'like' | 'dislike' | 'jump') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
 
     const replaceCurrent = (fn: (t: Track) => Track) => {
       const q = getState().queue;
@@ -443,6 +449,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       spikyColor: get(KEYS.spikyColor) === 'cover' ? 'cover' : 'orange',
       spikyFollow: get(KEYS.spikyFollow) === 'beat' ? 'beat' : 'words',
       cue: null,
+      dora: pick(get(KEYS.dora), ['off', 'partial', 'full'], 'off'),
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -755,6 +762,11 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         set({ spikyFollow });
         put(KEYS.spikyFollow, spikyFollow);
       },
+      setDora(dora) {
+        set({ dora });
+        put(KEYS.dora, dora);
+      },
+      poke() { cue('jump'); },
       setSpikyColor(spikyColor) {
         set({ spikyColor });
         put(KEYS.spikyColor, spikyColor);

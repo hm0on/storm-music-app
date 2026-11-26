@@ -3,7 +3,8 @@ import type { Playlist } from '../player/ports';
 import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
-import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, VisualStyle } from '../player/store';
+import type { ColorMode, DoraMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, VisualStyle } from '../player/store';
+import { showDoraVideo } from './dora';
 import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
@@ -332,6 +333,7 @@ export const SettingsView = () => {
   const spikyHop = usePlayer((s) => s.spikyHop);
   const spikyColor = usePlayer((s) => s.spikyColor);
   const spikyFollow = usePlayer((s) => s.spikyFollow);
+  const dora = usePlayer((s) => s.dora);
   const s = store.getState;
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
@@ -357,6 +359,19 @@ export const SettingsView = () => {
         <WallpaperSetting />
         <Segmented<SpikyColor> label={t('spikyColor')} id="lblSpikyColor" value={spikyColor} onChange={(v) => s().setSpikyColor(v)}
           options={[['orange', t('orangeColor')], ['cover', t('fromCover')]]} />
+      </div>
+
+      <div className="group">
+        <p className="view__label">{t('doraTitle')}</p>
+        <Segmented<DoraMode> label={t('doraMode')} id="lblDora" value={dora} onChange={(v) => s().setDora(v)}
+          options={[['off', t('off')], ['partial', t('doraPartial')], ['full', t('doraFull')]]} />
+        <p className="setting__note">{t(dora === 'full' ? 'doraFullHint' : dora === 'partial' ? 'doraPartialHint' : 'doraOffHint')}</p>
+        {dora === 'full' && (
+          <div className="setting">
+            <span className="setting__name">{t('doraVideo')}</span>
+            <button className="pill" type="button" onClick={showDoraVideo}>{t('doraShowVideo')}</button>
+          </div>
+        )}
       </div>
 
       <div className="group">

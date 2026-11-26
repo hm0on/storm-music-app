@@ -14,6 +14,7 @@ import { useVisual, type LensHosts } from './useVisual';
 import { ArtistView } from './ArtistView';
 import { CollectionView } from './CollectionView';
 import { LibraryView, QueueView, SettingsView } from './Views';
+import { DoraVideo } from './DoraVideo';
 
 const IDLE_MS = 3000;
 const TOAST_MS = 4200;
@@ -32,6 +33,7 @@ export const Player = () => {
   const track = queue ? current(queue) : null;
   const wall = useWallpaper();
   const wallDim = useWallDim();
+  const dora = usePlayer((s) => s.dora);
 
   const art = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -120,6 +122,12 @@ export const Player = () => {
     return () => window.clearTimeout(id);
   }, [toast, store]);
 
+  // Dora mode turns the whole interface pink (see [data-dora] in the styles)
+  useEffect(() => {
+    if (dora === 'off') delete document.documentElement.dataset.dora;
+    else document.documentElement.dataset.dora = dora;
+  }, [dora]);
+
   useEffect(() => {
     document.title = track ? `${track.title} — ${track.artists.join(', ')}` : 'Storm';
   }, [track]);
@@ -149,6 +157,7 @@ export const Player = () => {
         {view === 'now' && <WaveControl ref={waveRefs} />}
         <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
           onSeekDrag={(on) => { seekDragging.current = on; }} />
+        <DoraVideo />
       </main>
       <p className="toast" role="status" aria-live="polite" data-show={String(Boolean(toast))}>
         {toast && isStringKey(toast) ? t(toast) : toast}

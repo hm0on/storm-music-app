@@ -28,7 +28,7 @@ export type Pose = {
   heart?: number;
 };
 
-export type Reaction = 'track' | 'like' | 'dislike';
+export type Reaction = 'track' | 'like' | 'dislike' | 'jump';
 export type Rgb = [number, number, number];
 /** Four body shades, darkest to lightest. */
 export type BodyColors = [Rgb, Rgb, Rgb, Rgb];
@@ -45,7 +45,7 @@ export type DanceInput = {
 
 export const REST: Pose = { y: 0, tilt: 0, yaw: 0, sx: 1, sy: 1, bristle: 1, blink: 0, happy: false, wide: false, zzz: -1, heart: -1 };
 const SLEEP_AFTER_S = 20;
-const REACTION_S: Record<Reaction, number> = { track: 0.45, like: 1.3, dislike: 0.65 };
+const REACTION_S: Record<Reaction, number> = { track: 0.45, like: 1.3, dislike: 0.65, jump: 1 };
 const BLINK_S = 0.14;
 
 export class Dancer {
@@ -57,7 +57,7 @@ export class Dancer {
   private pausedFor = 0;
   private reaction: { kind: Reaction; at: number } | null = null;
 
-  /** Something happened: a new track, a like, a dislike. */
+  /** Something happened: a new track, a like, a dislike, five taps on it. */
   react(kind: Reaction) {
     // a dislike also changes the track: let the head shake finish instead of a startle
     const r = this.reaction;
@@ -134,6 +134,13 @@ export class Dancer {
         pose = { ...pose, y: pose.y - Math.sin(Math.PI * u) * 0.32, bristle: pose.bristle + 0.25 * (1 - u), zzz: -1 };
         wide = u < 0.85;
         eyes = 0;
+      } else if (r.kind === 'jump') {
+        // poked: crouch, a big jump with a full turn in the air, a little bounce on landing
+        const air = Math.min(1, Math.max(0, (u - 0.12) / 0.7));
+        const crouch = u < 0.12 ? Math.sin((u / 0.12) * Math.PI) : u > 0.82 ? Math.sin(((u - 0.82) / 0.18) * Math.PI) * 0.6 : 0;
+        const turn = air * air * (3 - 2 * air);
+        pose = { ...pose, y: -Math.sin(Math.PI * air) * 0.5, sx: 1 + 0.14 * crouch, sy: 1 - 0.16 * crouch + 0.08 * Math.sin(Math.PI * air), bristle: 1 + 0.35 * Math.sin(Math.PI * air), happy: true, zzz: -1 };
+        shake = turn * 2 * Math.PI;
       } else if (r.kind === 'like') {
         // delighted: two bounces, happy eyes and a heart floating up
         pose = { ...pose, y: pose.y - Math.abs(Math.sin(2 * Math.PI * Math.min(1, u * 1.6))) * 0.2, happy: true, zzz: -1 };

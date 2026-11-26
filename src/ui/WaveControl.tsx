@@ -4,6 +4,7 @@ import { SC_WAVE } from '../player/services';
 import { useApp, usePlayer, useT } from './context';
 import { colorFor, iconFor, iconPath, PLAY_ICON } from './pixelIcons';
 import { Spiky } from './Spiky';
+import { createTapCounter, sayDoraPhrase } from './dora';
 
 export type WaveRefs = { button: HTMLButtonElement | null; panel: HTMLDivElement | null };
 
@@ -26,6 +27,7 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const [settings, setSettings] = useState<WaveSettings | null>(null);
   const [hover, setHover] = useState<{ group: string; name: string } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const taps = useRef(createTapCounter());
   const refs = (ref as React.RefObject<WaveRefs>).current;
 
   useEffect(() => {
@@ -65,7 +67,16 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
     <div className="wave-ctl" ref={root}>
       <button className="wave-btn glass-surface" type="button" ref={(n) => { refs.button = n; }}
         aria-expanded={open} aria-label={label} title={label}
-        onClick={() => setOpen((o) => !o)}>
+        onClick={() => {
+          // five quick taps: Spiky jumps; Dora says something (and hops too)
+          if (taps.current(performance.now())) {
+            const st = store.getState();
+            if (st.dora !== 'off') sayDoraPhrase(st.volume);
+            st.poke();
+            return;
+          }
+          setOpen((o) => !o);
+        }}>
         <Spiky />
       </button>
       <div className="wave-panel glass-surface" ref={(n) => { refs.panel = n; }} hidden={!open}>

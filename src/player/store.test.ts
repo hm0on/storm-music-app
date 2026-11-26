@@ -87,6 +87,20 @@ describe('player store', () => {
   });
 });
 
+describe('Dora mode', () => {
+  test('is off by default, remembered when set, and five taps cue a jump', () => {
+    const saved = new Map<string, string>();
+    const storage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => { saved.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(store.getState().dora).toBe('off');
+    store.getState().setDora('full');
+    expect(store.getState().dora).toBe('full');
+    expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().dora).toBe('full');
+    store.getState().poke();
+    expect(store.getState().cue?.kind).toBe('jump');
+  });
+});
+
 describe('boot and auth', () => {
   const auth = (signedIn: boolean, hasPlus = true) => ({
     status: vi.fn(async () => signedIn),

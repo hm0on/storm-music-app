@@ -72,6 +72,19 @@ describe('Dancer', () => {
 describe('Spiky reactions', () => {
   const idle = { playing: false, vt: 0, beat: null };
 
+  test('poked five times it jumps high and spins round once', () => {
+    const d = new Dancer(() => 0.99);
+    d.step(0, idle);
+    d.react('jump');
+    let top = 0;
+    let p = d.step(0, idle);
+    for (let i = 0; i < 30; i++) { p = d.step(1 / 30, idle); top = Math.min(top, p.y); }
+    expect(top).toBeLessThan(-0.4);
+    expect(p.happy).toBe(true);
+    for (let i = 0; i < 60; i++) p = d.step(1 / 30, idle);
+    expect(p.y).toBeCloseTo(0, 1);
+  });
+
   test('falls asleep after a long pause, and wakes up when the music comes back', () => {
     const d = new Dancer(() => 0.99);
     let p = d.step(0, idle);

@@ -1655,3 +1655,51 @@ svg .fill { fill: currentColor; stroke: none; }
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ───────────────────────── Dora mode ───────────────────────── */
+/* Everything turns pink: the accent comes from the pink palette (useVisual), the rest from here. */
+:root[data-dora] {
+  --bg: #0e0509;
+  --bg-panel: rgba(34, 10, 23, 0.88);
+  --bg-panel-solid: #220a17;
+  --bg-hover: rgba(255, 170, 210, 0.08);
+  --line: rgba(255, 170, 210, 0.11);
+  --line-strong: rgba(255, 170, 210, 0.22);
+  --text: #ffe8f2;
+  --text-dim: rgba(255, 232, 242, 0.76);
+  --muted: #b28a9c;
+}
+:root[data-dora] .player {
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 40%, rgba(255, 79, 163, 0.1), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 100%, rgba(255, 140, 200, 0.07), transparent 70%),
+    var(--bg);
+}
+:root[data-dora] ::selection { background: rgba(255, 79, 163, 0.45); }
+/* Dora's photo is drawn sharp, not as pixels */
+:root[data-dora] .spiky { image-rendering: auto; }
+
+.dora-video {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 5, 9, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  animation: dora-in 260ms var(--ease) both;
+}
+.dora-video video {
+  max-width: min(78vw, 720px);
+  max-height: 72vh;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px rgba(255, 170, 210, 0.35), 0 24px 80px rgba(255, 79, 163, 0.35);
+  animation: dora-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes dora-in { from { opacity: 0; } }
+@keyframes dora-pop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dora-video, .dora-video video { animation: none; }
+}
