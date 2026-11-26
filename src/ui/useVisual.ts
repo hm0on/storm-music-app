@@ -403,6 +403,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         targetPalette();
       }
       touchLenses();
+      if (s.visualStyle !== field.style) frameDirty = true;
       if (s.view !== lastView || s.lang !== lastLang) {
         lastView = s.view;
         lastLang = s.lang;
@@ -427,6 +428,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       lastNow = nowMs;
       if (stepPalette(nowMs)) frameDirty = true;
       const s = state();
+      field.style = gpuField ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
+      field.wall = nowMs / 1000;
+      if (field.style === 'blob') frameDirty = true; // it never stands still
       const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
       if (Math.abs(field.gain - gainTarget) > 0.002) {
         field.gain += (gainTarget - field.gain) * (1 - Math.exp(-dt / 0.12));

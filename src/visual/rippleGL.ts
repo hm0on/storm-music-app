@@ -87,8 +87,44 @@ uniform vec3 u_rL3;
 uniform vec3 u_rL4;
 uniform sampler2D u_rCells;
 uniform sampler2D u_rGlow;
+uniform sampler2D u_rMask;
+uniform float u_rStyle;   // 0: pixel rings, 1: gradient blob
+uniform vec2 u_rCenter;   // device px
+uniform float u_rBlobR;   // device px
+uniform float u_rTime;
+uniform float u_rPulse;
+uniform float u_rEnergy;
+uniform float u_rGain;
+
+float rHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+/* A soft light behind the cover whose outline breathes: a few slow waves around the circle,
+   a swell on every beat, more wobble when the music hits harder. Colour fades to nothing. */
+vec4 blob(vec2 p) {
+  vec2 d = p - u_rCenter;
+  float dist = length(d);
+  float ang = atan(d.y, d.x + 1e-4);
+  float t = u_rTime;
+  float e = 0.55 + 0.9 * u_rEnergy;
+  float wob = 0.10 * sin(3.0 * ang + t * 0.7) + 0.07 * sin(5.0 * ang - t * 1.1 + 1.7)
+            + 0.06 * sin(2.0 * ang + t * 0.45 + 0.4) + 0.035 * sin(7.0 * ang + t * 1.6 + 2.2);
+  float k = dist / (u_rBlobR * (1.0 + wob * e + 0.16 * u_rPulse));
+  float a = pow(1.0 - smoothstep(0.0, 1.0, k), 1.6);
+  // a smaller, hotter shape turning the other way gives it depth
+  float wob2 = 0.09 * sin(4.0 * ang - t * 0.9 + 0.8) + 0.05 * sin(6.0 * ang + t * 1.3);
+  float k2 = dist / (u_rBlobR * 0.62 * (1.0 + wob2 * e + 0.22 * u_rPulse));
+  float a2 = 1.0 - smoothstep(0.0, 1.2, k2);
+  a2 *= a2;
+  vec3 col = mix(mix(u_rL2, u_rL3, a), u_rL4, a2 * 0.8);
+  float alpha = clamp(a * 0.95 + a2 * 0.45, 0.0, 1.0);
+  vec2 q = (p - u_rOff) / u_rCsd;
+  alpha *= u_rGain * texture2D(u_rMask, q / u_rGrid).r; // dimmed under the title
+  alpha = clamp(alpha + (rHash(p) - 0.5) * (2.0 / 255.0), 0.0, 1.0); // dither: no banding
+  return vec4(col * alpha, alpha);
+}
 
 vec4 ripple(vec2 p) {
+  if (u_rStyle > 0.5) return blob(p);
   vec2 q = (p - u_rOff) / u_rCsd;
   if (q.x < 0.0 || q.y < 0.0 || q.x >= u_rGrid.x || q.y >= u_rGrid.y) return vec4(0.0);
   vec4 col = texture2D(u_rGlow, q / u_rGrid);
@@ -162,6 +198,7 @@ export class RippleGPU {
   private mask: WebGLTexture;
   private bayer: WebGLTexture;
   private version = -1;
+  private frame: FrameState | null = null;
   private cols = 0;
   private rows = 0;
 
@@ -178,7 +215,7 @@ export class RippleGPU {
     };
     this.level = target(gl.NEAREST);
     this.glow = target(gl.LINEAR);
-    this.mask = makeTexture(gl, gl.NEAREST);
+    this.mask = makeTexture(gl, gl.LINEAR); // exact at cell centres, smooth for the gradient
     this.bayer = makeTexture(gl, gl.NEAREST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 4, 4, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE,
@@ -213,7 +250,8 @@ export class RippleGPU {
   update(model: RippleModel, frame: FrameState) {
     const { gl, cu } = this;
     this.sync(model);
-    if (!this.cols) return;
+    this.frame = frame;
+    if (!this.cols || model.style === 'blob') return; // the gradient needs no cell pass
     gl.useProgram(this.cellProg);
     const a = new Float32Array(MAX_RINGS * 4);
     const b = new Float32Array(MAX_RINGS * 4);
@@ -270,6 +308,18 @@ export class RippleGPU {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.glow.tex);
     gl.uniform1i(u('u_rGlow'), 1);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.uniform1i(u('u_rMask'), 4);
+    const f = this.frame;
+    gl.uniform1f(u('u_rStyle'), model.style === 'blob' ? 1 : 0);
+    gl.uniform2f(u('u_rCenter'), model.oxd + (model.ccx + 0.5) * model.csd, model.oyd + (model.ccy + 0.5) * model.csd);
+    // a little wider than the cover; a fixed share of the window without one
+    gl.uniform1f(u('u_rBlobR'), Math.max(model.r0 * model.csd * 3.6, Math.min(model.cw, model.ch) * 0.3));
+    gl.uniform1f(u('u_rTime'), model.wall);
+    gl.uniform1f(u('u_rPulse'), f?.pulse ?? 0);
+    gl.uniform1f(u('u_rEnergy'), f?.energy ?? 0);
+    gl.uniform1f(u('u_rGain'), f?.gain ?? 1);
   }
 }
 

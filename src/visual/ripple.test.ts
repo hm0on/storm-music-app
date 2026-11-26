@@ -29,3 +29,17 @@ test('periodic births reproduce the prototype timing', () => {
   expect(births.map((b) => b.t)).toEqual(expect.arrayContaining([6, 4]));
   expect(births.every((b) => b.t <= 7)).toBe(true);
 });
+
+import { RippleModel } from './ripple';
+
+test('a frame carries its time and how hard the music is hitting right now', () => {
+  const m = new RippleModel();
+  m.configure({ width: 400, height: 300, dpr: 1, cell: 5, gap: 1, centerX: 200, centerY: 150, coreRadius: 40 });
+  m.setPreset({ ...P, bpm: 120, life: 4 });
+  m.births = [{ t: 1, amp: 0.9, n: 0 }];
+  const fresh = m.frame(1.05);
+  const old = m.frame(2.6);
+  expect(fresh.t).toBe(1.05);
+  expect(fresh.energy).toBeGreaterThan(old.energy);
+  expect(m.frame(0.5).energy).toBe(0);
+});

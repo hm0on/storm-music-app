@@ -90,7 +90,10 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export type FrameState = { rings: Ring[]; maxR: number; coreR: number; pulse: number; gain: number };
+/** One frame of the visual: the rings (pixel style), plus time, beat pulse and energy (gradient style). */
+export type FrameState = { rings: Ring[]; maxR: number; coreR: number; pulse: number; gain: number; t: number; energy: number };
+
+export type VisualStyle = 'pixels' | 'blob';
 
 /** Everything about the ripple except how it is drawn. */
 export class RippleModel {
@@ -100,6 +103,9 @@ export class RippleModel {
   palette: Palette = DEFAULT_PALETTE;
   gain = 1; // overall intensity (visualizer setting)
   r0 = 0; // rings are born at this radius (the cover's edge), in cells
+  style: VisualStyle = 'pixels';
+  /** Wall-clock seconds: the gradient keeps morphing slowly even while paused. */
+  wall = 0;
 
   dpr = 1; cw = 0; ch = 0; csd = 0; gapd = 0; cols = 0; rows = 0; oxd = 0; oyd = 0; ccx = 0; ccy = 0; R = 0;
   /** Per-cell brightness multiplier (1 = free, low near text). */
@@ -169,7 +175,10 @@ export class RippleModel {
     const pulse = Math.max(0, 1 - (t - lastBirth) / (beat * 0.45));
     // with a cover in the middle the source cluster is hidden behind it
     const coreR = r0 > 1 ? -1 : (1.2 + pulse * 2.6) * Math.max(0.5, scale);
-    return { rings, maxR, coreR, pulse, gain: this.gain };
+    // how hard the music is hitting right now: the brightest ring still near its start
+    let energy = 0;
+    for (const g of rings) energy = Math.max(energy, g.amp);
+    return { rings, maxR, coreR, pulse, gain: this.gain, t, energy };
   }
 }
 

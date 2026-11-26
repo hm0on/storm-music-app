@@ -11,6 +11,7 @@ export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist';
 export type Lang = 'en' | 'ru';
 export type Intensity = 'calm' | 'normal' | 'vivid';
 export type ColorMode = 'cover' | 'amber';
+export type VisualStyle = 'pixels' | 'blob';
 export type Quality = 'lossless' | 'hq' | 'nq';
 export type Status = 'boot' | 'login' | 'ready';
 
@@ -21,6 +22,7 @@ export type PlayerState = {
   lang: Lang;
   intensity: Intensity;
   colorMode: ColorMode;
+  visualStyle: VisualStyle;
   quality: Quality;
   /** Shift of the visuals against the sound, ms (positive = later, e.g. for Bluetooth). */
   visualOffsetMs: number;
@@ -59,6 +61,7 @@ export type PlayerState = {
   setLang(l: Lang): void;
   setIntensity(i: Intensity): void;
   setColorMode(c: ColorMode): void;
+  setVisualStyle(v: VisualStyle): void;
   setQuality(q: Quality): void;
   setVisualOffset(ms: number): void;
   showToast(message: string): void;
@@ -77,7 +80,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle' };
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -178,6 +181,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       lang: pick(get(KEYS.lang), ['en', 'ru'], 'ru'),
       intensity: pick(get(KEYS.intensity), ['calm', 'normal', 'vivid'], 'normal'),
       colorMode: pick(get(KEYS.color), ['cover', 'amber'], 'cover'),
+      visualStyle: pick(get(KEYS.style), ['pixels', 'blob'], 'pixels'),
       quality: pick(get(KEYS.quality), ['lossless', 'hq', 'nq'], 'lossless'),
       visualOffsetMs: clamp(Number(get(KEYS.offset)) || 0, -300, 500),
       volume: Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.72,
@@ -331,6 +335,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       setLang(lang) { set({ lang }); put(KEYS.lang, lang); },
       setIntensity(intensity) { set({ intensity }); put(KEYS.intensity, intensity); },
       setColorMode(colorMode) { set({ colorMode }); put(KEYS.color, colorMode); },
+      setVisualStyle(visualStyle) { set({ visualStyle }); put(KEYS.style, visualStyle); },
       setQuality(quality) { set({ quality }); put(KEYS.quality, quality); },
       setVisualOffset(ms) {
         const visualOffsetMs = clamp(Math.round(ms), -300, 500);

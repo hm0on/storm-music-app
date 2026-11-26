@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
-import type { ColorMode, Intensity, Lang, Quality } from '../player/store';
+import type { ColorMode, Intensity, Lang, Quality, VisualStyle } from '../player/store';
 import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
@@ -112,6 +112,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
   const t = useT();
   const intensity = usePlayer((s) => s.intensity);
   const colorMode = usePlayer((s) => s.colorMode);
+  const visualStyle = usePlayer((s) => s.visualStyle);
   const lang = usePlayer((s) => s.lang);
   const quality = usePlayer((s) => s.quality);
   const offset = usePlayer((s) => s.visualOffsetMs);
@@ -127,6 +128,8 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
 
       <div className="group">
         <p className="view__label">{t('visualizer')}</p>
+        <Segmented<VisualStyle> label={t('visualStyle')} id="lblStyle" value={visualStyle} onChange={(v) => s().setVisualStyle(v)}
+          options={[['pixels', t('stylePixels')], ['blob', t('styleBlob')]]} />
         <Segmented<Intensity> label={t('intensity')} id="lblIntensity" value={intensity} onChange={(v) => s().setIntensity(v)}
           options={[['calm', t('calm')], ['normal', t('normal')], ['vivid', t('vivid')]]} />
         <Segmented<ColorMode> label={t('color')} id="lblColor" value={colorMode} onChange={(v) => s().setColorMode(v)}

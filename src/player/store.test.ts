@@ -264,3 +264,14 @@ describe('visual offset', () => {
     expect(again.getState().visualOffsetMs).toBe(500);
   });
 });
+
+describe('visual style', () => {
+  test('defaults to pixels, switches to the gradient and is remembered', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(store.getState().visualStyle).toBe('pixels');
+    store.getState().setVisualStyle('blob');
+    expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().visualStyle).toBe('blob');
+  });
+});
