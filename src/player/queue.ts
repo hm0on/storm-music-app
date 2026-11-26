@@ -76,7 +76,18 @@ export const appendWave = (q: QueueState, tracks: Track[], batchId: string): Que
   const known = new Set(q.tracks.map((t) => t.id));
   const fresh = tracks.filter((t) => !known.has(t.id));
   const all = [...q.tracks, ...fresh];
-  return { ...q, context: { ...q.context, batchId }, tracks: all, order: identity(all.length) };
+  // keep the order as it is (tracks may have been put next): the new ones go last
+  const order = [...q.order, ...fresh.map((_, i) => q.tracks.length + i)];
+  return { ...q, context: { ...q.context, batchId }, tracks: all, order };
+};
+
+/** Put tracks right after the current one ('next') or after everything ('end'). */
+export const insertTracks = (q: QueueState, tracks: Track[], where: 'next' | 'end'): QueueState => {
+  if (!tracks.length) return q;
+  const added = tracks.map((_, i) => q.tracks.length + i);
+  const p = pos(q);
+  const order = where === 'next' ? [...q.order.slice(0, p + 1), ...added, ...q.order.slice(p + 1)] : [...q.order, ...added];
+  return { ...q, tracks: [...q.tracks, ...tracks], order };
 };
 
 export const needsMoreWave = (q: QueueState): boolean => isWave(q) && q.order.length - 1 - pos(q) <= 2;

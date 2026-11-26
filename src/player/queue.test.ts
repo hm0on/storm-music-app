@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { advanceOnEnd, appendWave, listQueue, needsMoreWave, next, prev, setShuffle, upcoming, waveQueue } from './queue';
+import { advanceOnEnd, appendWave, listQueue, needsMoreWave, next, prev, setShuffle, upcoming, waveQueue, insertTracks } from './queue';
 import type { Track } from './types';
 
 const tr = (id: string): Track => ({
@@ -63,5 +63,24 @@ describe('list', () => {
     expect(prev(q, 5).restart).toBe(true);
     expect(prev(q, 5).q.index).toBe(3);
     expect(prev(q, 1)).toEqual({ q: { ...q, index: 2 }, restart: false });
+  });
+});
+
+describe('inserting tracks', () => {
+  const t = (id: string) => ({ id, albumId: null, title: id, artists: [], artistIds: [], durationMs: 1, coverUrl: null, accentColor: null, params: null, loudnessLufs: null, liked: false });
+
+  test('next goes right after the current track; end goes last', () => {
+    let q = listQueue([t('a'), t('b'), t('c')], 0, 'likes');
+    q = insertTracks(q, [t('x')], 'next');
+    expect(upcoming(q).map((x) => x.id).slice(0, 3)).toEqual(['x', 'b', 'c']);
+    q = insertTracks(q, [t('y'), t('z')], 'end');
+    expect(upcoming(q).map((x) => x.id).slice(0, 5)).toEqual(['x', 'b', 'c', 'y', 'z']);
+  });
+
+  test('a track put next in a wave stays next when more of the wave arrives', () => {
+    let q = waveQueue('s', 'b', [t('w1'), t('w2')]);
+    q = insertTracks(q, [t('mine')], 'next');
+    q = appendWave(q, [t('w3')], 'b2');
+    expect(upcoming(q).map((x) => x.id)).toEqual(['mine', 'w2', 'w3']);
   });
 });

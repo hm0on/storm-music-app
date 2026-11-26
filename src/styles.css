@@ -1639,3 +1639,19 @@ svg .fill { fill: currentColor; stroke: none; }
 .player[data-wall] .sidebar { background: rgba(10, 10, 10, 0.55); backdrop-filter: blur(24px) saturate(1.1); }
 .wall-set { display: flex; align-items: center; gap: 6px; }
 .wall-set__thumb { width: 44px; height: 28px; border-radius: 6px; background: center / cover; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* AI agents: the command to copy */
+.setting__note { margin: -4px 4px 8px; color: var(--muted); font: 500 12px/1.35 var(--font-ui); }
+.agents { gap: 10px; }
+.agents__cmd {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-dim);
+  font: 500 11.5px/1.3 var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -11,6 +11,7 @@ import { api, isTauri, type AudioOutput } from '../api';
 import { favoritesKind, SC_WAVE, serviceOf, type ServiceName } from '../player/services';
 import { ServicesSettings } from './LoginView';
 import { ServiceBadge } from './ServiceBadge';
+import { claudeCommand, setAgentsEnabled, useAgents } from './agents';
 import { clearWallpaper, setWallDim, setWallpaperFile, useWallDim, useWallpaper, type WallDim } from './wallpaper';
 
 /** The demo build (a plain browser) has no real services to sign in to. */
@@ -268,6 +269,30 @@ const WallpaperSetting = () => {
   );
 };
 
+/* AI agents (MCP): on/off, and the command that adds Storm to Claude Code. */
+const AgentsSettings = () => {
+  const { store } = useApp();
+  const t = useT();
+  const { enabled, url } = useAgents();
+  return (
+    <div className="group">
+      <p className="view__label">{t('agents')}</p>
+      <Segmented<'on' | 'off'> label={t('agentsAccess')} id="lblAgents" value={enabled ? 'on' : 'off'}
+        onChange={(v) => void setAgentsEnabled(v === 'on').catch((e) => store.getState().fail(e))}
+        options={[['off', t('off')], ['on', t('on')]]} />
+      <p className="setting__note">{t('agentsHint')}</p>
+      {enabled && url && (
+        <div className="setting agents">
+          <code className="agents__cmd">{claudeCommand(url)}</code>
+          <button className="seg__btn" type="button" onClick={() => {
+            void navigator.clipboard.writeText(claudeCommand(url)).then(() => store.getState().showToast('agentsCopied'));
+          }}>{t('agentsCopy')}</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* Which speaker plays: the Mac's sound outputs (the list refreshes each time Settings opens). */
 const OutputPicker = () => {
   const { store } = useApp();
@@ -366,6 +391,7 @@ export const SettingsView = () => {
       </div>
 
       {!fakeMode && <ServicesSettings />}
+      {!fakeMode && <AgentsSettings />}
 
       <div className="group">
         <p className="view__label">{t('shortcuts')}</p>

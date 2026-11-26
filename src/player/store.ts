@@ -3,7 +3,7 @@
 import { createStore } from 'zustand/vanilla';
 import { SC_WAVE, serviceOf, type Connected, type ServiceName } from './services';
 import type { Engine, Playlist, Source } from './ports';
-import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
+import { advanceOnEnd, appendWave, current, insertTracks, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
 
 export type SpikyColor = 'orange' | 'cover';
@@ -96,6 +96,8 @@ export type PlayerState = {
   setWaveOption(group: string, seed: string | null): Promise<void>;
   /** My Wave with no tuning: clears every option and starts playing it. */
   playDefaultWave(): Promise<void>;
+  /** Put tracks next or last in the queue (or just play them when nothing is queued). */
+  enqueue(tracks: Track[], where: 'next' | 'end'): void;
   setWaveService(s: ServiceName): void;
   /** Start signing in: SoundCloud opens its window; Yandex shows its code in the UI. */
   connect(s: ServiceName): Promise<void>;
@@ -632,6 +634,18 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         set({ waveOptions: {} });
         put(KEYS.wave, JSON.stringify({}));
         await startDefaultWave(true);
+      },
+
+      enqueue(tracks, where) {
+        if (!tracks.length) return;
+        const q = getState().queue;
+        if (!q) {
+          enter(listQueue(tracks, 0, 'search'));
+          return;
+        }
+        const nq = insertTracks(q, tracks, where);
+        set({ queue: nq });
+        engine.preload(upcoming(nq)[0] ?? null);
       },
 
       setWaveService(waveService) {

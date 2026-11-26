@@ -3,6 +3,7 @@ pub mod commands;
 pub mod crypto;
 pub mod error;
 mod occlusion;
+pub mod mcp;
 pub mod media;
 pub mod model;
 pub mod sc_commands;
@@ -35,6 +36,10 @@ pub fn run() {
             let controls = media::init(app.handle());
             app.manage(media::MediaState(std::sync::Mutex::new(controls)));
             occlusion::watch(app.handle());
+            // the MCP server for agents: created now, listening once enabled in Settings
+            let runner = Arc::new(mcp::UiRunner::new(app.handle().clone()));
+            let server = mcp::McpServer::new(mcp::token(), runner.clone());
+            app.manage(mcp::McpState { server, runner, started: Default::default() });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -77,6 +82,8 @@ pub fn run() {
             sc_commands::sc_album,
             audio_out::audio_outputs,
             audio_out::set_audio_output,
+            mcp::mcp_set,
+            mcp::mcp_reply,
             commands::album,
             media::media_update,
             commands::stream_base,

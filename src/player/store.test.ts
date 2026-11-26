@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { upcoming } from './queue';
 import { createPlayerStore, type Engine, type Source, type WaveEvent } from './store';
 import type { Track } from './types';
 
@@ -589,6 +590,19 @@ describe('a wave from a track', () => {
     store.getState().nextTrack();
     await vi.waitFor(() => expect(store.getState().queue!.tracks.map((t) => t.id)).toContain('d'));
     expect(source.wave).toHaveBeenLastCalledWith(['track:pick']);
+  });
+});
+
+describe('enqueue', () => {
+  test('tracks go next or last; with nothing queued they just play', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().enqueue([tr('x')], 'next');
+    expect(engine.loaded.at(-1)).toBe('x');
+    store.getState().enqueue([tr('a'), tr('b')], 'end');
+    store.getState().enqueue([tr('n')], 'next');
+    expect(upcoming(store.getState().queue!).map((t) => t.id).slice(0, 3)).toEqual(['n', 'a', 'b']);
+    expect(engine.preload).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'n' }));
   });
 });
 

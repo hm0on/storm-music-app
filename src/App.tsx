@@ -1,5 +1,6 @@
 import { setNativeVisible } from './ui/shown';
 import { restoreWallpaper } from './ui/wallpaper';
+import { connectAgents } from './ui/agents';
 import { useEffect, useMemo } from 'react';
 import { api, isTauri } from './api';
 import { invoke } from '@tauri-apps/api/core';
@@ -63,6 +64,8 @@ export const App = () => {
       storage: window.localStorage,
     });
     if (!fake) {
+      // AI agents (MCP): their tool calls run on this player
+      connectAgents(store, source);
       // covered by another window or minimised: stop animating (macOS reports it from Rust)
       void listen<boolean>('window-visible', (e) => setNativeVisible(e.payload));
       // media keys and the system "Now Playing" widget
