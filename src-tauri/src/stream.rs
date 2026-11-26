@@ -1,10 +1,12 @@
 //! Local stream server: `<audio src="http://127.0.0.1:{port}/stream/{id}">`. It asks the source
-//! where the file is, proxies the browser's Range request to the CDN and decrypts on the fly, so
-//! seeking works without downloading the whole track.
+//! where the file is, downloads and decrypts the whole track in the background, and answers the
+//! browser's Range requests from memory — so seeking into what has arrived is instant. A seek
+//! far past the download is proxied to the CDN directly instead of waiting.
 //!
 //! Only the app may use it: paths carry a per-launch secret, the Host must be this loopback port
 //! (no DNS rebinding), and CORS is granted only to the webview's own origins.
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -27,6 +29,33 @@ use crate::source::Source;
 pub const PORTS: std::ops::RangeInclusive<u16> = 9100..=9109;
 const INFO_TTL: Duration = Duration::from_secs(600);
 const DEFAULT_CODECS: &str = "aac-mp4,aac,he-aac-mp4,he-aac,mp3";
+/// Tracks kept in memory (current, previous, next).
+const KEEP_TRACKS: usize = 3;
+/// A request this close past the downloaded part waits for it instead of opening a new CDN request.
+const LOOKAHEAD: u64 = 512 * 1024;
+const CHUNK: u64 = 64 * 1024;
+const TOTAL_WAIT: Duration = Duration::from_secs(8);
+
+/// One track being (or already) downloaded and decrypted into memory.
+#[derive(Default)]
+struct Download {
+    total: AtomicU64, // 0 until the CDN answered
+    data: std::sync::RwLock<Vec<u8>>,
+    done: AtomicBool,
+    failed: AtomicBool,
+    cancelled: AtomicBool,
+    notify: tokio::sync::Notify,
+}
+
+impl Download {
+    fn len(&self) -> u64 {
+        self.data.read().unwrap().len() as u64
+    }
+
+    fn finished(&self) -> bool {
+        self.done.load(Ordering::SeqCst) || self.failed.load(Ordering::SeqCst)
+    }
+}
 
 /// Origins of the Tauri webview (macOS/Linux, Windows) and the Vite dev server.
 const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost", "http://localhost:1420"];
@@ -38,6 +67,7 @@ struct StreamState {
     hosts: Arc<[String; 2]>,
     http: reqwest::Client,
     cache: Arc<Mutex<HashMap<String, (Instant, StreamInfo)>>>,
+    downloads: Arc<Mutex<VecDeque<(String, Arc<Download>)>>>,
 }
 
 #[derive(Deserialize)]
@@ -57,6 +87,7 @@ pub fn router(source: Arc<dyn Source>, secret: String, port: u16) -> Router {
         hosts: Arc::new([format!("127.0.0.1:{port}"), format!("localhost:{port}")]),
         http,
         cache: Default::default(),
+        downloads: Default::default(),
     };
     Router::new().route("/stream/{secret}/{id}", get(stream)).with_state(state)
 }
@@ -114,6 +145,135 @@ fn range_start(headers: &HeaderMap) -> Option<u64> {
     v.split_once('-')?.0.trim().parse().ok()
 }
 
+fn info_key(id: &str, q: &StreamQuery) -> String {
+    format!("{id}|{}|{}", q.quality.as_deref().unwrap_or("hq"), q.codecs.as_deref().unwrap_or(DEFAULT_CODECS))
+}
+
+/// The track's download, started on first use. Old ones beyond KEEP_TRACKS are dropped.
+async fn download(st: &StreamState, key: &str, info: &StreamInfo) -> Arc<Download> {
+    let mut all = st.downloads.lock().await;
+    if let Some((_, d)) = all.iter().find(|(k, d)| k == key && !d.failed.load(Ordering::SeqCst)) {
+        return d.clone();
+    }
+    all.retain(|(k, _)| k != key);
+    let dl = Arc::new(Download::default());
+    all.push_back((key.to_string(), dl.clone()));
+    while all.len() > KEEP_TRACKS {
+        if let Some((_, old)) = all.pop_front() {
+            old.cancelled.store(true, Ordering::SeqCst);
+        }
+    }
+    drop(all);
+
+    let (http, url, key_hex, task_dl) = (st.http.clone(), info.url.clone(), info.key.clone(), dl.clone());
+    tokio::spawn(async move {
+        let fail = |d: &Download| {
+            d.failed.store(true, Ordering::SeqCst);
+            d.notify.notify_waiters();
+        };
+        let res = match http.get(&url).send().await {
+            Ok(r) if r.status().is_success() => r,
+            _ => return fail(&task_dl),
+        };
+        let Some(total) = res.content_length().filter(|n| *n > 0) else { return fail(&task_dl) };
+        let mut dec = match key_hex.as_deref().map(|k| CtrDecryptor::new(k, 0)).transpose() {
+            Ok(d) => d,
+            Err(_) => return fail(&task_dl),
+        };
+        task_dl.total.store(total, Ordering::SeqCst);
+        task_dl.notify.notify_waiters();
+        let mut body = res.bytes_stream();
+        while let Some(chunk) = body.next().await {
+            if task_dl.cancelled.load(Ordering::SeqCst) {
+                return fail(&task_dl);
+            }
+            let Ok(bytes) = chunk else { return fail(&task_dl) };
+            let mut buf = bytes.to_vec();
+            if let Some(d) = dec.as_mut() {
+                d.apply(&mut buf);
+            }
+            task_dl.data.write().unwrap().extend_from_slice(&buf);
+            task_dl.notify.notify_waiters();
+        }
+        task_dl.done.store(true, Ordering::SeqCst);
+        task_dl.notify.notify_waiters();
+    });
+    dl
+}
+
+/// Wait until the CDN told us the size (or the download failed).
+async fn wait_total(dl: &Download) -> Option<u64> {
+    let deadline = tokio::time::Instant::now() + TOTAL_WAIT;
+    loop {
+        let notified = dl.notify.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        let total = dl.total.load(Ordering::SeqCst);
+        if total > 0 {
+            return Some(total);
+        }
+        if dl.failed.load(Ordering::SeqCst) {
+            return None;
+        }
+        if tokio::time::timeout_at(deadline, notified).await.is_err() {
+            return None;
+        }
+    }
+}
+
+/// `bytes=a-b` / `bytes=a-` clipped to the file; None = no (usable) Range header.
+fn parse_range(headers: &HeaderMap, total: u64) -> Option<(u64, u64)> {
+    let v = headers.get(header::RANGE)?.to_str().ok()?.strip_prefix("bytes=")?;
+    let (a, b) = v.split_once('-')?;
+    let start: u64 = a.trim().parse().ok()?;
+    let end = b.trim().parse::<u64>().map(|e| e.min(total.saturating_sub(1))).unwrap_or(total.saturating_sub(1));
+    Some((start, end))
+}
+
+/// Answer from memory, waiting for bytes that are still on their way.
+fn serve_cached(dl: Arc<Download>, info: &StreamInfo, headers: &HeaderMap, total: u64, origin: Option<&HeaderValue>) -> Response<Body> {
+    let range = parse_range(headers, total);
+    let (start, end) = range.unwrap_or((0, total - 1));
+    if start >= total || start > end {
+        let mut res = status(StatusCode::RANGE_NOT_SATISFIABLE, origin);
+        res.headers_mut().insert(header::CONTENT_RANGE, HeaderValue::from_str(&format!("bytes */{total}")).unwrap());
+        return res;
+    }
+    let mut res = status(if range.is_some() { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK }, origin);
+    let out = res.headers_mut();
+    out.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type(&info.codec)));
+    out.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    out.insert(header::CONTENT_LENGTH, HeaderValue::from(end - start + 1));
+    if range.is_some() {
+        out.insert(header::CONTENT_RANGE, HeaderValue::from_str(&format!("bytes {start}-{end}/{total}")).unwrap());
+    }
+    let body = futures_util::stream::unfold(start, move |pos| {
+        let dl = dl.clone();
+        async move {
+            if pos > end {
+                return None;
+            }
+            loop {
+                let notified = dl.notify.notified();
+                tokio::pin!(notified);
+                notified.as_mut().enable();
+                let len = dl.len();
+                if pos < len {
+                    let upto = (end + 1).min(len).min(pos + CHUNK);
+                    let bytes = bytes::Bytes::copy_from_slice(&dl.data.read().unwrap()[pos as usize..upto as usize]);
+                    return Some((Ok::<_, std::io::Error>(bytes), upto));
+                }
+                if dl.finished() {
+                    return Some((Err(std::io::Error::other("download stopped")), end + 1));
+                }
+                notified.await;
+            }
+        }
+    });
+    *res.body_mut() = Body::from_stream(body);
+    res
+}
+
 async fn info(st: &StreamState, id: &str, q: &StreamQuery) -> CoreResult<StreamInfo> {
     let quality = q.quality.as_deref().unwrap_or("hq");
     let codecs: Vec<String> = q.codecs.as_deref().unwrap_or(DEFAULT_CODECS).split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
@@ -144,6 +304,19 @@ async fn stream(State(st): State<StreamState>, Path((secret, id)): Path<(String,
         Err(_) => return status(StatusCode::BAD_GATEWAY, origin),
     };
 
+    let dl = download(&st, &info_key(&id, &q), &info).await;
+    if let Some(total) = wait_total(&dl).await {
+        let start = parse_range(&headers, total).map_or(0, |r| r.0);
+        // what has arrived, or is about to, comes from memory; a far seek goes straight to the CDN
+        if start >= total || start <= dl.len() + LOOKAHEAD || dl.done.load(Ordering::SeqCst) {
+            return serve_cached(dl, &info, &headers, total, origin);
+        }
+    }
+    proxy(&st, &id, &info, &headers, origin).await
+}
+
+/// Forward a Range request to the CDN and decrypt the answer on the fly.
+async fn proxy(st: &StreamState, id: &str, info: &StreamInfo, headers: &HeaderMap, origin: Option<&HeaderValue>) -> Response<Body> {
     let mut req = st.http.get(&info.url);
     if let Some(range) = headers.get(header::RANGE) {
         req = req.header(header::RANGE, range.clone());
@@ -166,7 +339,7 @@ async fn stream(State(st): State<StreamState>, Path((secret, id)): Path<(String,
         return status(StatusCode::BAD_GATEWAY, origin);
     }
 
-    let start = if code == StatusCode::PARTIAL_CONTENT { range_start(&headers).unwrap_or(0) } else { 0 };
+    let start = if code == StatusCode::PARTIAL_CONTENT { range_start(headers).unwrap_or(0) } else { 0 };
     let mut decryptor = match info.key.as_deref().map(|k| CtrDecryptor::new(k, start)).transpose() {
         Ok(d) => d,
         Err(_) => return status(StatusCode::BAD_GATEWAY, origin),

@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use futures_util::StreamExt;
+
 use async_trait::async_trait;
 use axum::{
     body::Body,
@@ -148,4 +150,89 @@ async fn foreign_host_is_rejected() {
     let base = setup().await;
     let res = reqwest::Client::new().get(format!("{base}/track")).header("Host", "evil.example").send().await.unwrap();
     assert_eq!(res.status(), 403);
+}
+
+// ── track cache ──
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+const BIG: usize = 2 * 1024 * 1024;
+
+fn big_plain() -> Vec<u8> {
+    (0..BIG).map(|i| (i % 251) as u8).collect()
+}
+
+fn big_cipher() -> Vec<u8> {
+    let mut data = big_plain();
+    storm_lib::crypto::CtrDecryptor::new(KEY, 0).unwrap().apply(&mut data); // CTR is symmetric
+    data
+}
+
+/// A slow CDN: a full download trickles in over ~2.5 s, ranged reads answer at once. Counts requests.
+async fn slow_upstream(axum::extract::State(hits): axum::extract::State<Arc<AtomicUsize>>, headers: HeaderMap) -> Response<Body> {
+    hits.fetch_add(1, Ordering::SeqCst);
+    let data = big_cipher();
+    let total = data.len();
+    if let Some(range) = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("bytes=")) {
+        let (a, b) = range.split_once('-').unwrap();
+        let start: usize = a.parse().unwrap();
+        let end: usize = if b.is_empty() { total - 1 } else { b.parse::<usize>().unwrap().min(total - 1) };
+        return Response::builder()
+            .status(206)
+            .header(header::CONTENT_RANGE, format!("bytes {start}-{end}/{total}"))
+            .header(header::CONTENT_LENGTH, end - start + 1)
+            .body(Body::from(data[start..=end].to_vec()))
+            .unwrap();
+    }
+    let chunks = data.chunks(16 * 1024).map(|c| c.to_vec()).collect::<Vec<_>>();
+    let stream = futures_util::stream::iter(chunks).then(|c| async move {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        Ok::<_, std::io::Error>(bytes::Bytes::from(c))
+    });
+    Response::builder().status(200).header(header::CONTENT_LENGTH, total).body(Body::from_stream(stream)).unwrap()
+}
+
+async fn setup_counted() -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let cdn = Router::new()
+        .route("/track", get(upstream))
+        .route("/big", get(slow_upstream))
+        .with_state(hits.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let cdn_addr = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, cdn).await.unwrap() });
+    let source: Arc<dyn Source> = Arc::new(FakeSource { url: format!("http://{cdn_addr}") });
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, stream::router(source, SECRET.into(), addr.port())).await.unwrap() });
+    (format!("http://127.0.0.1:{}/stream/{SECRET}", addr.port()), hits)
+}
+
+#[tokio::test]
+async fn seeking_inside_the_downloaded_part_needs_no_new_cdn_request() {
+    let (base, hits) = setup_counted().await;
+    let all = get_range(&base, "/big", None).await.bytes().await.unwrap();
+    assert_eq!(all.len(), BIG);
+    assert_eq!(all.to_vec(), big_plain());
+    let before = hits.load(Ordering::SeqCst);
+    let res = get_range(&base, "/big", Some("bytes=1000007-1000106")).await;
+    assert_eq!(res.status(), 206);
+    assert_eq!(res.headers()["content-range"], format!("bytes 1000007-1000106/{BIG}"));
+    assert_eq!(res.bytes().await.unwrap().to_vec(), big_plain()[1000007..=1000106]);
+    assert_eq!(hits.load(Ordering::SeqCst), before, "served from memory");
+}
+
+#[tokio::test]
+async fn a_far_seek_does_not_wait_for_the_download() {
+    let (base, _) = setup_counted().await;
+    // start playback (kicks off the background download), then jump near the end at once
+    let first = get_range(&base, "/big", Some("bytes=0-")).await;
+    assert_eq!(first.status(), 206);
+    let started = Instant::now();
+    let res = get_range(&base, "/big", Some("bytes=1900000-1900099")).await;
+    let body = res.bytes().await.unwrap();
+    assert!(started.elapsed() < Duration::from_millis(800), "took {:?}", started.elapsed());
+    assert_eq!(body.to_vec(), big_plain()[1900000..1900100]);
+    drop(first);
 }
