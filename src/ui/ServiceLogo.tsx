@@ -1,34 +1,14 @@
 import type { ServiceName } from '../player/services';
 
-/* The services' marks, drawn small: Yandex Music's yellow burst on black and SoundCloud's
+/* The services' marks, drawn small: Yandex Music's yellow burst and SoundCloud's
    orange cloud with its bars. Only to tell the services apart in the app. */
 
-/** Yandex Music's app mark: a flat yellow burst on a black rounded square. Its centre sits up
-    and to the right; sharp rays of very uneven length, the long ones reaching left and down,
-    the right ones cut off by the square's edge. Rays: [angle in degrees (0 = right, 90 = down),
-    length in units of the 34-wide square]. */
-const RAYS: [number, number][] = [
-  [0, 14], [22, 15], [63, 19], [80, 22], [100, 22], [140, 23],
-  [180, 21], [207, 18], [236, 15.5], [270, 14], [302, 13], [334, 14],
-];
-const burst = (cx: number, cy: number, core: number, halfWidth: number) => {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const at = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
-  return `${RAYS.map(([deg, len], i) => {
-    const a = rad(deg);
-    return `${i ? 'L' : 'M'}${at(core, a - halfWidth)}L${at(len, a)}L${at(core, a + halfWidth)}`;
-  }).join('')}Z`;
-};
-
-const BURST = burst(20.5, 13.6, 4.3, 0.16);
+/** Yandex Music's mark, copied from the official SVG: a yellow burst. */
+const YM_PATH = 'm169.881 65.679-.667-3.316-28.199-4.926 16.386-22.169-1.905-2.084-24.102 11.558 3.048-30.695-2.477-1.42-14.671 24.82L100.814.5h-2.858l3.906 35.716-41.44-33.158L56.897 4.1 88.81 44.174 25.65 23.142l-2.858 3.221L79.189 58.48 1.357 64.92.5 69.753l80.88 8.81-67.448 55.8 2.858 3.884 80.308-43.673L81.19 171.5h4.859l30.77-72.379 18.767 56.653 3.335-2.558-7.717-57.6 29.246 33.158 1.906-3.032-22.388-41.116 31.247 11.558.286-3.505-28.008-20.653 26.389-6.347Z';
 
 export const YandexMusicLogo = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 34 34" aria-hidden="true">
-    <defs>
-      <clipPath id="ym-square"><rect width="34" height="34" rx="7" /></clipPath>
-    </defs>
-    <rect width="34" height="34" rx="7" fill="#000" />
-    <path d={BURST} fill="#f3ce52" clipPath="url(#ym-square)" />
+  <svg className={className} viewBox="0 0 172 172" fill="none" aria-hidden="true">
+    <path d={YM_PATH} fill="#FED42B" />
   </svg>
 );
 
