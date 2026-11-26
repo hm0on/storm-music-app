@@ -1,4 +1,5 @@
 import { setNativeVisible } from './ui/shown';
+import { restoreWallpaper } from './ui/wallpaper';
 import { useEffect, useMemo } from 'react';
 import { api, isTauri } from './api';
 import { invoke } from '@tauri-apps/api/core';
@@ -75,7 +76,7 @@ export const App = () => {
     return { fake, source, engine, store };
   }, []);
 
-  useEffect(() => { void deps.store.getState().boot(); }, [deps]);
+  useEffect(() => { void deps.store.getState().boot(); void restoreWallpaper(); }, [deps]);
 
   return (
     <AppContext.Provider value={deps}>

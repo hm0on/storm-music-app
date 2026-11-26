@@ -2,6 +2,7 @@
    cross-fade from the cover, beat-driven cover pulse, paused "breathing", and the liquid-glass
    lenses that refract the live artwork. Runs outside React state on requestAnimationFrame. */
 import { isShown, onShownChange } from './shown';
+import { coverRect, getWallDim, getWallpaper, subscribe as subscribeWall, WALL_DIM } from './wallpaper';
 import { useEffect, useRef } from 'react';
 import type { Engine } from '../player/ports';
 import { MediaClock } from '../player/clock';
@@ -263,6 +264,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
           : null,
         text: textBox.w ? { canvas: textCanvas, version: textBox.version, x: textBox.x, y: textBox.y, w: textBox.w, h: textBox.h, alpha: Number.isFinite(metaAlpha) ? metaAlpha : 1 } : null,
         shade: trRect ? { top: trRect.top, bottom: trRect.bottom, opacity: shadeOpacity } : null,
+        wall: (() => {
+          const w = getWallpaper();
+          return w ? { image: w.image, version: w.version, rect: coverRect(w.width, w.height, window.innerWidth, window.innerHeight), dim: WALL_DIM[getWallDim()] } : null;
+        })(),
       };
     };
     const lensSpecs: [keyof LensHosts, LensOptions][] = [
@@ -721,12 +726,15 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       window.clearInterval(lensTimer);
     };
     const unsubShown = onShownChange((shown) => (shown ? startLoop() : stopLoop()));
+    // a new wallpaper or veil: the lenses show it at once
+    const unsubWall = subscribeWall(() => { frameDirty = true; touchLenses(); });
     if (isShown()) startLoop();
 
     return () => {
       alive = false;
       stopLoop();
       unsubShown();
+      unsubWall();
       analyzer?.dispose();
       for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
       document.removeEventListener('pointerdown', onPress, true);

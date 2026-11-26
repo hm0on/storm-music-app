@@ -1622,3 +1622,20 @@ svg .fill { fill: currentColor; stroke: none; }
   cursor: pointer;
 }
 .select:hover { background-color: rgba(236, 230, 218, 0.12); }
+
+/* ── your wallpaper: under everything, a flat veil on top so the waves keep their contrast ── */
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* above the player's own dark background, under the grain, vignette and waves */
+  background: center / cover no-repeat;
+  pointer-events: none;
+}
+.wallpaper::after { content: ""; position: absolute; inset: 0; background: #050505; opacity: var(--wall-dim, 0.55); transition: opacity 300ms var(--ease); }
+/* on a wallpaper the waves only ever brighten it (screen), lifted so they glow instead of
+   leaving dark, muddy pixels on the picture; the lenses mix them the same way */
+.player[data-wall] .art { mix-blend-mode: screen; filter: brightness(1.45); }
+/* with a wallpaper the side panel turns to frosted glass instead of hiding it */
+.player[data-wall] .sidebar { background: rgba(10, 10, 10, 0.55); backdrop-filter: blur(24px) saturate(1.1); }
+.wall-set { display: flex; align-items: center; gap: 6px; }
+.wall-set__thumb { width: 44px; height: 28px; border-radius: 6px; background: center / cover; box-shadow: inset 0 0 0 1px var(--line); }

@@ -1,3 +1,4 @@
+import { useWallDim, useWallpaper, WALL_DIM } from './wallpaper';
 import { SPIKY_GRID } from '../visual/mascot';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isStringKey } from '../i18n';
@@ -29,6 +30,8 @@ export const Player = () => {
   const toast = usePlayer((s) => s.toast);
   const lyricsOpen = usePlayer((s) => s.lyricsOpen);
   const track = queue ? current(queue) : null;
+  const wall = useWallpaper();
+  const wallDim = useWallDim();
 
   const art = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -123,7 +126,9 @@ export const Player = () => {
 
   const active = !idle || searchOpen || view !== 'now';
   return (
-    <div className="player" data-idle={String(!active)} data-sidebar={sidebar ? 'open' : 'closed'} data-mac-overlay={MAC_OVERLAY || undefined}>
+    <div className="player" data-idle={String(!active)} data-sidebar={sidebar ? 'open' : 'closed'} data-mac-overlay={MAC_OVERLAY || undefined}
+      data-wall={wall ? 'on' : undefined} style={wall ? ({ '--wall-dim': WALL_DIM[wallDim] } as React.CSSProperties) : undefined}>
+      {wall && <div className="wallpaper" style={{ backgroundImage: `url("${wall.url}")` }} aria-hidden="true" />}
       <canvas className="art" ref={art} aria-hidden="true" data-tauri-drag-region />
       <Sidebar />
       <MenuButton ref={menu} />

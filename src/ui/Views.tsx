@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Playlist } from '../player/ports';
 import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
@@ -11,6 +11,7 @@ import { api, isTauri, type AudioOutput } from '../api';
 import { favoritesKind, SC_WAVE, serviceOf, type ServiceName } from '../player/services';
 import { ServicesSettings } from './LoginView';
 import { ServiceBadge } from './ServiceBadge';
+import { clearWallpaper, setWallDim, setWallpaperFile, useWallDim, useWallpaper, type WallDim } from './wallpaper';
 
 /** The demo build (a plain browser) has no real services to sign in to. */
 const fakeMode = !isTauri();
@@ -234,6 +235,39 @@ function Segmented<V extends string>({ label, id, value, options, onChange }: {
   );
 }
 
+/* Your own wallpaper: pick a picture, take it away, and how much it is dimmed under the waves. */
+const WallpaperSetting = () => {
+  const { store } = useApp();
+  const t = useT();
+  const wall = useWallpaper();
+  const dim = useWallDim();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <div className="setting">
+        <span className="setting__name">
+          {t('wallpaper')}
+          {!wall && <span className="setting__sub">{t('wallpaperNone')}</span>}
+        </span>
+        <span className="wall-set">
+          {wall && <span className="wall-set__thumb" style={{ backgroundImage: `url("${wall.url}")` }} aria-hidden="true" />}
+          <button className="seg__btn" type="button" onClick={() => input.current?.click()}>{t('wallpaperPick')}</button>
+          {wall && <button className="seg__btn" type="button" onClick={() => void clearWallpaper()}>{t('wallpaperRemove')}</button>}
+          <input ref={input} type="file" accept="image/*" hidden onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) setWallpaperFile(file).catch(() => store.getState().showToast('wallpaperBad'));
+          }} />
+        </span>
+      </div>
+      {wall && (
+        <Segmented<WallDim> label={t('wallDim')} id="lblWallDim" value={dim} onChange={setWallDim}
+          options={[['soft', t('dimSoft')], ['medium', t('dimMedium')], ['strong', t('dimStrong')]]} />
+      )}
+    </>
+  );
+};
+
 /* Which speaker plays: the Mac's sound outputs (the list refreshes each time Settings opens). */
 const OutputPicker = () => {
   const { store } = useApp();
@@ -295,6 +329,7 @@ export const SettingsView = () => {
           options={[['off', t('off')], ['on', t('on')]]} />
         <Segmented<SpikyFollow> label={t('spikyFollow')} id="lblSpikyFollow" value={spikyFollow} onChange={(v) => s().setSpikyFollow(v)}
           options={[['words', t('byWords')], ['beat', t('toBeat')]]} />
+        <WallpaperSetting />
         <Segmented<SpikyColor> label={t('spikyColor')} id="lblSpikyColor" value={spikyColor} onChange={(v) => s().setSpikyColor(v)}
           options={[['orange', t('orangeColor')], ['cover', t('fromCover')]]} />
       </div>

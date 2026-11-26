@@ -28,12 +28,18 @@ export type LensScene = {
   cover: { img: HTMLImageElement; rect: DOMRect; alpha: number; radius: number } | null;
   text: { canvas: HTMLCanvasElement; version: number; x: number; y: number; w: number; h: number; alpha: number } | null;
   shade: { top: number; bottom: number; opacity: number } | null;
+  /** Your wallpaper under everything: the picture, where it lands (CSS px), and its veil 0…1. */
+  wall?: { image: TexImageSource; version: number; rect: { x: number; y: number; w: number; h: number }; dim: number } | null;
 };
 
 const SCENE_FRAG = `
 precision highp float;
 uniform vec2 u_origin;      // region top-left, device px of the window
 uniform vec3 u_bg;
+uniform sampler2D u_wall;
+uniform vec4 u_wallRect;    // device px
+uniform float u_wallOn;
+uniform float u_wallDim;
 uniform sampler2D u_cover;
 uniform vec4 u_coverRect;   // device px
 uniform float u_coverAlpha;
@@ -53,8 +59,19 @@ float roundRect(vec2 p, vec2 b, float r) {
 void main() {
   vec2 p = u_origin + gl_FragCoord.xy; // framebuffer row 0 is the top of the region
   vec3 col = u_bg;
+  if (u_wallOn > 0.0) {
+    // the same picture and veil as the page behind the glass
+    vec2 uv = clamp((p - u_wallRect.xy) / u_wallRect.zw, 0.0, 1.0);
+    col = mix(texture2D(u_wall, uv).rgb, u_bg, u_wallDim);
+  }
   vec4 r = ripple(p);
-  col = r.rgb + col * (1.0 - r.a);
+  if (u_wallOn > 0.0) {
+    // as on the page: the waves, lifted, screened over the wallpaper
+    vec3 lifted = min(r.rgb * 1.45, vec3(1.0));
+    col = 1.0 - (1.0 - col) * (1.0 - lifted);
+  } else {
+    col = r.rgb + col * (1.0 - r.a);
+  }
   if (u_coverAlpha > 0.0) {
     vec2 local = p - u_coverRect.xy;
     vec2 hb = u_coverRect.zw * 0.5;
@@ -168,7 +185,7 @@ void main() {
 }`;
 
 const GLASS_UNIFORMS = ['u_tex', 'u_size', 'u_texSize', 'u_offset', 'u_radius', 'u_bezel', 'u_refract', 'u_mag', 'u_blur', 'u_disperse', 'u_dpr', 'u_press', 'u_shade', 'u_light'] as const;
-const SCENE_UNIFORMS = ['u_origin', 'u_bg', 'u_cover', 'u_coverRect', 'u_coverAlpha', 'u_coverRadius', 'u_text', 'u_textRect', 'u_textAlpha', 'u_shade', 'u_shadeAlpha'] as const;
+const SCENE_UNIFORMS = ['u_origin', 'u_bg', 'u_wall', 'u_wallRect', 'u_wallOn', 'u_wallDim', 'u_cover', 'u_coverRect', 'u_coverAlpha', 'u_coverRadius', 'u_text', 'u_textRect', 'u_textAlpha', 'u_shade', 'u_shadeAlpha'] as const;
 
 const hexRgb = (hex: string): [number, number, number] => {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -192,6 +209,8 @@ export class LiquidLens {
   private coverTex: WebGLTexture;
   private coverSrc = '';
   private textTex: WebGLTexture;
+  private wallTex: WebGLTexture;
+  private wallVersion = -1;
   private textVersion = -1;
   private radiusCss = NaN;
   private shadeCss = NaN;
@@ -221,6 +240,7 @@ export class LiquidLens {
     this.regionFbo = gl.createFramebuffer()!;
     this.coverTex = makeTexture(gl, gl.LINEAR);
     this.textTex = makeTexture(gl, gl.LINEAR);
+    this.wallTex = makeTexture(gl, gl.LINEAR);
 
     host.addEventListener('pointerdown', () => { this.pressed = true; });
     const release = () => { this.pressed = false; };
@@ -296,6 +316,21 @@ export class LiquidLens {
       gl.uniform1f(su.u_coverRadius, cover.radius * dpr);
     } else {
       gl.uniform1f(su.u_coverAlpha, 0);
+    }
+    const wall = scene.wall;
+    if (wall) {
+      if (wall.version !== this.wallVersion) {
+        this.wallVersion = wall.version;
+        this.upload(this.wallTex, wall.image, false);
+      }
+      gl.activeTexture(gl.TEXTURE6); // 0, 1, 4 and 5 belong to the ripple; WebGL has at least 8
+      gl.bindTexture(gl.TEXTURE_2D, this.wallTex);
+      gl.uniform1i(su.u_wall, 6);
+      gl.uniform4f(su.u_wallRect, wall.rect.x * dpr, wall.rect.y * dpr, wall.rect.w * dpr, wall.rect.h * dpr);
+      gl.uniform1f(su.u_wallDim, wall.dim);
+      gl.uniform1f(su.u_wallOn, 1);
+    } else {
+      gl.uniform1f(su.u_wallOn, 0);
     }
     const text = scene.text;
     if (text && text.alpha > 0 && text.canvas.width) {
