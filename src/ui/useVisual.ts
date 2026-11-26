@@ -3,6 +3,7 @@
    lenses that refract the live artwork. Runs outside React state on requestAnimationFrame. */
 import { useEffect, useRef } from 'react';
 import type { Engine } from '../player/ports';
+import { MediaClock } from '../player/clock';
 import { presetFor, realBpm } from '../player/preset';
 import { current } from '../player/queue';
 import type { PlayerState, PlayerStore } from '../player/store';
@@ -414,6 +415,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     // frame costs, readable as window.__stormPerf for profiling
     const perf = { frames: 0, rippleFrames: 0, ripple: 0, lens: 0 };
     (window as unknown as { __stormPerf: typeof perf }).__stormPerf = perf;
+    const clock = new MediaClock();
     let lastNow = performance.now();
     let lensDirtyUntil = 0;
     const touchLenses = () => { lensDirtyUntil = performance.now() + 700; };
@@ -432,7 +434,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         field.gain = gainTarget;
         frameDirty = true;
       }
-      const vt = reduced.matches ? staticTime(preset) : track() ? engine.currentTime() : nowMs / 1000;
+      // the visuals follow what is heard: a smooth media clock, minus the output latency, plus the user's offset
+      clock.sync(engine.currentTime(), nowMs, s.playing);
+      const shift = (engine.outputLatency?.() ?? 0) + s.visualOffsetMs / 1000;
+      const vt = reduced.matches ? staticTime(preset) : track() ? clock.now(nowMs) - shift : nowMs / 1000;
       const sway = reduced.matches ? 0 : nextSway(dt);
       stepBeats(vt);
       // behind Library/Queue/Settings the ripple is faded out: nothing to draw once it is gone

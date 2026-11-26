@@ -114,6 +114,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
   const colorMode = usePlayer((s) => s.colorMode);
   const lang = usePlayer((s) => s.lang);
   const quality = usePlayer((s) => s.quality);
+  const offset = usePlayer((s) => s.visualOffsetMs);
   const s = store.getState;
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
@@ -130,6 +131,18 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
           options={[['calm', t('calm')], ['normal', t('normal')], ['vivid', t('vivid')]]} />
         <Segmented<ColorMode> label={t('color')} id="lblColor" value={colorMode} onChange={(v) => s().setColorMode(v)}
           options={[['cover', t('fromCover')], ['amber', t('amberColor')]]} />
+      </div>
+
+      <div className="group">
+        <p className="view__label">{t('sync')}</p>
+        <div className="setting">
+          <span className="setting__name" title={t('visualOffsetHint')}>{t('visualOffset')}</span>
+          <div className="seg stepper">
+            <button className="seg__btn" type="button" aria-label={t('earlier')} onClick={() => s().setVisualOffset(offset - 20)}>−</button>
+            <output className="stepper__value" aria-live="polite">{t('ms', offset)}</output>
+            <button className="seg__btn" type="button" aria-label={t('later')} onClick={() => s().setVisualOffset(offset + 20)}>+</button>
+          </div>
+        </div>
       </div>
 
       <div className="group">

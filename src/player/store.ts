@@ -22,6 +22,8 @@ export type PlayerState = {
   intensity: Intensity;
   colorMode: ColorMode;
   quality: Quality;
+  /** Shift of the visuals against the sound, ms (positive = later, e.g. for Bluetooth). */
+  visualOffsetMs: number;
   volume: number;
   muted: boolean;
   playing: boolean;
@@ -58,6 +60,7 @@ export type PlayerState = {
   setIntensity(i: Intensity): void;
   setColorMode(c: ColorMode): void;
   setQuality(q: Quality): void;
+  setVisualOffset(ms: number): void;
   showToast(message: string): void;
   /** First start: the login screen without a token, otherwise straight into the wave. */
   boot(): Promise<void>;
@@ -74,7 +77,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset' };
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -176,6 +179,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       intensity: pick(get(KEYS.intensity), ['calm', 'normal', 'vivid'], 'normal'),
       colorMode: pick(get(KEYS.color), ['cover', 'amber'], 'cover'),
       quality: pick(get(KEYS.quality), ['lossless', 'hq', 'nq'], 'lossless'),
+      visualOffsetMs: clamp(Number(get(KEYS.offset)) || 0, -300, 500),
       volume: Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.72,
       muted: false,
       playing: false,
@@ -328,6 +332,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       setIntensity(intensity) { set({ intensity }); put(KEYS.intensity, intensity); },
       setColorMode(colorMode) { set({ colorMode }); put(KEYS.color, colorMode); },
       setQuality(quality) { set({ quality }); put(KEYS.quality, quality); },
+      setVisualOffset(ms) {
+        const visualOffsetMs = clamp(Math.round(ms), -300, 500);
+        set({ visualOffsetMs });
+        put(KEYS.offset, String(visualOffsetMs));
+      },
       showToast(toast) { set({ toast }); },
 
       async boot() {

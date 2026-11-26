@@ -250,3 +250,17 @@ describe('artist page', () => {
     expect(engine.loaded.at(-1)).toBe('t1');
   });
 });
+
+describe('visual offset', () => {
+  test('is clamped and remembered', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    store.getState().setVisualOffset(120);
+    expect(store.getState().visualOffsetMs).toBe(120);
+    store.getState().setVisualOffset(5000);
+    expect(store.getState().visualOffsetMs).toBe(500);
+    const again = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(again.getState().visualOffsetMs).toBe(500);
+  });
+});

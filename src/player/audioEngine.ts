@@ -244,6 +244,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
     },
     currentTime: () => cur.el.currentTime,
     analyser: () => analyser,
+    outputLatency: () => (ctx ? (ctx as AudioContext & { outputLatency?: number }).outputLatency || ctx.baseLatency || 0 : 0),
     analysisUrl: async (t) => streamUrl(await base, t, 'nq', false),
     on(ev, cb) {
       if (!handlers.has(ev)) handlers.set(ev, new Set());

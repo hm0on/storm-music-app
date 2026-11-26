@@ -50,6 +50,8 @@ export interface Engine {
   currentTime(): number;
   /** Live spectrum of what is playing, for the beat-synced ripple; null without Web Audio. */
   analyser?(): AnalyserNode | null;
+  /** Seconds between a sample being played and it reaching the speakers (0 if unknown). */
+  outputLatency?(): number;
   /** A light (low bitrate) URL of the track for whole-file rhythm analysis. */
   analysisUrl?(t: Track): Promise<string>;
   on(ev: EngineEvent, cb: (arg?: unknown) => void): () => void;
