@@ -23,6 +23,17 @@ pub struct Track {
     pub params: Option<TrackParams>,
     pub loudness_lufs: Option<f64>,
     pub liked: bool,
+    /// Where the sound really starts and where it fades out, for DJ-style mixing.
+    pub fade: Option<Fade>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Fade {
+    pub in_start: f64,
+    pub in_stop: f64,
+    pub out_start: f64,
+    pub out_stop: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

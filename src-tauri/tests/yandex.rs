@@ -186,3 +186,12 @@ fn album_page_has_header_and_tracks() {
     assert_eq!(page.artists, vec!["Lovi"]);
     assert_eq!(page.tracks.len(), 2);
 }
+
+#[test]
+fn tracks_carry_their_mix_points() {
+    let batch = parse_wave_batch(&fixture("rotor_session_new"), &Default::default()).unwrap();
+    let with_fade: Vec<_> = batch.tracks.iter().filter_map(|t| t.fade.clone()).collect();
+    assert!(!with_fade.is_empty());
+    let f = &with_fade[0];
+    assert!(f.out_start > f.in_stop && f.out_stop >= f.out_start);
+}

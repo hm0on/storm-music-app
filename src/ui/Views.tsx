@@ -145,6 +145,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
   const lang = usePlayer((s) => s.lang);
   const quality = usePlayer((s) => s.quality);
   const offset = usePlayer((s) => s.visualOffsetMs);
+  const djMix = usePlayer((s) => s.djMix);
   const s = store.getState;
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
@@ -175,6 +176,12 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
             <button className="seg__btn" type="button" aria-label={t('later')} onClick={() => s().setVisualOffset(offset + 20)}>+</button>
           </div>
         </div>
+      </div>
+
+      <div className="group">
+        <p className="view__label">{t('playback')}</p>
+        <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
+          options={[['off', t('off')], ['on', t('on')]]} />
       </div>
 
       <div className="group">

@@ -14,7 +14,11 @@ export type Track = {
   /** Integrated loudness (R128 `i`), used for volume normalisation. */
   loudnessLufs: number | null;
   liked: boolean;
+  /** Where the sound starts and fades out (seconds), for DJ-style mixing. */
+  fade?: Fade | null;
 };
+
+export type Fade = { inStart: number; inStop: number; outStart: number; outStop: number };
 
 export type PlayContext =
   | { kind: 'wave'; sessionId: string; batchId: string }

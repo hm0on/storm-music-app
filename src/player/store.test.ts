@@ -352,3 +352,29 @@ describe('albums, playlists, history', () => {
     expect(again.getState().history.map((t) => t.id)).toEqual(['a', 'b']);
   });
 });
+
+describe('DJ mix', () => {
+  const faded = (id: string): Track => ({ ...tr(id), fade: { inStart: 1.5, inStop: 3, outStart: 190, outStop: 194 } });
+
+  test('with mixing on, the next track starts at its sound while the current one fades out', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().setDjMix(true);
+    store.getState().playList([faded('a'), faded('b')], 0, 'likes');
+    engine.emit('time', 185);
+    expect(engine.loaded.at(-1)).toBe('a');
+    engine.emit('time', 190.2);
+    expect(engine.loaded.at(-1)).toBe('b');
+    expect(engine.load).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'b' }), { crossfade: 4, startAt: 1.5 });
+    engine.emit('time', 190.5); // a late report from the old track must not mix again
+    expect(engine.loaded.filter((x) => x === 'b')).toHaveLength(1);
+  });
+
+  test('with mixing off nothing happens before the end', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().playList([faded('a'), faded('b')], 0, 'likes');
+    engine.emit('time', 191);
+    expect(engine.loaded.at(-1)).toBe('a');
+  });
+});

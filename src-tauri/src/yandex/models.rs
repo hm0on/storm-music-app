@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, Album, AlbumPage, Artist, ArtistPage, Playlist, SearchResult, StreamInfo, Track, TrackParams, WaveBatch, WaveGroup, WaveOption, WaveSettings};
+use crate::model::{Account, Album, AlbumPage, Artist, ArtistPage, Fade, Playlist, SearchResult, StreamInfo, Track, TrackParams, WaveBatch, WaveGroup, WaveOption, WaveSettings};
 
 const COVER_SIZE: &str = "400x400";
 
@@ -55,6 +55,12 @@ pub fn track_from(v: &Value, liked: &HashSet<String>) -> Option<Track> {
         accent_color: v.pointer("/derivedColors/accent").and_then(Value::as_str).map(str::to_string),
         params: None,
         loudness_lufs: v.pointer("/r128/i").and_then(Value::as_f64),
+        fade: v.get("fade").and_then(|f| Some(Fade {
+            in_start: f.get("inStart")?.as_f64()?,
+            in_stop: f.get("inStop")?.as_f64()?,
+            out_start: f.get("outStart")?.as_f64()?,
+            out_stop: f.get("outStop")?.as_f64()?,
+        })),
     })
 }
 

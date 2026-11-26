@@ -142,6 +142,7 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   };
 
   let pendingPreload: Track | null | undefined;
+  let nextFadeIn = FADE_IN_S;
 
   const point = async (s: Slot, t: Track) => {
     s.track = t;
@@ -180,7 +181,8 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
   };
 
   return {
-    load(t) {
+    load(t, opts) {
+      const mix = opts?.crossfade ?? TRACK_FADE_S;
       // always switch elements, so anything the old one still reports is ignored
       const old = cur;
       if (next.track?.id !== t.id) {
@@ -189,28 +191,30 @@ export const createAudioEngine = ({ base, quality, makeAudio = () => new Audio()
       }
       [cur, next] = [next, cur];
       cancelStop(cur);
-      cur.el.currentTime = 0;
+      cur.el.currentTime = opts?.startAt ?? 0;
       setLevel(cur, 0, 0);
       // the old track glides out under the new one instead of being cut
       if (!old.el.paused && old.el.src) {
         const gen = old.gen;
-        setLevel(old, 0, TRACK_FADE_S);
+        setLevel(old, 0, mix);
         cancelStop(old);
         old.stop = setTimeout(() => {
           old.stop = null;
           if (old !== cur && old.gen === gen) retire(old);
-        }, TRACK_FADE_S * 1000 + 10);
+        }, mix * 1000 + 10);
       } else {
         retire(old);
       }
+      nextFadeIn = Math.max(FADE_IN_S, mix);
       if (wantPlay) this.play();
+      nextFadeIn = FADE_IN_S;
     },
     play() {
       wantPlay = true;
       const wasStopping = fadingOut(cur);
       cancelStop(cur);
       if (!wasStopping && cur.el.paused) setLevel(cur, 0, 0);
-      setLevel(cur, levelFor(cur), FADE_IN_S);
+      setLevel(cur, levelFor(cur), nextFadeIn);
       if (cur.el.src && cur.el.paused) startPlayback();
     },
     pause() {

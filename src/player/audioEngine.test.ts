@@ -203,3 +203,20 @@ describe('soft transitions', () => {
     vi.useRealTimers();
   });
 });
+
+describe('DJ crossfade', () => {
+  test('the new track starts at the given point and the old one fades for the given time', async () => {
+    const { engine, made } = engineWith();
+    engine.setVolume(1, false);
+    engine.load(tr('A'));
+    engine.play();
+    await vi.waitFor(() => expect(made.some((a) => a.src.includes('/A?'))).toBe(true));
+    const a = made.find((x) => x.src.includes('/A?'))!;
+    engine.load(tr('B'), { crossfade: 2, startAt: 1.5 });
+    await vi.waitFor(() => expect(made.some((x) => x.src.includes('/B?'))).toBe(true));
+    const b = made.find((x) => x.src.includes('/B?'))!;
+    await vi.waitFor(() => expect(b.currentTime).toBe(1.5));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(a.paused).toBe(false); // still fading after 0.4 s of a 2 s mix
+  });
+});

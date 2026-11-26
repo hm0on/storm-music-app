@@ -44,6 +44,8 @@ export type PlayerState = {
   waveOptions: Record<string, string>;
   /** Synced lyrics shown next to the cover. */
   lyricsOpen: boolean;
+  /** DJ-style mixing between tracks, using Yandex's fade points. */
+  djMix: boolean;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   playList(tracks: Track[], index: number, source: ListSource): void;
@@ -70,6 +72,7 @@ export type PlayerState = {
   dislike(): Promise<void>;
   setWaveOption(group: string, seed: string | null): Promise<void>;
   toggleLyrics(): void;
+  setDjMix(on: boolean): void;
   loadLikes(): Promise<void>;
   setView(v: View): void;
   toggleSidebar(): void;
@@ -95,7 +98,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix' };
 const HISTORY_SIZE = 50;
 const WAVE_GROUPS = ['activity', 'diversity', 'moodEnergy', 'language'];
 export const MY_WAVE = 'user:onyourwave';
@@ -165,13 +168,14 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       put(KEYS.history, JSON.stringify(history));
     };
 
-    const enter = (q: QueueState, { autoplay = true } = {}) => {
+    const enter = (q: QueueState, { autoplay = true, mix }: { autoplay?: boolean; mix?: { crossfade: number; startAt: number } } = {}) => {
       set({ queue: q, elapsed: 0, playing: autoplay ? true : getState().playing });
       remember(current(q));
       if (q.context.kind === 'wave') {
         source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
       }
-      engine.load(current(q));
+      if (mix) engine.load(current(q), mix);
+      else engine.load(current(q));
       if (getState().playing) engine.play();
       engine.preload(upcoming(q)[0] ?? null);
       fetchMoreIfNeeded();
@@ -187,7 +191,28 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
 
     engine.on('playing', () => set({ playing: true }));
     engine.on('paused', () => set({ playing: false }));
-    engine.on('time', (t) => { if (!scrubbing) set({ elapsed: Number(t) || 0 }); });
+    // DJ mix: when the playing track reaches its fade-out, start the next one under it
+    let mixArmed = true;
+    const maybeMix = (time: number) => {
+      const q = getState().queue;
+      if (!q || !getState().djMix || !getState().playing) return;
+      const fade = current(q).fade;
+      if (!fade || fade.outStart <= 0) return;
+      if (time < fade.outStart - 1) mixArmed = true; // this track is genuinely before its fade
+      if (!mixArmed || time < fade.outStart) return;
+      const n = advanceOnEnd(q);
+      if (!n || n === 'restart') return;
+      mixArmed = false;
+      const ctx = waveCtx();
+      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(time) });
+      const crossfade = clamp(fade.outStop - fade.outStart, 1, 8);
+      enter(n, { mix: { crossfade, startAt: current(n).fade?.inStart ?? 0 } });
+    };
+    engine.on('time', (t) => {
+      const time = Number(t) || 0;
+      if (!scrubbing) set({ elapsed: time });
+      maybeMix(time);
+    });
     engine.on('error', () => {
       const q = getState().queue;
       if (!q) return;
@@ -239,6 +264,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       history: storedHistory,
       waveOptions: storedWave,
       lyricsOpen: get(KEYS.lyrics) === 'on',
+      djMix: get(KEYS.mix) === 'on',
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -411,6 +437,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       },
 
       setView(view) { set({ view }); },
+      setDjMix(djMix) {
+        set({ djMix });
+        put(KEYS.mix, djMix ? 'on' : 'off');
+      },
+
       toggleLyrics() {
         const lyricsOpen = !getState().lyricsOpen;
         set({ lyricsOpen });

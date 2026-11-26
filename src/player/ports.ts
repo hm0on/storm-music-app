@@ -54,7 +54,8 @@ export type EngineEvent = 'time' | 'ended' | 'error' | 'playing' | 'paused';
 
 /** Plays one track at a time and preloads the next. */
 export interface Engine {
-  load(t: Track): void;
+  /** `crossfade`: seconds the previous track takes to fade out; `startAt`: where the new one begins. */
+  load(t: Track, opts?: { crossfade?: number; startAt?: number }): void;
   play(): void;
   pause(): void;
   seek(sec: number): void;
