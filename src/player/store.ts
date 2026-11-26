@@ -5,7 +5,7 @@ import type { Engine, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
 
-export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album } from './ports';
+export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, WaveSettings, WaveOption } from './ports';
 
 export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist';
 export type Lang = 'en' | 'ru';
@@ -35,6 +35,8 @@ export type PlayerState = {
   toast: string | null;
   /** The artist page being shown (view 'artist'). */
   artistId: string | null;
+  /** Chosen wave settings, one seed per group (activity, diversity, moodEnergy, language). */
+  waveOptions: Record<string, string>;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   playList(tracks: Track[], index: number, source: ListSource): void;
@@ -55,6 +57,9 @@ export type PlayerState = {
   toggleShuffle(): void;
   cycleRepeat(): void;
   toggleLike(): Promise<void>;
+  /** Never this track again: tell Yandex, tell the wave, skip it. */
+  dislike(): Promise<void>;
+  setWaveOption(group: string, seed: string | null): Promise<void>;
   loadLikes(): Promise<void>;
   setView(v: View): void;
   toggleSidebar(): void;
@@ -80,7 +85,9 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions' };
+const WAVE_GROUPS = ['activity', 'diversity', 'moodEnergy', 'language'];
+export const MY_WAVE = 'user:onyourwave';
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(v ?? '') ? (v as T) : fallback;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -93,6 +100,15 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
   let fetchingMore = false;
   let scrubbing = false;
   let backView: View = 'now';
+  const storedWave = (() => {
+    try {
+      const v = JSON.parse(get(KEYS.wave) ?? '{}');
+      return v && typeof v === 'object' ? (v as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  })();
+  const waveSeeds = (opts: Record<string, string>) => [MY_WAVE, ...WAVE_GROUPS.map((g) => opts[g]).filter(Boolean)];
 
   const store = createStore<PlayerState>()((set, getState) => {
     const waveCtx = () => {
@@ -192,6 +208,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       likes: null,
       toast: null,
       artistId: null,
+      waveOptions: storedWave,
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -318,6 +335,34 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         }
       },
 
+      async dislike() {
+        const q = getState().queue;
+        if (!q) return;
+        const t = current(q);
+        const ctx = waveCtx();
+        if (ctx) source.feedback({ kind: 'dislike', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: t.id, playedSec: Math.round(engine.currentTime()) });
+        const n = next(q);
+        if (n) enter(n, { autoplay: false });
+        try {
+          await source.dislike(t);
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      async setWaveOption(group, seed) {
+        const waveOptions = { ...getState().waveOptions };
+        if (seed) waveOptions[group] = seed;
+        else delete waveOptions[group];
+        set({ waveOptions });
+        put(KEYS.wave, JSON.stringify(waveOptions));
+        try {
+          await getState().startWave(waveSeeds(waveOptions), { autoplay: getState().playing });
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
       async loadLikes() {
         try {
           set({ likes: await source.likes() });
@@ -355,7 +400,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
           .catch((e) => getState().fail(e));
         try {
           // ready to play, but wait for the user: webviews block sound before the first gesture
-          await getState().startWave(undefined, { autoplay: false });
+          await getState().startWave(waveSeeds(getState().waveOptions), { autoplay: false });
         } catch (e) {
           getState().fail(e);
         }

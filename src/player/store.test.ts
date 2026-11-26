@@ -33,6 +33,8 @@ const fakeSource = (batches: Track[][]) => {
     search: vi.fn(async () => ({ tracks: [], artists: [] })),
     artist: vi.fn(async (id: string) => ({ artist: { id, name: 'A', coverUrl: null }, genres: [], listeners: 1, likes: 1, popular: [tr('p1')], albums: [], similar: [] })),
     albumTracks: vi.fn(async () => [tr('t1'), tr('t2'), tr('t3')]),
+    dislike: vi.fn(async () => {}),
+    waveSettings: vi.fn(async () => ({ activities: [], groups: [] })),
     setLiked: vi.fn(async () => {}),
     feedback: (e: WaveEvent) => { events.push(e); },
   };
@@ -277,5 +279,36 @@ describe('visual style', () => {
       store.getState().setVisualStyle(style);
       expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().visualStyle).toBe(style);
     }
+  });
+});
+
+describe('dislike', () => {
+  test('in a wave: tells Yandex, reports the dislike and moves on', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]);
+    const store = createPlayerStore({ source, engine });
+    await store.getState().startWave();
+    engine.setTime(12);
+    await store.getState().dislike();
+    expect(source.dislike).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+    expect(source.events.find((e) => e.kind === 'dislike')).toMatchObject({ trackId: 'a', playedSec: 12 });
+    expect(source.events.some((e) => e.kind === 'skip')).toBe(false);
+    expect(engine.loaded.at(-1)).toBe('b');
+  });
+});
+
+describe('wave settings', () => {
+  test('choosing options restarts the wave with those seeds and remembers them', async () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const source = fakeSource([[tr('a')], [tr('b')], [tr('c')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), storage });
+    await store.getState().setWaveOption('moodEnergy', 'settingMoodEnergy:calm');
+    await store.getState().setWaveOption('activity', 'activity:workout');
+    expect(source.wave).toHaveBeenLastCalledWith(['user:onyourwave', 'activity:workout', 'settingMoodEnergy:calm']);
+    await store.getState().setWaveOption('moodEnergy', null);
+    expect(source.wave).toHaveBeenLastCalledWith(['user:onyourwave', 'activity:workout']);
+    const again = createPlayerStore({ source, engine: fakeEngine(), storage });
+    expect(again.getState().waveOptions).toEqual({ activity: 'activity:workout' });
   });
 });

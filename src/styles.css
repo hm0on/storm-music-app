@@ -1203,3 +1203,69 @@ svg .fill { fill: currentColor; stroke: none; }
 @media (prefers-reduced-motion: reduce) {
   .meta__title[data-overflow="true"]:hover .marquee__text { animation: none; }
 }
+
+/* ───────────────────────── Dislike + My Wave control ───────────────────────── */
+
+/* dislike mirrors the like button on the left of the centred group */
+.dislike-btn { position: absolute; right: 100%; margin-right: 10px; }
+.dislike-btn svg { fill: none; }
+
+.wave-ctl { position: absolute; top: 14px; right: var(--inset); z-index: 40; display: grid; justify-items: end; gap: 10px; }
+.wave-btn {
+  position: relative;
+  --glass-shade: 0.3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+.wave-btn > :not(.glass__gl) { position: relative; z-index: 1; }
+.wave-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--amber); stroke-width: 2; stroke-linecap: round; }
+.wave-btn__text { display: grid; text-align: left; line-height: 1.15; }
+.wave-btn__title { font: 650 13.5px/1.15 var(--font-ui); }
+.wave-btn__sub { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font: 500 11.5px/1.2 var(--font-ui); }
+
+.wave-panel {
+  position: relative;
+  --glass-shade: 0.55;
+  width: min(380px, 80vw);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 16px 16px 14px;
+  border-radius: 22px;
+  animation: panel-in 220ms var(--ease) both;
+}
+.wave-panel > :not(.glass__gl) { position: relative; z-index: 1; }
+.wave-panel__loading { margin: 6px 4px; color: var(--muted); font-size: 13px; }
+.wave-group + .wave-group { margin-top: 6px; }
+.wave-group .view__label { margin: 8px 4px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(236, 230, 218, 0.07);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-dim);
+  font: 550 13px/1 var(--font-ui);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.chip:hover { background: rgba(236, 230, 218, 0.12); color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--amber); box-shadow: none; color: #0b0b0b; }
+.wave-reset {
+  margin-top: 12px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 550 12.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.wave-reset:hover { color: var(--text); }

@@ -1,7 +1,7 @@
 import { forwardRef, useRef } from 'react';
 import { current } from '../player/queue';
 import { fmt, useApp, usePlayer, useT } from './context';
-import { HeartIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
+import { DislikeIcon, HeartIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
 import { useSlider } from './useSlider';
 
 export type TransportRefs = { play: HTMLButtonElement | null; volume: HTMLDivElement | null };
@@ -44,6 +44,10 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
     return (
       <div className="transport" id="transport" ref={ref} data-visible={String(visible)} role="region" aria-label={t('transport')}>
         <div className="transport__row">
+          <button className="icon-btn icon-btn--mode dislike-btn" type="button" disabled={!track}
+            aria-label={t('dislike')} data-tip={t('dislikeTip')} onClick={() => void s().dislike()}>
+            <DislikeIcon />
+          </button>
           <button className="icon-btn icon-btn--mode" type="button" aria-pressed={queue?.shuffle ?? false}
             aria-label={t('shuffle')} data-tip={t('shuffle')} data-hidden={isWave || undefined} onClick={() => s().toggleShuffle()}>
             <ShuffleIcon />

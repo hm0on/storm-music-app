@@ -90,6 +90,20 @@ export class FakeSource implements Source {
   }
 
   async albumTracks() { return this.tracks.slice(2, 6); }
+
+  async dislike() {}
+
+  async waveSettings() {
+    const opt = (seed: string, name: string) => ({ seed, name });
+    return {
+      activities: [opt('activity:wake-up', 'Просыпаюсь'), opt('activity:road-trip', 'В дороге'), opt('activity:work-background', 'Работаю'), opt('activity:workout', 'Тренируюсь'), opt('activity:fall-asleep', 'Засыпаю')],
+      groups: [
+        { key: 'diversity', name: 'По характеру', options: [opt('settingDiversity:favorite', 'Любимое'), opt('settingDiversity:discover', 'Незнакомое'), opt('settingDiversity:popular', 'Популярное')] },
+        { key: 'moodEnergy', name: 'Под настроение', options: [opt('settingMoodEnergy:active', 'Бодрое'), opt('settingMoodEnergy:fun', 'Весёлое'), opt('settingMoodEnergy:calm', 'Спокойное'), opt('settingMoodEnergy:sad', 'Грустное')] },
+        { key: 'language', name: 'По языку', options: [opt('settingLanguage:russian', 'Русский'), opt('settingLanguage:not-russian', 'Иностранный'), opt('settingLanguage:without-words', 'Без слов')] },
+      ],
+    };
+  }
 }
 
 /* Keeps time on a timer instead of playing sound. */

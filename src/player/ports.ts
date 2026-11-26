@@ -16,12 +16,15 @@ export type ArtistPage = {
 };
 
 export type WaveEvent = {
-  kind: 'radioStarted' | 'trackStarted' | 'trackFinished' | 'skip';
+  kind: 'radioStarted' | 'trackStarted' | 'trackFinished' | 'skip' | 'dislike';
   sessionId: string;
   batchId: string;
   trackId?: string;
   playedSec?: number;
 };
+
+export type WaveOption = { seed: string; name: string };
+export type WaveSettings = { activities: WaveOption[]; groups: { key: string; name: string; options: WaveOption[] }[] };
 
 export type WaveBatch = { sessionId: string; batchId: string; tracks: Track[] };
 
@@ -34,6 +37,8 @@ export interface Source {
   setLiked(t: Track, on: boolean): Promise<void>;
   feedback(e: WaveEvent): void;
   artist(id: string): Promise<ArtistPage>;
+  dislike(t: Track): Promise<void>;
+  waveSettings(): Promise<WaveSettings>;
   albumTracks(id: string): Promise<Track[]>;
 }
 

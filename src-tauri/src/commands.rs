@@ -6,7 +6,7 @@ use tauri::State;
 use tokio::sync::Mutex;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, ArtistPage, SearchResult, Track, WaveBatch, WaveEvent};
+use crate::model::{Account, ArtistPage, SearchResult, Track, WaveBatch, WaveEvent, WaveSettings};
 use crate::source::{Source, YandexSource};
 use crate::yandex::auth::{self, AuthPoll, DeviceCode, PendingCode, TokenStore, OAUTH_BASE};
 use crate::yandex::client::YandexClient;
@@ -122,6 +122,16 @@ pub async fn search(state: State<'_, AppState>, q: String) -> CoreResult<SearchR
 #[tauri::command]
 pub async fn artist(state: State<'_, AppState>, id: String) -> CoreResult<ArtistPage> {
     guard(&state, state.source.artist(&id).await).await
+}
+
+#[tauri::command]
+pub async fn dislike(state: State<'_, AppState>, id: String) -> CoreResult<()> {
+    guard(&state, state.source.dislike(&id).await).await
+}
+
+#[tauri::command]
+pub async fn wave_settings(state: State<'_, AppState>) -> CoreResult<WaveSettings> {
+    guard(&state, state.source.wave_settings().await).await
 }
 
 #[tauri::command]

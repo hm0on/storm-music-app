@@ -119,7 +119,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
   const s = store.getState;
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
-    [[t('kSpace')], 'kPlay'], [['←', '→'], 'kSeek'], [['M'], 'kMute'], [['L'], 'kLike'],
+    [[t('kSpace')], 'kPlay'], [['←', '→'], 'kSeek'], [['M'], 'kMute'], [['L'], 'kLike'], [['D'], 'kDislike'],
     [[mod, 'K'], 'kSearch'], [[mod, 'B'], 'kSidebar'], [['Esc'], 'kClose'],
   ];
   return (

@@ -138,3 +138,17 @@ fn tracks_carry_artist_ids() {
     let tracks = parse_tracks(&fixture("tracks"), &Default::default()).unwrap();
     assert!(tracks.iter().all(|t| t.artist_ids.len() == t.artists.len() && !t.artist_ids.is_empty()));
 }
+
+#[test]
+fn wave_settings_list_activities_and_option_groups() {
+    use storm_lib::yandex::models::parse_wave_settings;
+    let s = parse_wave_settings(&fixture("wave_settings")).unwrap();
+    assert_eq!(s.activities.len(), 5);
+    assert_eq!(s.activities[0].seed, "activity:wake-up");
+    assert_eq!(s.activities[0].name, "Просыпаюсь");
+    let keys: Vec<_> = s.groups.iter().map(|g| g.key.as_str()).collect();
+    assert_eq!(keys, vec!["diversity", "moodEnergy", "language"]);
+    let mood = &s.groups[1];
+    assert_eq!(mood.name, "Под настроение");
+    assert!(mood.options.iter().any(|o| o.seed == "settingMoodEnergy:calm" && o.name == "Спокойное"));
+}

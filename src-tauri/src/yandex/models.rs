@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, Album, Artist, ArtistPage, SearchResult, StreamInfo, Track, TrackParams, WaveBatch};
+use crate::model::{Account, Album, Artist, ArtistPage, SearchResult, StreamInfo, Track, TrackParams, WaveBatch, WaveGroup, WaveOption, WaveSettings};
 
 const COVER_SIZE: &str = "400x400";
 
@@ -151,6 +151,33 @@ pub fn parse_artist_page(v: &Value, liked: &HashSet<String>) -> CoreResult<Artis
 pub fn parse_album_tracks(v: &Value, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
     let volumes = result(v)?.get("volumes").and_then(Value::as_array).ok_or_else(|| bad("no volumes"))?;
     Ok(volumes.iter().filter_map(Value::as_array).flatten().filter_map(|t| track_from(t, liked)).collect())
+}
+
+/// `rotor/wave/settings`: activities ("Работаю", …) and option groups (character, mood, language).
+pub fn parse_wave_settings(v: &Value) -> CoreResult<WaveSettings> {
+    let r = result(v)?;
+    let activities = r.get("blocks").and_then(Value::as_array).into_iter().flatten()
+        .filter(|b| b.get("type").and_then(Value::as_str) == Some("contexts"))
+        .filter_map(|b| b.get("items").and_then(Value::as_array)).flatten()
+        .filter_map(|it| Some(WaveOption {
+            seed: format!("{}:{}", it.pointer("/id/type")?.as_str()?, it.pointer("/id/tag")?.as_str()?),
+            name: it.get("name")?.as_str()?.to_string(),
+        }))
+        .collect();
+    // keep Yandex's order: character, mood, language
+    let restrictions = r.get("settingRestrictions").and_then(Value::as_object).ok_or_else(|| bad("no settingRestrictions"))?;
+    let groups = ["diversity", "moodEnergy", "language"].iter().filter_map(|key| {
+        let g = restrictions.get(*key)?;
+        Some(WaveGroup {
+            key: key.to_string(),
+            name: g.get("name")?.as_str()?.to_string(),
+            options: g.get("possibleValues")?.as_array()?.iter().filter_map(|o| Some(WaveOption {
+                seed: o.get("serializedSeed")?.as_str()?.to_string(),
+                name: o.get("name")?.as_str()?.to_string(),
+            })).collect(),
+        })
+    }).collect();
+    Ok(WaveSettings { activities, groups })
 }
 
 pub fn parse_file_info(v: &Value) -> CoreResult<StreamInfo> {

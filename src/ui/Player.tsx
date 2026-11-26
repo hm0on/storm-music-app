@@ -6,6 +6,7 @@ import { NowPlaying, type NowRefs } from './NowPlaying';
 import { Search, type SearchRefs } from './Search';
 import { MenuButton, Sidebar } from './Sidebar';
 import { Transport, type TransportRefs } from './Transport';
+import { WaveControl, type WaveRefs } from './WaveControl';
 import { useVisual, type LensHosts } from './useVisual';
 import { ArtistView } from './ArtistView';
 import { LibraryView, QueueView, SettingsView } from './Views';
@@ -31,6 +32,7 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
   const now = useRef<NowRefs>({ cover: null, img: null, meta: null, title: null, artist: null });
   const searchRefs = useRef<SearchRefs>({ field: null, panel: null });
   const lensRefs = useRef<TransportRefs>({ play: null, volume: null });
+  const waveRefs = useRef<WaveRefs>({ button: null, panel: null });
   const menu = useRef<HTMLButtonElement>(null);
   const seekDragging = useRef(false);
   // lens hosts are read lazily by the visual loop, so they follow re-mounted elements
@@ -40,6 +42,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
     get menu() { return menu.current; },
     get field() { return searchRefs.current.field; },
     get panel() { return searchRefs.current.panel; },
+    get waveButton() { return waveRefs.current.button; },
+    get wavePanel() { return waveRefs.current.panel; },
   });
 
   useVisual({ store, engine, art, stage, now, hosts, transport, seekDragging });
@@ -85,6 +89,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         s.toggleMute();
       } else if (e.key === 'l' || e.key === 'L') {
         void s.toggleLike();
+      } else if (e.key === 'd' || e.key === 'D') {
+        void s.dislike();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         s.seekTo(engine.currentTime() + (e.key === 'ArrowRight' ? 5 : -5));
@@ -119,6 +125,7 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         {view === 'artist' && <ArtistView />}
         <p className="sr-only" aria-live="polite">{track ? t('announce', track.title, track.artists.join(', ')) : ''}</p>
         <Search ref={searchRefs} onOpenChange={setSearchOpen} />
+        {view === 'now' && <WaveControl ref={waveRefs} />}
         <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
           onSeekDrag={(on) => { seekDragging.current = on; }} />
       </main>

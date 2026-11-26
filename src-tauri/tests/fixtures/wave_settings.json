@@ -1,0 +1,1057 @@
+{
+ "result": {
+  "defaultStation": {
+   "stationId": "user:1",
+   "title": "Моя волна",
+   "rupTitle": "Моя волна",
+   "rupDescription": "Музыка для вас на каждый день"
+  },
+  "blocks": [
+   {
+    "type": "contexts",
+    "items": [
+     {
+      "id": {
+       "type": "activity",
+       "tag": "wake-up"
+      },
+      "name": "Просыпаюсь",
+      "icon": {
+       "backgroundColor": "#FFBB5A",
+       "imageUrl": "avatars.yandex.net/get-music-misc/34161/rotor-activity-wake-up-icon/%%"
+      },
+      "mtsIcon": {
+       "backgroundColor": "#9400D3",
+       "imageUrl": "avatars.yandex.net/get-music-misc/40584/rotor-activity-wake-up-mts-icon/%%"
+      },
+      "fullImageUrl": "avatars.yandex.net/get-music-misc/2406661/rotor-activity-wake-up-full-image-ISYex/%%",
+      "mtsFullImageUrl": "avatars.yandex.net/get-music-misc/2419084/rotor-activity-wake-up-mts-full-image-shiwD/%%",
+      "idForFrom": "activity-wakeup",
+      "restrictions": {
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       },
+       "mood": {
+        "type": "discrete-scale",
+        "name": "Под настроение",
+        "min": {
+         "value": 1,
+         "name": "Грустнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Веселее"
+        }
+       },
+       "energy": {
+        "type": "discrete-scale",
+        "name": "Энергичность",
+        "min": {
+         "value": 1,
+         "name": "Спокойнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Бодрее"
+        }
+       },
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "default",
+          "name": "Все"
+         },
+         {
+          "value": "diverse",
+          "name": "Редкие"
+         },
+         {
+          "value": "favorite",
+          "name": "Любимые"
+         },
+         {
+          "value": "popular",
+          "name": "Популярные"
+         }
+        ]
+       }
+      },
+      "restrictions2": {
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "favorite",
+          "name": "Любимое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+          "serializedSeed": "settingDiversity:favorite"
+         },
+         {
+          "value": "discover",
+          "name": "Незнакомое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+          "serializedSeed": "settingDiversity:discover"
+         },
+         {
+          "value": "popular",
+          "name": "Популярное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+          "serializedSeed": "settingDiversity:popular"
+         },
+         {
+          "value": "default",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingDiversity:default"
+         }
+        ]
+       },
+       "moodEnergy": {
+        "type": "enum",
+        "name": "Под настроение",
+        "possibleValues": [
+         {
+          "value": "active",
+          "name": "Бодрое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+          "serializedSeed": "settingMoodEnergy:active"
+         },
+         {
+          "value": "fun",
+          "name": "Весёлое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+          "serializedSeed": "settingMoodEnergy:fun"
+         },
+         {
+          "value": "calm",
+          "name": "Спокойное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+          "serializedSeed": "settingMoodEnergy:calm"
+         },
+         {
+          "value": "sad",
+          "name": "Грустное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+          "serializedSeed": "settingMoodEnergy:sad"
+         },
+         {
+          "value": "all",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingMoodEnergy:all"
+         }
+        ]
+       },
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       }
+      },
+      "specialContext": false
+     },
+     {
+      "id": {
+       "type": "activity",
+       "tag": "road-trip"
+      },
+      "name": "В дороге",
+      "icon": {
+       "backgroundColor": "#A5C94B",
+       "imageUrl": "avatars.yandex.net/get-music-misc/40584/rotor-activity-road-trip-icon/%%"
+      },
+      "mtsIcon": {
+       "backgroundColor": "#008B8B",
+       "imageUrl": "avatars.yandex.net/get-music-misc/69699/rotor-activity-road-trip-mts-icon/%%"
+      },
+      "fullImageUrl": "avatars.yandex.net/get-music-misc/28592/rotor-activity-road-trip-full-image-fNYLi/%%",
+      "mtsFullImageUrl": "avatars.yandex.net/get-music-misc/30221/rotor-activity-road-trip-mts-full-image-F4JjD/%%",
+      "idForFrom": "activity-roadtrip",
+      "restrictions": {
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       },
+       "mood": {
+        "type": "discrete-scale",
+        "name": "Под настроение",
+        "min": {
+         "value": 1,
+         "name": "Грустнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Веселее"
+        }
+       },
+       "energy": {
+        "type": "discrete-scale",
+        "name": "Энергичность",
+        "min": {
+         "value": 1,
+         "name": "Спокойнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Бодрее"
+        }
+       },
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "default",
+          "name": "Все"
+         },
+         {
+          "value": "diverse",
+          "name": "Редкие"
+         },
+         {
+          "value": "favorite",
+          "name": "Любимые"
+         },
+         {
+          "value": "popular",
+          "name": "Популярные"
+         }
+        ]
+       }
+      },
+      "restrictions2": {
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "favorite",
+          "name": "Любимое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+          "serializedSeed": "settingDiversity:favorite"
+         },
+         {
+          "value": "discover",
+          "name": "Незнакомое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+          "serializedSeed": "settingDiversity:discover"
+         },
+         {
+          "value": "popular",
+          "name": "Популярное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+          "serializedSeed": "settingDiversity:popular"
+         },
+         {
+          "value": "default",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingDiversity:default"
+         }
+        ]
+       },
+       "moodEnergy": {
+        "type": "enum",
+        "name": "Под настроение",
+        "possibleValues": [
+         {
+          "value": "active",
+          "name": "Бодрое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+          "serializedSeed": "settingMoodEnergy:active"
+         },
+         {
+          "value": "fun",
+          "name": "Весёлое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+          "serializedSeed": "settingMoodEnergy:fun"
+         },
+         {
+          "value": "calm",
+          "name": "Спокойное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+          "serializedSeed": "settingMoodEnergy:calm"
+         },
+         {
+          "value": "sad",
+          "name": "Грустное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+          "serializedSeed": "settingMoodEnergy:sad"
+         },
+         {
+          "value": "all",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingMoodEnergy:all"
+         }
+        ]
+       },
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       }
+      },
+      "specialContext": false
+     },
+     {
+      "id": {
+       "type": "activity",
+       "tag": "work-background"
+      },
+      "name": "Работаю",
+      "icon": {
+       "backgroundColor": "#FD9060",
+       "imageUrl": "avatars.yandex.net/get-music-misc/40584/rotor-activity-work-background-icon/%%"
+      },
+      "mtsIcon": {
+       "backgroundColor": "#E43C31",
+       "imageUrl": "avatars.yandex.net/get-music-misc/49997/rotor-activity-work-background-mts-icon/%%"
+      },
+      "fullImageUrl": "avatars.yandex.net/get-music-misc/28592/rotor-activity-work-background-full-image-vWWc1/%%",
+      "mtsFullImageUrl": "avatars.yandex.net/get-music-misc/2413828/rotor-activity-work-background-mts-full-image-anMvd/%%",
+      "idForFrom": "activity-workbackground",
+      "restrictions": {
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       },
+       "mood": {
+        "type": "discrete-scale",
+        "name": "Под настроение",
+        "min": {
+         "value": 1,
+         "name": "Грустнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Веселее"
+        }
+       },
+       "energy": {
+        "type": "discrete-scale",
+        "name": "Энергичность",
+        "min": {
+         "value": 1,
+         "name": "Спокойнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Бодрее"
+        }
+       },
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "default",
+          "name": "Все"
+         },
+         {
+          "value": "diverse",
+          "name": "Редкие"
+         },
+         {
+          "value": "favorite",
+          "name": "Любимые"
+         },
+         {
+          "value": "popular",
+          "name": "Популярные"
+         }
+        ]
+       }
+      },
+      "restrictions2": {
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "favorite",
+          "name": "Любимое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+          "serializedSeed": "settingDiversity:favorite"
+         },
+         {
+          "value": "discover",
+          "name": "Незнакомое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+          "serializedSeed": "settingDiversity:discover"
+         },
+         {
+          "value": "popular",
+          "name": "Популярное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+          "serializedSeed": "settingDiversity:popular"
+         },
+         {
+          "value": "default",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingDiversity:default"
+         }
+        ]
+       },
+       "moodEnergy": {
+        "type": "enum",
+        "name": "Под настроение",
+        "possibleValues": [
+         {
+          "value": "active",
+          "name": "Бодрое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+          "serializedSeed": "settingMoodEnergy:active"
+         },
+         {
+          "value": "fun",
+          "name": "Весёлое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+          "serializedSeed": "settingMoodEnergy:fun"
+         },
+         {
+          "value": "calm",
+          "name": "Спокойное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+          "serializedSeed": "settingMoodEnergy:calm"
+         },
+         {
+          "value": "sad",
+          "name": "Грустное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+          "serializedSeed": "settingMoodEnergy:sad"
+         },
+         {
+          "value": "all",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingMoodEnergy:all"
+         }
+        ]
+       },
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       }
+      },
+      "specialContext": false
+     },
+     {
+      "id": {
+       "type": "activity",
+       "tag": "workout"
+      },
+      "name": "Тренируюсь",
+      "icon": {
+       "backgroundColor": "#6C65A9",
+       "imageUrl": "avatars.yandex.net/get-music-misc/34161/rotor-activity-workout-icon/%%"
+      },
+      "mtsIcon": {
+       "backgroundColor": "#A9A9A9",
+       "imageUrl": "avatars.yandex.net/get-music-misc/28052/rotor-activity-workout-mts-icon/%%"
+      },
+      "fullImageUrl": "avatars.yandex.net/get-music-misc/2419084/rotor-activity-workout-full-image-MzeKN/%%",
+      "mtsFullImageUrl": "avatars.yandex.net/get-music-misc/2406661/rotor-activity-workout-mts-full-image-R9Kb5/%%",
+      "idForFrom": "activity-workout",
+      "restrictions": {
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       },
+       "mood": {
+        "type": "discrete-scale",
+        "name": "Под настроение",
+        "min": {
+         "value": 1,
+         "name": "Грустнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Веселее"
+        }
+       },
+       "energy": {
+        "type": "discrete-scale",
+        "name": "Энергичность",
+        "min": {
+         "value": 1,
+         "name": "Спокойнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Бодрее"
+        }
+       },
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "default",
+          "name": "Все"
+         },
+         {
+          "value": "diverse",
+          "name": "Редкие"
+         },
+         {
+          "value": "favorite",
+          "name": "Любимые"
+         },
+         {
+          "value": "popular",
+          "name": "Популярные"
+         }
+        ]
+       }
+      },
+      "restrictions2": {
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "favorite",
+          "name": "Любимое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+          "serializedSeed": "settingDiversity:favorite"
+         },
+         {
+          "value": "discover",
+          "name": "Незнакомое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+          "serializedSeed": "settingDiversity:discover"
+         },
+         {
+          "value": "popular",
+          "name": "Популярное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+          "serializedSeed": "settingDiversity:popular"
+         },
+         {
+          "value": "default",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingDiversity:default"
+         }
+        ]
+       },
+       "moodEnergy": {
+        "type": "enum",
+        "name": "Под настроение",
+        "possibleValues": [
+         {
+          "value": "active",
+          "name": "Бодрое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+          "serializedSeed": "settingMoodEnergy:active"
+         },
+         {
+          "value": "fun",
+          "name": "Весёлое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+          "serializedSeed": "settingMoodEnergy:fun"
+         },
+         {
+          "value": "calm",
+          "name": "Спокойное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+          "serializedSeed": "settingMoodEnergy:calm"
+         },
+         {
+          "value": "sad",
+          "name": "Грустное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+          "serializedSeed": "settingMoodEnergy:sad"
+         },
+         {
+          "value": "all",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingMoodEnergy:all"
+         }
+        ]
+       },
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       }
+      },
+      "specialContext": false
+     },
+     {
+      "id": {
+       "type": "activity",
+       "tag": "fall-asleep"
+      },
+      "name": "Засыпаю",
+      "icon": {
+       "backgroundColor": "#3779BC",
+       "imageUrl": "avatars.yandex.net/get-music-misc/40584/rotor-activity-fall-asleep-icon/%%"
+      },
+      "mtsIcon": {
+       "backgroundColor": "#4682B4",
+       "imageUrl": "avatars.yandex.net/get-music-misc/70850/rotor-activity-fall-asleep-mts-icon/%%"
+      },
+      "fullImageUrl": "avatars.yandex.net/get-music-misc/28052/rotor-activity-fall-asleep-full-image-P6e8E/%%",
+      "mtsFullImageUrl": "avatars.yandex.net/get-music-misc/2406661/rotor-activity-fall-asleep-mts-full-image-0pBFm/%%",
+      "idForFrom": "activity-fallasleep",
+      "restrictions": {
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       },
+       "mood": {
+        "type": "discrete-scale",
+        "name": "Под настроение",
+        "min": {
+         "value": 1,
+         "name": "Грустнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Веселее"
+        }
+       },
+       "energy": {
+        "type": "discrete-scale",
+        "name": "Энергичность",
+        "min": {
+         "value": 1,
+         "name": "Спокойнее"
+        },
+        "max": {
+         "value": 4,
+         "name": "Бодрее"
+        }
+       },
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "default",
+          "name": "Все"
+         },
+         {
+          "value": "diverse",
+          "name": "Редкие"
+         },
+         {
+          "value": "favorite",
+          "name": "Любимые"
+         },
+         {
+          "value": "popular",
+          "name": "Популярные"
+         }
+        ]
+       }
+      },
+      "restrictions2": {
+       "diversity": {
+        "type": "enum",
+        "name": "По характеру",
+        "possibleValues": [
+         {
+          "value": "favorite",
+          "name": "Любимое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+          "serializedSeed": "settingDiversity:favorite"
+         },
+         {
+          "value": "discover",
+          "name": "Незнакомое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+          "serializedSeed": "settingDiversity:discover"
+         },
+         {
+          "value": "popular",
+          "name": "Популярное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+          "serializedSeed": "settingDiversity:popular"
+         },
+         {
+          "value": "default",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingDiversity:default"
+         }
+        ]
+       },
+       "moodEnergy": {
+        "type": "enum",
+        "name": "Под настроение",
+        "possibleValues": [
+         {
+          "value": "active",
+          "name": "Бодрое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+          "serializedSeed": "settingMoodEnergy:active"
+         },
+         {
+          "value": "fun",
+          "name": "Весёлое",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+          "serializedSeed": "settingMoodEnergy:fun"
+         },
+         {
+          "value": "calm",
+          "name": "Спокойное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+          "serializedSeed": "settingMoodEnergy:calm"
+         },
+         {
+          "value": "sad",
+          "name": "Грустное",
+          "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+          "serializedSeed": "settingMoodEnergy:sad"
+         },
+         {
+          "value": "all",
+          "name": "Любое",
+          "unspecified": true,
+          "serializedSeed": "settingMoodEnergy:all"
+         }
+        ]
+       },
+       "language": {
+        "type": "enum",
+        "name": "По языку",
+        "possibleValues": [
+         {
+          "value": "russian",
+          "name": "Русский",
+          "serializedSeed": "settingLanguage:russian"
+         },
+         {
+          "value": "not-russian",
+          "name": "Иностранный",
+          "serializedSeed": "settingLanguage:not-russian"
+         },
+         {
+          "value": "any",
+          "name": "Любой",
+          "unspecified": true,
+          "serializedSeed": "settingLanguage:any"
+         },
+         {
+          "value": "without-words",
+          "name": "Без слов",
+          "serializedSeed": "settingLanguage:without-words"
+         }
+        ]
+       }
+      },
+      "specialContext": false
+     }
+    ]
+   }
+  ],
+  "settingRestrictions": {
+   "diversity": {
+    "type": "enum",
+    "name": "По характеру",
+    "possibleValues": [
+     {
+      "value": "favorite",
+      "name": "Любимое",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4c039235242ca959c24/orig",
+      "serializedSeed": "settingDiversity:favorite"
+     },
+     {
+      "value": "discover",
+      "name": "Незнакомое",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/34161/img.69d4d4be39235242ca959c22/orig",
+      "serializedSeed": "settingDiversity:discover"
+     },
+     {
+      "value": "popular",
+      "name": "Популярное",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.69d4d4bf39235242ca959c23/orig",
+      "serializedSeed": "settingDiversity:popular"
+     },
+     {
+      "value": "default",
+      "name": "Любое",
+      "unspecified": true,
+      "serializedSeed": "settingDiversity:default"
+     }
+    ]
+   },
+   "moodEnergy": {
+    "type": "enum",
+    "name": "Под настроение",
+    "possibleValues": [
+     {
+      "value": "active",
+      "name": "Бодрое",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b25fc0719634c7e6a46e/orig",
+      "serializedSeed": "settingMoodEnergy:active"
+     },
+     {
+      "value": "fun",
+      "name": "Весёлое",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/49997/img.6144b263c0719634c7e6a471/orig",
+      "serializedSeed": "settingMoodEnergy:fun"
+     },
+     {
+      "value": "calm",
+      "name": "Спокойное",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/70850/img.6144b261c0719634c7e6a470/orig",
+      "serializedSeed": "settingMoodEnergy:calm"
+     },
+     {
+      "value": "sad",
+      "name": "Грустное",
+      "imageUrl": "https://avatars.mds.yandex.net/get-music-misc/2406661/img.6144b260c0719634c7e6a46f/orig",
+      "serializedSeed": "settingMoodEnergy:sad"
+     },
+     {
+      "value": "all",
+      "name": "Любое",
+      "unspecified": true,
+      "serializedSeed": "settingMoodEnergy:all"
+     }
+    ]
+   },
+   "language": {
+    "type": "enum",
+    "name": "По языку",
+    "possibleValues": [
+     {
+      "value": "russian",
+      "name": "Русский",
+      "serializedSeed": "settingLanguage:russian"
+     },
+     {
+      "value": "not-russian",
+      "name": "Иностранный",
+      "serializedSeed": "settingLanguage:not-russian"
+     },
+     {
+      "value": "any",
+      "name": "Любой",
+      "unspecified": true,
+      "serializedSeed": "settingLanguage:any"
+     },
+     {
+      "value": "without-words",
+      "name": "Без слов",
+      "serializedSeed": "settingLanguage:without-words"
+     }
+    ]
+   }
+  }
+ }
+}

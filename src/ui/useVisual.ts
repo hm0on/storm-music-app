@@ -29,6 +29,8 @@ const FLUX_BAND_HZ: [number, number] = [30, 8000];
 const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
 
 export type LensHosts = {
+  waveButton: HTMLElement | null;
+  wavePanel: HTMLElement | null;
   play: HTMLElement | null;
   volume: HTMLElement | null;
   menu: HTMLElement | null;
@@ -257,6 +259,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       ['menu', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.75, shade: 0.3 }],
       ['field', { bezel: 12, refract: 7, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.12, light: 0.75 }],
       ['panel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6 }],
+      ['waveButton', { bezel: 12, refract: 7, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.12, light: 0.75 }],
+      ['wavePanel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6 }],
     ];
     const lenses = new Map<HTMLElement, LiquidLens>();
     const failed = new WeakSet<HTMLElement>(); // never retry a host whose lens could not be built

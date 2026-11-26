@@ -38,6 +38,8 @@ pub fn run() {
             commands::search,
             commands::artist,
             commands::album_tracks,
+            commands::dislike,
+            commands::wave_settings,
             commands::stream_base,
         ])
         .run(tauri::generate_context!())

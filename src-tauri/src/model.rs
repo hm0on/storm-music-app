@@ -99,3 +99,26 @@ pub struct ArtistPage {
     pub albums: Vec<Album>,
     pub similar: Vec<Artist>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WaveOption {
+    /// Seed passed to `rotor/session/new`, e.g. `settingMoodEnergy:calm` or `activity:workout`.
+    pub seed: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WaveGroup {
+    pub key: String,
+    pub name: String,
+    pub options: Vec<WaveOption>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WaveSettings {
+    pub activities: Vec<WaveOption>,
+    pub groups: Vec<WaveGroup>,
+}

@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use super::models;
 use super::sign::{file_info_sign, DESKTOP_CLIENT};
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent};
+use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
 
 pub const API_BASE: &str = "https://api.music.yandex.net";
 
@@ -94,6 +94,16 @@ impl YandexClient {
 
     pub async fn album_tracks(&self, id: &str, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
         models::parse_album_tracks(&self.send(self.request(Method::GET, &format!("/albums/{id}/with-tracks"))).await?, liked)
+    }
+
+    pub async fn dislike(&self, uid: u64, track_id: &str) -> CoreResult<()> {
+        self.send(self.request(Method::POST, &format!("/users/{uid}/dislikes/tracks/add-multiple")).form(&[("track-ids", track_id)])).await?;
+        Ok(())
+    }
+
+    pub async fn wave_settings(&self) -> CoreResult<WaveSettings> {
+        let req = self.request(Method::GET, "/rotor/wave/settings").query(&[("seeds", "user:onyourwave")]);
+        models::parse_wave_settings(&self.send(req).await?)
     }
 
     pub async fn set_liked(&self, uid: u64, track_id: &str, on: bool) -> CoreResult<()> {
