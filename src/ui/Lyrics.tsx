@@ -1,3 +1,4 @@
+import { isShown, onShownChange } from './shown';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { lineAt, parseLrc, type LyricLine } from '../player/lrc';
 import { current } from '../player/queue';
@@ -6,6 +7,7 @@ import { useApp, usePlayer, useT } from './context';
 const cache = new Map<string, LyricLine[]>();
 /** After the last line has been sung this long, the lyrics count as over. */
 const LAST_LINE_S = 6;
+const LYRICS_TICK_MS = 50;
 
 /* Synced lyrics next to the cover: the line being sung is bright and centred, the rest dim;
    a click on a line jumps there. */
@@ -39,19 +41,22 @@ export const Lyrics = () => {
     return () => { alive = false; };
   }, [track?.id, source]);
 
-  // follow what is heard: the same clock shift as the visuals
+  // follow what is heard (the same clock shift as the visuals), 20 times a second is plenty;
+  // nothing runs while the window cannot be seen
   useEffect(() => {
     if (!lines?.length) return;
-    let raf = 0;
-    const loop = () => {
+    let timer = 0;
+    const check = () => {
       const shift = (engine.outputLatency?.() ?? 0) + store.getState().visualOffsetMs / 1000;
       const time = engine.currentTime() - shift;
       setActive(lineAt(lines, time));
       setDone(time > lines[lines.length - 1].t + LAST_LINE_S);
-      raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    const start = () => { check(); timer = window.setInterval(check, LYRICS_TICK_MS); };
+    const stop = () => window.clearInterval(timer);
+    const unsub = onShownChange((shown) => (shown ? start() : stop()));
+    if (isShown()) start();
+    return () => { stop(); unsub(); };
   }, [lines, engine, store]);
 
   // keep the current line in the middle of the column

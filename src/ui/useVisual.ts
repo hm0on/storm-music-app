@@ -1,6 +1,7 @@
 /* The artwork loop, ported from prototype/js/app.js: pixel ripple behind everything, palette
    cross-fade from the cover, beat-driven cover pulse, paused "breathing", and the liquid-glass
    lenses that refract the live artwork. Runs outside React state on requestAnimationFrame. */
+import { isShown, onShownChange } from './shown';
 import { useEffect, useRef } from 'react';
 import type { Engine } from '../player/ports';
 import { MediaClock } from '../player/clock';
@@ -26,6 +27,8 @@ const PAUSE_SWAY = 1;
 const PAUSE_PERIOD = 3.6;
 const RING_GAP_S = 0.4;
 const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
+const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
+const QUIET_AFTER_MS = 2500;
 const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
 const FLUX_BAND_HZ: [number, number] = [30, 8000];
 const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
@@ -343,7 +346,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         if (!last || beat.time - last.t >= RING_GAP_S) births.push({ t: beat.time, amp: beat.strength, n: beatCount++ });
       }
     };
-    const rhythmTimer = window.setInterval(sampleRhythm, SAMPLE_MS);
+    let rhythmTimer = 0;
+    let lensTimer = 0;
     const stepBeats = (vt: number) => {
       if (!engine.analyser?.() || reduced.matches) {
         field.births = null;
@@ -610,9 +614,16 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let lastNow = performance.now();
     let lensDirtyUntil = 0;
     const touchLenses = () => { lensDirtyUntil = performance.now() + 700; };
+    let playingAt = performance.now();
+    let running = false;
     const tick = (nowMs: number) => {
+      if (!running) return;
       raf = requestAnimationFrame(tick);
-      if (nowMs - lastNow < 1000 / FPS - 2) return;
+      // full rate while music plays on the Now screen; a calmer rate when paused or elsewhere
+      const st = state();
+      if (st.playing) playingAt = nowMs;
+      const quiet = st.view !== 'now' || nowMs - playingAt > QUIET_AFTER_MS;
+      if (nowMs - lastNow < 1000 / (quiet ? QUIET_FPS : FPS) - 2) return;
       if (nowMs < relayoutUntil) layout();
       const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
       lastNow = nowMs;
@@ -621,8 +632,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       field.style = gpuField ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
       field.wall = nowMs / 1000;
       field.cover = now.current.img;
-      if (field.style === 'blob' || field.style === 'liquid') frameDirty = true; // they never stand still
       const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
+      // they never stand still, but only while they can be seen
+      if ((field.style === 'blob' || field.style === 'liquid') && (gainTarget > 0 || field.gain > 0)) frameDirty = true;
       if (Math.abs(field.gain - gainTarget) > 0.002) {
         field.gain += (gainTarget - field.gain) * (1 - Math.exp(-dt / 0.12));
         frameDirty = true;
@@ -675,7 +687,6 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     layout();
     syncLenses();
     onState(state());
-    raf = requestAnimationFrame((t) => { lastNow = t; raf = requestAnimationFrame(tick); });
 
     let queued = false;
     const onResize = () => {
@@ -691,20 +702,38 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     window.addEventListener('resize', onResize);
     const ro = new ResizeObserver(onResize);
     if (stage.current) ro.observe(stage.current);
-    const lensTimer = window.setInterval(syncLenses, 500);
+
+    /* nothing runs while the window cannot be seen (minimised, covered by another window) */
+    const startLoop = () => {
+      if (running || !alive) return;
+      running = true;
+      lastNow = performance.now();
+      frameDirty = true;
+      touchLenses();
+      raf = requestAnimationFrame(tick);
+      rhythmTimer = window.setInterval(sampleRhythm, SAMPLE_MS);
+      lensTimer = window.setInterval(syncLenses, 500);
+    };
+    const stopLoop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      window.clearInterval(rhythmTimer);
+      window.clearInterval(lensTimer);
+    };
+    const unsubShown = onShownChange((shown) => (shown ? startLoop() : stopLoop()));
+    if (isShown()) startLoop();
 
     return () => {
       alive = false;
-      window.clearInterval(rhythmTimer);
+      stopLoop();
+      unsubShown();
       analyzer?.dispose();
       for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
       document.removeEventListener('pointerdown', onPress, true);
       document.removeEventListener('pointermove', onPointer);
       unsub();
-      cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       ro.disconnect();
-      window.clearInterval(lensTimer);
       for (const lens of lenses.values()) lens.destroy();
     };
   }, [store, engine, art, stage, now, hosts, transport, seekDragging]);

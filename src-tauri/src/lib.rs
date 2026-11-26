@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod crypto;
 pub mod error;
+mod occlusion;
 pub mod media;
 pub mod model;
 pub mod source;
@@ -29,6 +30,7 @@ pub fn run() {
             use tauri::Manager;
             let controls = media::init(app.handle());
             app.manage(media::MediaState(std::sync::Mutex::new(controls)));
+            occlusion::watch(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

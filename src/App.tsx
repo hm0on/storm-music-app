@@ -1,3 +1,4 @@
+import { setNativeVisible } from './ui/shown';
 import { useEffect, useMemo } from 'react';
 import { api, isTauri } from './api';
 import { invoke } from '@tauri-apps/api/core';
@@ -34,6 +35,8 @@ export const App = () => {
       storage: window.localStorage,
     });
     if (!fake) {
+      // covered by another window or minimised: stop animating (macOS reports it from Rust)
+      void listen<boolean>('window-visible', (e) => setNativeVisible(e.payload));
       // media keys and the system "Now Playing" widget
       connectMedia(store, engine,
         (now) => { void invoke('media_update', { now }).catch(() => {}); },
