@@ -21,7 +21,8 @@ export type Track = {
 export type Fade = { inStart: number; inStop: number; outStart: number; outStop: number };
 
 export type PlayContext =
-  | { kind: 'wave'; sessionId: string; batchId: string }
+  /** `seeds`: what the wave is tuned to when it is not My Wave (e.g. a wave from one track). */
+  | { kind: 'wave'; sessionId: string; batchId: string; seeds?: string[] }
   | { kind: 'list'; source: ListSource };
 
 export type ListSource = 'likes' | 'search' | 'artist' | 'album' | 'playlist' | 'history';

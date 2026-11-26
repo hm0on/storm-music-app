@@ -12,7 +12,7 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const { store, source } = useApp();
   const t = useT();
   const options = usePlayer((s) => s.waveOptions);
-  const waveOn = usePlayer((s) => s.queue?.context.kind === 'wave');
+  const waveOn = usePlayer((s) => s.queue?.context.kind === 'wave' && !s.queue.context.seeds);
   const playing = usePlayer((s) => s.playing);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<WaveSettings | null>(null);

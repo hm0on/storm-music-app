@@ -4,8 +4,8 @@ import type { ListSource, QueueState, Track } from './types';
 
 const identity = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-export const waveQueue = (sessionId: string, batchId: string, tracks: Track[]): QueueState => ({
-  context: { kind: 'wave', sessionId, batchId },
+export const waveQueue = (sessionId: string, batchId: string, tracks: Track[], seeds?: string[]): QueueState => ({
+  context: seeds ? { kind: 'wave', sessionId, batchId, seeds } : { kind: 'wave', sessionId, batchId },
   tracks,
   order: identity(tracks.length),
   index: 0,

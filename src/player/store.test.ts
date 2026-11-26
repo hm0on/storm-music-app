@@ -464,6 +464,47 @@ describe('resume after restart', () => {
   });
 });
 
+describe('a wave from a track', () => {
+  test('the track plays at once, then the queue becomes its wave: it first, similar ones after', async () => {
+    const source = fakeSource([[tr('s1'), tr('pick'), tr('s2')], [tr('s3')]]);
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source, engine });
+    const pending = store.getState().playTrackWave(tr('pick'));
+    expect(engine.loaded.at(-1)).toBe('pick'); // no waiting for the network
+    await pending;
+    expect(source.wave).toHaveBeenCalledWith(['track:pick']);
+    const q = store.getState().queue!;
+    expect(q.context).toMatchObject({ kind: 'wave', seeds: ['track:pick'] });
+    expect(q.tracks.map((t) => t.id)).toEqual(['pick', 's1', 's2']);
+    expect(q.index).toBe(0);
+    expect(engine.loaded.filter((id) => id === 'pick')).toHaveLength(1); // not restarted
+    expect(source.events.some((e) => e.kind === 'radioStarted')).toBe(true);
+  });
+
+  test('if another track was chosen meanwhile, the late wave is dropped', async () => {
+    let release: (b: { sessionId: string; batchId: string; tracks: Track[] }) => void = () => {};
+    const source = fakeSource([]);
+    source.wave = vi.fn(() => new Promise<{ sessionId: string; batchId: string; tracks: Track[] }>((r) => { release = r; }));
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    const pending = store.getState().playTrackWave(tr('pick'));
+    store.getState().playList([tr('other')], 0, 'likes');
+    release({ sessionId: 's', batchId: 'b', tracks: [tr('x')] });
+    await pending;
+    expect(store.getState().queue!.tracks.map((t) => t.id)).toEqual(['other']);
+  });
+
+  test('when its session runs out it carries on with the same track wave, not My Wave', async () => {
+    const source = fakeSource([[tr('a'), tr('b'), tr('c')], [tr('d'), tr('e')]]);
+    source.waveMore = vi.fn(async () => { throw new Error('expired'); });
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().playTrackWave(tr('pick'));
+    store.getState().nextTrack();
+    store.getState().nextTrack();
+    await vi.waitFor(() => expect(store.getState().queue!.tracks.map((t) => t.id)).toContain('d'));
+    expect(source.wave).toHaveBeenLastCalledWith(['track:pick']);
+  });
+});
+
 describe('Spiky', () => {
   test('hopping on lyrics and its colour are settings that survive a restart', () => {
     const mem = new Map<string, string>();

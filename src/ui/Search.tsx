@@ -80,7 +80,11 @@ export const Search = forwardRef<SearchRefs, { onOpenChange: (open: boolean) => 
   const select = (item: Item | undefined) => {
     if (!item) return;
     close();
-    if (item.kind === 'track') store.getState().playList(tracks, item.index, q ? 'search' : 'likes');
+    // a found track starts its own wave: it first, similar ones after; the likes list plays as a list
+    if (item.kind === 'track') {
+      if (q) void store.getState().playTrackWave(tracks[item.index]);
+      else store.getState().playList(tracks, item.index, 'likes');
+    }
     else store.getState().openArtist(item.artist.id);
   };
 

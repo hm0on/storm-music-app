@@ -162,7 +162,9 @@ export const QueueView = () => {
     <section className="view view--narrow" data-view="queue" aria-labelledby="h-queue">
       <header className="view__head">
         <h2 className="view__title" id="h-queue">{t('queue')}</h2>
-        {queue.context.kind === 'wave' && <p className="view__sub">{t('wave')}</p>}
+        {queue.context.kind === 'wave' && (
+          <p className="view__sub">{queue.context.seeds ? t('trackWave', queue.tracks[0].title) : t('wave')}</p>
+        )}
       </header>
       <p className="view__label">{t('nowPlaying')}</p>
       <ul className="rows"><QueueRow track={current(queue)} now /></ul>

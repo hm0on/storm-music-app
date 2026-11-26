@@ -60,6 +60,8 @@ export type PlayerState = {
   cue: { kind: 'like' | 'dislike'; id: number } | null;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
+  /** Play this track now; the queue then becomes a wave from it (it first, similar ones after). */
+  playTrackWave(track: Track): Promise<void>;
   playList(tracks: Track[], index: number, source: ListSource): void;
   playAlbum(albumId: string): Promise<void>;
   openArtist(id: string): void;
@@ -202,7 +204,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       const q = getState().queue;
       if (!q || !needsMoreWave(q) || fetchingMore || q.context.kind !== 'wave') return;
       fetchingMore = true;
-      const { sessionId } = q.context;
+      const { sessionId, seeds } = q.context;
       source.waveMore(sessionId, q.tracks.map((t) => t.id))
         .then(({ batchId, tracks }) => {
           const latest = getState().queue;
@@ -211,11 +213,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
           }
         })
         // a wave restored after a restart may outlive its session: carry on in a fresh one
-        .catch((e) => source.wave(waveSeeds(getState().waveOptions)).then((b) => {
+        .catch((e) => source.wave(seeds ?? waveSeeds(getState().waveOptions)).then((b) => {
           const latest = getState().queue;
           if (latest?.context.kind !== 'wave' || latest.context.sessionId !== sessionId) return;
           const q = appendWave(latest, b.tracks, b.batchId);
-          set({ queue: { ...q, context: { kind: 'wave', sessionId: b.sessionId, batchId: b.batchId } } });
+          set({ queue: { ...q, context: { ...latest.context, sessionId: b.sessionId, batchId: b.batchId } } });
         }).catch(() => getState().fail(e)))
         .finally(() => { fetchingMore = false; });
     };
@@ -355,6 +357,26 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         if (!batch.tracks.length) return;
         source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
         enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks), { autoplay });
+      },
+
+      async playTrackWave(track) {
+        // sound right away; the wave follows when Yandex answers
+        enter(listQueue([track], 0, 'search'));
+        const seeds = [`track:${track.id}`];
+        try {
+          const batch = await source.wave(seeds);
+          const q = getState().queue;
+          if (!q || q.tracks.length !== 1 || current(q).id !== track.id) return; // something else was chosen meanwhile
+          const similar = batch.tracks.filter((t) => t.id !== track.id);
+          if (!similar.length) return;
+          const wave = waveQueue(batch.sessionId, batch.batchId, [current(q), ...similar], seeds);
+          set({ queue: wave });
+          source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
+          source.feedback({ kind: 'trackStarted', sessionId: batch.sessionId, batchId: batch.batchId, trackId: track.id });
+          engine.preload(upcoming(wave)[0] ?? null);
+        } catch {
+          // no wave: the track still plays on its own
+        }
       },
 
       playList(tracks, index, from) {
