@@ -5,6 +5,7 @@ import type { Engine, Playlist, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
 
+export type SpikyColor = 'orange' | 'cover';
 export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, AlbumPage, Playlist, WaveSettings, WaveOption } from './ports';
 
 export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist' | 'album' | 'playlist';
@@ -48,6 +49,12 @@ export type PlayerState = {
   lyricsOpen: boolean;
   /** DJ-style mixing between tracks, using Yandex's fade points. */
   djMix: boolean;
+  /** Spiky leaves its button to hop along the lyrics. */
+  spikyHop: boolean;
+  /** Spiky's colour: its own orange, or the interface colour taken from the cover. */
+  spikyColor: SpikyColor;
+  /** Something Spiky reacts to (a like, a dislike); `id` grows with each new one. */
+  cue: { kind: 'like' | 'dislike'; id: number } | null;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   playList(tracks: Track[], index: number, source: ListSource): void;
@@ -77,6 +84,8 @@ export type PlayerState = {
   playDefaultWave(): Promise<void>;
   toggleLyrics(): void;
   setDjMix(on: boolean): void;
+  setSpikyHop(on: boolean): void;
+  setSpikyColor(c: SpikyColor): void;
   loadLikes(): Promise<void>;
   loadPlaylists(): Promise<void>;
   /** Creates an empty private playlist; resolves to it (null if nothing was created). */
@@ -108,7 +117,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', queue: 'storm:queue', position: 'storm:position' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
 const POSITION_SAVE_S = 5; // how often the playhead is written down
 const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
@@ -230,6 +239,8 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       fetchMoreIfNeeded();
     };
 
+    const cue = (kind: 'like' | 'dislike') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
+
     const replaceCurrent = (fn: (t: Track) => Track) => {
       const q = getState().queue;
       if (!q) return;
@@ -330,6 +341,9 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       waveOptions: storedWave,
       lyricsOpen: get(KEYS.lyrics) === 'on',
       djMix: get(KEYS.mix) === 'on',
+      spikyHop: get(KEYS.spikyHop) !== 'off',
+      spikyColor: get(KEYS.spikyColor) === 'cover' ? 'cover' : 'orange',
+      cue: null,
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -455,6 +469,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         const t = current(q);
         const on = !t.liked;
         replaceCurrent((x) => ({ ...x, liked: on }));
+        if (on) cue('like');
         try {
           await source.setLiked(t, on);
           const likes = getState().likes;
@@ -469,6 +484,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         const q = getState().queue;
         if (!q) return;
         const t = current(q);
+        cue('dislike');
         const ctx = waveCtx();
         if (ctx) source.feedback({ kind: 'dislike', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: t.id, playedSec: Math.round(engine.currentTime()) });
         const n = next(q);
@@ -554,6 +570,14 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       },
 
       setView(view) { set({ view }); },
+      setSpikyHop(spikyHop) {
+        set({ spikyHop });
+        put(KEYS.spikyHop, spikyHop ? 'on' : 'off');
+      },
+      setSpikyColor(spikyColor) {
+        set({ spikyColor });
+        put(KEYS.spikyColor, spikyColor);
+      },
       setDjMix(djMix) {
         set({ djMix });
         put(KEYS.mix, djMix ? 'on' : 'off');

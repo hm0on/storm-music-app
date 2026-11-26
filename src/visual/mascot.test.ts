@@ -68,3 +68,75 @@ describe('Dancer', () => {
     expect(blinked).toBe(true);
   });
 });
+
+describe('Spiky reactions', () => {
+  const idle = { playing: false, vt: 0, beat: null };
+
+  test('falls asleep after a long pause, and wakes up when the music comes back', () => {
+    const d = new Dancer(() => 0.99);
+    let p = d.step(0, idle);
+    for (let i = 0; i < 30 * 25; i++) p = d.step(1 / 30, idle);
+    expect(p.zzz).toBeGreaterThanOrEqual(0);
+    expect(p.blink).toBe(1);
+    p = d.step(1 / 30, { playing: true, vt: 0, beat: null });
+    expect(p.zzz).toBe(-1);
+  });
+
+  test('a like makes it happy, bouncy and shows a heart', () => {
+    const d = new Dancer(() => 0.99);
+    d.step(0, idle);
+    d.react('like');
+    let p = d.step(0.2, idle);
+    expect(p.happy).toBe(true);
+    expect(p.heart).toBeGreaterThan(0);
+    expect(p.y).toBeLessThan(0);
+    for (let i = 0; i < 60; i++) p = d.step(1 / 30, idle);
+    expect(p.heart).toBe(-1);
+  });
+
+  test('a dislike shakes its head', () => {
+    const d = new Dancer(() => 0.99);
+    d.step(0, idle);
+    d.react('dislike');
+    const yaws: number[] = [];
+    for (let i = 0; i < 18; i++) yaws.push(d.step(1 / 30, idle).yaw);
+    expect(Math.max(...yaws)).toBeGreaterThan(0.2);
+    expect(Math.min(...yaws)).toBeLessThan(-0.2);
+  });
+
+  test('a new track startles it: a jump with wide eyes', () => {
+    const d = new Dancer(() => 0.99);
+    d.step(0, idle);
+    d.react('track');
+    const p = d.step(0.12, idle);
+    expect(p.wide).toBe(true);
+    expect(p.y).toBeLessThan(-0.1);
+  });
+
+  test('looks towards the pointer while it is not dancing', () => {
+    const d = new Dancer(() => 0.99);
+    let p = d.step(0, { ...idle, look: 1 });
+    for (let i = 0; i < 30; i++) p = d.step(1 / 30, { ...idle, look: 1 });
+    expect(p.yaw).toBeGreaterThan(0.3);
+  });
+
+  test('draws its z-s and the heart in their own colours', () => {
+    const px = rasterSpiky({ ...REST, blink: 1, zzz: 0.2, heart: 0.3 });
+    let light = 0;
+    let pink = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue;
+      if (px[i] > 0xd0 && px[i + 1] > 0xd0) light++;
+      if (px[i] === 0xff && px[i + 1] === 0x5c) pink++;
+    }
+    expect(light).toBeGreaterThan(3);
+    expect(pink).toBeGreaterThan(5);
+  });
+
+  test('can wear the interface colour', () => {
+    const blue = rasterSpiky(REST, undefined, [[10, 20, 80], [20, 40, 140], [40, 80, 200], [90, 140, 240]]);
+    let bluish = 0;
+    for (let i = 0; i < blue.length; i += 4) if (blue[i + 3] && blue[i + 2] > blue[i] + 60) bluish++;
+    expect(bluish).toBeGreaterThan(150);
+  });
+});

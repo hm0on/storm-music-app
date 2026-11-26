@@ -10,12 +10,12 @@ import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LensScene, type LiquidLens } from '../visual/glass';
 import { RippleGLField } from '../visual/rippleGL';
-import { AMBER, extractHue, hueOfHex, mixPalette, NEUTRAL, paletteForCover, ripplePalette, type Palette } from '../visual/palette';
+import { AMBER, extractHue, hueOfHex, mixPalette, NEUTRAL, oklch, paletteForCover, rgbToOklch, ripplePalette, type Palette } from '../visual/palette';
 import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { planRings, ringsFromPlan, type RingPlan } from '../visual/rhythm';
 import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
-import { Dancer, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type Pose } from '../visual/mascot';
+import { Dancer, ORANGE, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type BodyColors, type Pose } from '../visual/mascot';
 import { Hopper, type HopLine } from '../visual/hopper';
 import type { NowRefs } from './NowPlaying';
 
@@ -407,8 +407,32 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let hopper = new Hopper();
     let lastPose = '';
     let wasHome = true;
+    // a click on the wave button calls it home; it stays there until the lyrics are reopened
+    let recalled = false;
+    const onPress = (e: PointerEvent) => {
+      if (!wasHome && (e.target as Element | null)?.closest?.('.wave-btn')) recalled = true;
+    };
+    document.addEventListener('pointerdown', onPress, true);
+    // it watches the pointer for a while after it moves
+    let pointerX = 0;
+    let pointerAt = -Infinity;
+    const onPointer = (e: PointerEvent) => { pointerX = e.clientX; pointerAt = performance.now(); };
+    document.addEventListener('pointermove', onPointer, { passive: true });
+    // its colour: its own orange, or four shades of the interface colour
+    let bodyFor: Palette | null = null;
+    let body: BodyColors = ORANGE;
+    const bodyColors = (): BodyColors => {
+      if (state().spikyColor !== 'cover') return ORANGE;
+      if (pal.current !== bodyFor) {
+        bodyFor = pal.current;
+        const [r, g, b] = pal.current.rgb[3] ?? [240, 83, 31];
+        const { C, h } = rgbToOklch(r, g, b);
+        body = [0.42, 0.56, 0.7, 0.82].map((L) => oklch(L, Math.min(0.2, C * 1.1), h)) as BodyColors;
+      }
+      return body;
+    };
     const painters = new WeakMap<HTMLCanvasElement, { ctx: CanvasRenderingContext2D; img: ImageData }>();
-    const paint = (canvas: HTMLCanvasElement, p: Pose) => {
+    const paint = (canvas: HTMLCanvasElement, p: Pose, colors: BodyColors) => {
       let pt = painters.get(canvas);
       if (!pt) {
         const ctx = canvas.getContext('2d');
@@ -416,7 +440,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         pt = { ctx, img: ctx.createImageData(SPIKY_GRID.w, SPIKY_GRID.h) };
         painters.set(canvas, pt);
       }
-      rasterSpiky(p, pt.img.data);
+      rasterSpiky(p, pt.img.data, colors);
       pt.ctx.putImageData(pt.img, 0, 0);
     };
     /* the line being sung, if the lyrics are open and not over yet */
@@ -453,14 +477,15 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         } else if (prevT === null || b.t > prevT) prevT = b.t;
       }
       const beat: BeatInput | null = last ? { ...last, prevT } : null;
-      const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches });
-
       // where is it: on the button, or out on the lyrics
       const hr = canvas.getBoundingClientRect();
       const home = { x: hr.left + hr.width / 2, y: hr.top + hr.height * SPIKY_FEET };
+      const look = nowMs - pointerAt < 8000 ? (pointerX - home.x) / Math.max(200, window.innerWidth / 2) : undefined;
+      const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches, look });
       const { open, line } = reduced.matches || !actor ? { open: false, line: null } : lyricsLine();
+      if (!open) recalled = false;
       const hop = hopper.step({
-        lyrics: open,
+        lyrics: open && state().spikyHop && !recalled,
         home,
         line,
         beat: beat && state().playing ? { t: beat.t, n: beat.n, period: beat.prevT !== null ? beat.t - beat.prevT : 0.5 } : null,
@@ -473,11 +498,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         if (hosts.current.shadow) hosts.current.shadow.style.visibility = hop.home ? 'hidden' : 'visible';
         lastPose = '';
       }
+      const colors = bodyColors();
       if (hop.home || !actor) {
-        const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink].map((v) => v.toFixed(3)).join() + p.happy;
+        const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink, p.zzz ?? -1, p.heart ?? -1].map((v) => v.toFixed(3)).join() + p.happy + p.wide + colors[2].join();
         if (key === lastPose) return;
         lastPose = key;
-        paint(canvas, p);
+        paint(canvas, p, colors);
         return;
       }
       // out on the lyrics: stretched while rising and falling, round at the top of the arc,
@@ -495,7 +521,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const w = actor.offsetWidth;
       const h = actor.offsetHeight;
       actor.style.transform = `translate(${(hop.x - w / 2).toFixed(1)}px, ${(hop.y - h * SPIKY_FEET).toFixed(1)}px)`;
-      paint(actor, pose);
+      paint(actor, pose, colors);
       const shadow = hosts.current.shadow;
       if (shadow) {
         const k = 1 - Math.min(0.65, Math.max(0, hop.ground - hop.y) / 110); // smaller and fainter the higher it is
@@ -511,9 +537,15 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let lastColor = state().colorMode;
     let lastLyrics = state().lyricsOpen;
     let relayoutUntil = 0; // the cover glides when lyrics open: follow it for a moment
+    let lastCue = store.getState().cue?.id ?? 0;
     const onState = (s: PlayerState) => {
+      if (s.cue && s.cue.id !== lastCue) {
+        lastCue = s.cue.id;
+        dancer.react(s.cue.kind);
+      }
       const t = s.queue ? current(s.queue) : null;
       if ((t?.id ?? null) !== lastTrackId) {
+        if (lastTrackId !== null && t) dancer.react('track');
         lastTrackId = t?.id ?? null;
         preset = t ? presetFor(t) : IDLE_PRESET;
         field.setPreset(preset);
@@ -639,6 +671,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       window.clearInterval(rhythmTimer);
       analyzer?.dispose();
       for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('pointermove', onPointer);
       unsub();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);

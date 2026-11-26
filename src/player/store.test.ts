@@ -464,6 +464,32 @@ describe('resume after restart', () => {
   });
 });
 
+describe('Spiky', () => {
+  test('hopping on lyrics and its colour are settings that survive a restart', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(store.getState()).toMatchObject({ spikyHop: true, spikyColor: 'orange' });
+    store.getState().setSpikyHop(false);
+    store.getState().setSpikyColor('cover');
+    const again = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(again.getState()).toMatchObject({ spikyHop: false, spikyColor: 'cover' });
+  });
+
+  test('a like and a dislike leave a cue for Spiky to react to', async () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().playList([tr('a'), tr('b')], 0, 'likes');
+    await store.getState().toggleLike();
+    expect(store.getState().cue).toMatchObject({ kind: 'like' });
+    const first = store.getState().cue!.id;
+    await store.getState().toggleLike(); // un-liking is no reason to celebrate
+    expect(store.getState().cue!.id).toBe(first);
+    await store.getState().dislike();
+    expect(store.getState().cue).toMatchObject({ kind: 'dislike' });
+    expect(store.getState().cue!.id).toBeGreaterThan(first);
+  });
+});
+
 describe('broken tracks', () => {
   test('a failing track is skipped without starting playback that was paused', () => {
     const engine = fakeEngine();
