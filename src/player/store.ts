@@ -37,6 +37,8 @@ export type PlayerState = {
   artistId: string | null;
   /** Chosen wave settings, one seed per group (activity, diversity, moodEnergy, language). */
   waveOptions: Record<string, string>;
+  /** Synced lyrics shown next to the cover. */
+  lyricsOpen: boolean;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   playList(tracks: Track[], index: number, source: ListSource): void;
@@ -60,6 +62,7 @@ export type PlayerState = {
   /** Never this track again: tell Yandex, tell the wave, skip it. */
   dislike(): Promise<void>;
   setWaveOption(group: string, seed: string | null): Promise<void>;
+  toggleLyrics(): void;
   loadLikes(): Promise<void>;
   setView(v: View): void;
   toggleSidebar(): void;
@@ -85,7 +88,7 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics' };
 const WAVE_GROUPS = ['activity', 'diversity', 'moodEnergy', 'language'];
 export const MY_WAVE = 'user:onyourwave';
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
@@ -209,6 +212,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       toast: null,
       artistId: null,
       waveOptions: storedWave,
+      lyricsOpen: get(KEYS.lyrics) === 'on',
 
       async startWave(seeds, { autoplay = true } = {}) {
         const batch = await source.wave(seeds);
@@ -372,6 +376,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       },
 
       setView(view) { set({ view }); },
+      toggleLyrics() {
+        const lyricsOpen = !getState().lyricsOpen;
+        set({ lyricsOpen });
+        put(KEYS.lyrics, lyricsOpen ? 'on' : 'off');
+      },
       toggleSidebar() {
         const sidebar = !getState().sidebar;
         set({ sidebar });

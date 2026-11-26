@@ -130,6 +130,11 @@ pub async fn dislike(state: State<'_, AppState>, id: String) -> CoreResult<()> {
 }
 
 #[tauri::command]
+pub async fn lyrics(state: State<'_, AppState>, id: String) -> CoreResult<Option<String>> {
+    guard(&state, state.source.lyrics(&id).await).await
+}
+
+#[tauri::command]
 pub async fn wave_settings(state: State<'_, AppState>) -> CoreResult<WaveSettings> {
     guard(&state, state.source.wave_settings().await).await
 }

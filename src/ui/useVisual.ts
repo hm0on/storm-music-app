@@ -168,7 +168,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       collectText(now.current.artist, 'rgba(236,230,218,0.8)', words);
       sceneText = words;
       paintText();
-      field.setMask(state().view === 'now' ? words.map((w) => ({ x: w.x, y: w.y - w.h / 2, w: w.w, h: w.h })) : []);
+      const rects = words.map((w) => ({ x: w.x, y: w.y - w.h / 2, w: w.w, h: w.h }));
+      const lyrics = document.querySelector('.lyrics')?.getBoundingClientRect();
+      if (lyrics) rects.push({ x: lyrics.left + 20, y: lyrics.top + lyrics.height * 0.3, w: lyrics.width - 40, h: lyrics.height * 0.4 });
+      field.setMask(state().view === 'now' ? rects : []);
       frameDirty = true;
     };
     const layout = () => {
@@ -390,6 +393,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let lastView = state().view;
     let lastLang = state().lang;
     let lastColor = state().colorMode;
+    let lastLyrics = state().lyricsOpen;
+    let relayoutUntil = 0; // the cover glides when lyrics open: follow it for a moment
     const onState = (s: PlayerState) => {
       const t = s.queue ? current(s.queue) : null;
       if ((t?.id ?? null) !== lastTrackId) {
@@ -408,7 +413,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       touchLenses();
       if (s.visualStyle !== field.style) frameDirty = true;
+      if (s.lyricsOpen !== lastLyrics) {
+        lastLyrics = s.lyricsOpen;
+        relayoutUntil = performance.now() + 650;
+      }
       if (s.view !== lastView || s.lang !== lastLang) {
+        relayoutUntil = performance.now() + 650;
         lastView = s.view;
         lastLang = s.lang;
         requestAnimationFrame(() => { updateMask(); syncLenses(); });
@@ -428,6 +438,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     const tick = (nowMs: number) => {
       raf = requestAnimationFrame(tick);
       if (nowMs - lastNow < 1000 / FPS - 2) return;
+      if (nowMs < relayoutUntil) layout();
       const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
       lastNow = nowMs;
       if (stepPalette(nowMs)) frameDirty = true;

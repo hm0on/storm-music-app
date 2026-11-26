@@ -38,6 +38,8 @@ export interface Source {
   feedback(e: WaveEvent): void;
   artist(id: string): Promise<ArtistPage>;
   dislike(t: Track): Promise<void>;
+  /** Synced lyrics (LRC text) or null when the track has none. */
+  lyrics(id: string): Promise<string | null>;
   waveSettings(): Promise<WaveSettings>;
   albumTracks(id: string): Promise<Track[]>;
 }

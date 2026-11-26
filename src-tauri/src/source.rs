@@ -22,6 +22,7 @@ pub trait Source: Send + Sync {
     async fn search(&self, q: &str) -> CoreResult<SearchResult>;
     async fn artist(&self, id: &str) -> CoreResult<ArtistPage>;
     async fn dislike(&self, id: &str) -> CoreResult<()>;
+    async fn lyrics(&self, id: &str) -> CoreResult<Option<String>>;
     async fn wave_settings(&self) -> CoreResult<WaveSettings>;
     async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>>;
     async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo>;
@@ -110,6 +111,10 @@ impl Source for YandexSource {
 
     async fn wave_settings(&self) -> CoreResult<WaveSettings> {
         self.client.wave_settings().await
+    }
+
+    async fn lyrics(&self, id: &str) -> CoreResult<Option<String>> {
+        self.client.lyrics(id).await
     }
 
     async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>> {

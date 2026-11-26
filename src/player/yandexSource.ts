@@ -14,6 +14,7 @@ export class YandexSource implements Source {
   setLiked(t: Track, on: boolean) { return api.setLiked(t.id, on); }
   artist(id: string) { return api.artist(id); }
   dislike(t: Track) { return api.dislike(t.id); }
+  lyrics(id: string) { return api.lyrics(id); }
   waveSettings() { return api.waveSettings(); }
   albumTracks(id: string) { return api.albumTracks(id); }
   feedback(e: WaveEvent) { void api.waveFeedback(e).catch(() => { /* feedback is best effort */ }); }

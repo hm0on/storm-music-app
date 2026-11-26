@@ -1,7 +1,7 @@
 import { forwardRef, useRef } from 'react';
 import { current } from '../player/queue';
 import { fmt, useApp, usePlayer, useT } from './context';
-import { DislikeIcon, HeartIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
+import { DislikeIcon, HeartIcon, LyricsIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
 import { useSlider } from './useSlider';
 
 export type TransportRefs = { play: HTMLButtonElement | null; volume: HTMLDivElement | null };
@@ -17,6 +17,7 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
     const volume = usePlayer((s) => s.volume);
     const muted = usePlayer((s) => s.muted);
     const queue = usePlayer((s) => s.queue);
+    const lyricsOpen = usePlayer((s) => s.lyricsOpen);
     const track = queue ? current(queue) : null;
     const duration = track ? track.durationMs / 1000 : 0;
     const isWave = queue?.context.kind === 'wave';
@@ -71,6 +72,10 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
           <button className="icon-btn icon-btn--mode like-btn" type="button" aria-pressed={track?.liked ?? false} disabled={!track}
             aria-label={track?.liked ? t('unlike') : t('like')} data-tip={t('likeTip')} onClick={() => void s().toggleLike()}>
             <HeartIcon />
+          </button>
+          <button className="icon-btn icon-btn--mode lyrics-btn" type="button" aria-pressed={lyricsOpen}
+            aria-label={t('lyrics')} data-tip={t('lyricsTip')} onClick={() => s().toggleLyrics()}>
+            <LyricsIcon />
           </button>
         </div>
 

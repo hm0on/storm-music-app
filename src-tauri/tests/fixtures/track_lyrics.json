@@ -1,0 +1,15 @@
+{
+ "result": {
+  "downloadUrl": "https://example.invalid/lyrics.lrc",
+  "lyricId": 21012538,
+  "externalLyricId": "235953708",
+  "writers": [
+   "дэбэквуд дабеквуд дабаквич"
+  ],
+  "major": {
+   "id": 560,
+   "name": "MUSIXMATCH",
+   "prettyName": "Musixmatch"
+  }
+ }
+}

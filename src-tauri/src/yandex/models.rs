@@ -180,6 +180,11 @@ pub fn parse_wave_settings(v: &Value) -> CoreResult<WaveSettings> {
     Ok(WaveSettings { activities, groups })
 }
 
+/// `tracks/{id}/lyrics`: where the LRC text can be downloaded.
+pub fn parse_lyrics_url(v: &Value) -> CoreResult<String> {
+    result(v)?.get("downloadUrl").and_then(Value::as_str).map(str::to_string).ok_or_else(|| bad("no downloadUrl"))
+}
+
 pub fn parse_file_info(v: &Value) -> CoreResult<StreamInfo> {
     let d = result(v)?.get("downloadInfo").ok_or_else(|| bad("no downloadInfo"))?;
     Ok(StreamInfo {

@@ -24,6 +24,7 @@ export const api = {
   search: (q: string) => invoke<{ tracks: Track[]; artists: Artist[] }>('search', { q }),
   artist: (id: string) => invoke<ArtistPage>('artist', { id }),
   dislike: (id: string) => invoke<void>('dislike', { id }),
+  lyrics: (id: string) => invoke<string | null>('lyrics', { id }),
   waveSettings: () => invoke<WaveSettings>('wave_settings'),
   albumTracks: (id: string) => invoke<Track[]>('album_tracks', { id }),
   streamBase: () => invoke<string>('stream_base'),

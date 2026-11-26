@@ -34,6 +34,7 @@ const fakeSource = (batches: Track[][]) => {
     artist: vi.fn(async (id: string) => ({ artist: { id, name: 'A', coverUrl: null }, genres: [], listeners: 1, likes: 1, popular: [tr('p1')], albums: [], similar: [] })),
     albumTracks: vi.fn(async () => [tr('t1'), tr('t2'), tr('t3')]),
     dislike: vi.fn(async () => {}),
+    lyrics: vi.fn(async () => null),
     waveSettings: vi.fn(async () => ({ activities: [], groups: [] })),
     setLiked: vi.fn(async () => {}),
     feedback: (e: WaveEvent) => { events.push(e); },
@@ -310,5 +311,16 @@ describe('wave settings', () => {
     expect(source.wave).toHaveBeenLastCalledWith(['user:onyourwave', 'activity:workout']);
     const again = createPlayerStore({ source, engine: fakeEngine(), storage });
     expect(again.getState().waveOptions).toEqual({ activity: 'activity:workout' });
+  });
+});
+
+describe('lyrics toggle', () => {
+  test('is remembered between launches', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(store.getState().lyricsOpen).toBe(false);
+    store.getState().toggleLyrics();
+    expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().lyricsOpen).toBe(true);
   });
 });

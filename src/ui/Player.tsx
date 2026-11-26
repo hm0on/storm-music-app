@@ -5,6 +5,7 @@ import { MAC_OVERLAY, useApp, usePlayer, useT } from './context';
 import { NowPlaying, type NowRefs } from './NowPlaying';
 import { Search, type SearchRefs } from './Search';
 import { MenuButton, Sidebar } from './Sidebar';
+import { Lyrics } from './Lyrics';
 import { Transport, type TransportRefs } from './Transport';
 import { WaveControl, type WaveRefs } from './WaveControl';
 import { useVisual, type LensHosts } from './useVisual';
@@ -24,6 +25,7 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
   const sidebar = usePlayer((s) => s.sidebar);
   const queue = usePlayer((s) => s.queue);
   const toast = usePlayer((s) => s.toast);
+  const lyricsOpen = usePlayer((s) => s.lyricsOpen);
   const track = queue ? current(queue) : null;
 
   const art = useRef<HTMLCanvasElement>(null);
@@ -89,6 +91,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         s.toggleMute();
       } else if (e.key === 'l' || e.key === 'L') {
         void s.toggleLike();
+      } else if (e.key === 't' || e.key === 'T') {
+        s.toggleLyrics();
       } else if (e.key === 'd' || e.key === 'D') {
         void s.dislike();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -117,8 +121,9 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
       <canvas className="art" ref={art} aria-hidden="true" data-tauri-drag-region />
       <Sidebar />
       <MenuButton ref={menu} />
-      <main className="stage" ref={stage} data-view={view} aria-label={t('player')} data-tauri-drag-region>
+      <main className="stage" ref={stage} data-view={view} data-lyrics={lyricsOpen && view === 'now' ? 'on' : undefined} aria-label={t('player')} data-tauri-drag-region>
         <NowPlaying ref={now} />
+        {view === 'now' && lyricsOpen && track && <Lyrics />}
         {view === 'library' && <LibraryView />}
         {view === 'queue' && <QueueView />}
         {view === 'settings' && <SettingsView account={account} />}

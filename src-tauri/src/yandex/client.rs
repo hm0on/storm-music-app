@@ -6,7 +6,7 @@ use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{json, Value};
 
 use super::models;
-use super::sign::{file_info_sign, DESKTOP_CLIENT};
+use super::sign::{file_info_sign, lyrics_sign, ANDROID_CLIENT, DESKTOP_CLIENT};
 use crate::error::{CoreError, CoreResult};
 use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
 
@@ -94,6 +94,24 @@ impl YandexClient {
 
     pub async fn album_tracks(&self, id: &str, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
         models::parse_album_tracks(&self.send(self.request(Method::GET, &format!("/albums/{id}/with-tracks"))).await?, liked)
+    }
+
+    /// Synced lyrics (LRC) of a track, or None when Yandex has none.
+    pub async fn lyrics(&self, track_id: &str) -> CoreResult<Option<String>> {
+        let ts = chrono::Utc::now().timestamp();
+        let req = self.request(Method::GET, &format!("/tracks/{track_id}/lyrics"))
+            .header("X-Yandex-Music-Client", ANDROID_CLIENT)
+            .query(&[("format", "LRC".to_string()), ("timeStamp", ts.to_string()), ("sign", lyrics_sign(track_id, ts))]);
+        let res = req.send().await?;
+        match res.status() {
+            StatusCode::NOT_FOUND => return Ok(None),
+            StatusCode::UNAUTHORIZED => return Err(CoreError::Unauthorized),
+            s if !s.is_success() => return Err(CoreError::Api(format!("lyrics: {s}"))),
+            _ => {}
+        }
+        let v: Value = res.json().await?;
+        let url = models::parse_lyrics_url(&v)?;
+        Ok(Some(self.http.get(url).send().await?.error_for_status()?.text().await?))
     }
 
     pub async fn dislike(&self, uid: u64, track_id: &str) -> CoreResult<()> {

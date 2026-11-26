@@ -93,6 +93,12 @@ export class FakeSource implements Source {
 
   async dislike() {}
 
+  async lyrics(id: string) {
+    if (id.endsWith('3')) return null; // one track without lyrics
+    const words = ['Signal fading in the dark', 'Every light becomes a spark', 'Hold the line and hold it still', 'Night is long but so is will', 'Static hums a quiet song', 'We were here, we were here all along'];
+    return Array.from({ length: 48 }, (_, i) => `[${String(Math.floor((4 + i * 4) / 60)).padStart(2, '0')}:${String((4 + i * 4) % 60).padStart(2, '0')}.00] ${words[i % words.length]}`).join('\n');
+  }
+
   async waveSettings() {
     const opt = (seed: string, name: string) => ({ seed, name });
     return {

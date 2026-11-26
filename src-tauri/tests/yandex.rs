@@ -152,3 +152,9 @@ fn wave_settings_list_activities_and_option_groups() {
     assert_eq!(mood.name, "Под настроение");
     assert!(mood.options.iter().any(|o| o.seed == "settingMoodEnergy:calm" && o.name == "Спокойное"));
 }
+
+#[test]
+fn lyrics_response_points_at_the_lrc_file() {
+    use storm_lib::yandex::models::parse_lyrics_url;
+    assert_eq!(parse_lyrics_url(&fixture("track_lyrics")).unwrap(), "https://example.invalid/lyrics.lrc");
+}
