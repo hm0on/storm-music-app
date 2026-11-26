@@ -208,9 +208,44 @@ export const PIXEL_ICONS: Record<string, string[]> = {
   ]),
 };
 
+/* each icon has its own colour, readable on the dark glass */
+const COLORS: Record<string, string> = {
+  'wake-up': '#ffc045',
+  'road-trip': '#5ec8ff',
+  'work-background': '#a3adff',
+  workout: '#ff6b5a',
+  'fall-asleep': '#b99dff',
+  favorite: '#ff5c8a',
+  discover: '#6ee7d8',
+  popular: '#ff8a3d',
+  active: '#ffd23f',
+  fun: '#ff9fd1',
+  calm: '#7fe3a8',
+  sad: '#7aa7ff',
+  russian: '#ff7a6b',
+  'not-russian': '#5ec8ff',
+  'without-words': '#c39bff',
+};
+
+export const PLAY_ICON = art([
+  '...........',
+  '..##.......',
+  '..####.....',
+  '..######...',
+  '..########.',
+  '..#########',
+  '..########.',
+  '..######...',
+  '..####.....',
+  '..##.......',
+  '...........',
+]);
+
 const DOT = art(['', '', '', '', '....###....', '...#####...', '....###....']);
 
-export const iconFor = (seed: string) => PIXEL_ICONS[seed.slice(seed.lastIndexOf(':') + 1)] ?? DOT;
+const tail = (seed: string) => seed.slice(seed.lastIndexOf(':') + 1);
+export const iconFor = (seed: string) => PIXEL_ICONS[tail(seed)] ?? DOT;
+export const colorFor = (seed: string) => COLORS[tail(seed)] ?? 'currentColor';
 
 /** One SVG path of unit squares for the lit pixels (rows merged into runs). */
 export const iconPath = (rows: string[]) => {

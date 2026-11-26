@@ -315,6 +315,21 @@ describe('wave settings', () => {
     const again = createPlayerStore({ source, engine: fakeEngine(), storage });
     expect(again.getState().waveOptions).toEqual({ activity: 'activity:workout' });
   });
+
+  test('the plain wave clears every option at once and starts playing', async () => {
+    const source = fakeSource(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => [tr(id)]));
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source, engine });
+    await store.getState().setWaveOption('moodEnergy', 'settingMoodEnergy:calm');
+    await store.getState().setWaveOption('language', 'settingLanguage:russian');
+    vi.mocked(engine.play).mockClear();
+    const calls = vi.mocked(source.wave).mock.calls.length;
+    await store.getState().playDefaultWave();
+    expect(store.getState().waveOptions).toEqual({});
+    expect(vi.mocked(source.wave).mock.calls.length).toBe(calls + 1);
+    expect(source.wave).toHaveBeenLastCalledWith(['user:onyourwave']);
+    expect(engine.play).toHaveBeenCalled();
+  });
 });
 
 describe('lyrics toggle', () => {

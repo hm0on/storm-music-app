@@ -1240,10 +1240,32 @@ svg .fill { fill: currentColor; stroke: none; }
 .wave-panel > :not(.glass__gl) { position: relative; z-index: 1; }
 .wave-panel__loading { margin: 6px 4px 12px; color: var(--muted); font-size: 13px; }
 
-.wp-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0 2px 8px; }
-.wp-title { font: 650 13.5px/1 var(--font-ui); color: var(--text); }
-.wave-reset { padding: 6px 2px; border: 0; background: none; color: var(--muted); font: 550 12px/1 var(--font-ui); cursor: pointer; }
-.wave-reset:hover { color: var(--text); }
+.wp-plain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 58px;
+  margin-bottom: 10px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--amber) 0%, var(--amber-hot) 100%);
+  box-shadow: 0 10px 28px -12px var(--amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #0b0b0b;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms var(--ease), filter 160ms var(--ease);
+}
+.wp-plain:hover { filter: brightness(1.07); }
+.wp-plain:active { transform: scale(0.98); }
+.wp-plain__icon { width: 22px; height: 22px; }
+.wp-plain__text { display: grid; gap: 4px; }
+.wp-plain__title { font: 700 15px/1 var(--font-ui); }
+.wp-plain__sub { font: 550 11.5px/1 var(--font-ui); opacity: 0.7; }
+.wp-plain[aria-current] .wp-plain__icon { animation: wp-pulse 1.2s var(--ease) infinite; }
+@keyframes wp-pulse { 50% { transform: scale(0.82); } }
+@media (prefers-reduced-motion: reduce) { .wp-plain[aria-current] .wp-plain__icon { animation: none; } }
 
 .px-icon { width: 22px; height: 22px; fill: currentColor; flex: none; }
 
@@ -1258,7 +1280,12 @@ svg .fill { fill: currentColor; stroke: none; }
 }
 .wp-act:hover, .wp-opt:hover { background: rgba(236, 230, 218, 0.12); color: var(--text); }
 .wp-act:active, .wp-opt:active { transform: scale(0.95); }
-.wp-act[aria-pressed="true"], .wp-opt[aria-pressed="true"] { background: var(--amber); box-shadow: none; color: #0b0b0b; }
+.wp-act .px-icon, .wp-opt .px-icon { color: var(--ic, currentColor); }
+.wp-act[aria-pressed="true"], .wp-opt[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ic, var(--amber)) 24%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ic, var(--amber));
+  color: var(--text);
+}
 
 .wp-acts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px; }
 .wp-act { display: grid; justify-items: center; align-content: center; gap: 7px; height: 66px; padding: 0; border-radius: 14px; }

@@ -71,6 +71,8 @@ export type PlayerState = {
   /** Never this track again: tell Yandex, tell the wave, skip it. */
   dislike(): Promise<void>;
   setWaveOption(group: string, seed: string | null): Promise<void>;
+  /** My Wave with no tuning: clears every option and starts playing it. */
+  playDefaultWave(): Promise<void>;
   toggleLyrics(): void;
   setDjMix(on: boolean): void;
   loadLikes(): Promise<void>;
@@ -423,6 +425,16 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         put(KEYS.wave, JSON.stringify(waveOptions));
         try {
           await getState().startWave(waveSeeds(waveOptions), { autoplay: getState().playing });
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      async playDefaultWave() {
+        set({ waveOptions: {} });
+        put(KEYS.wave, JSON.stringify({}));
+        try {
+          await getState().startWave(waveSeeds({}), { autoplay: true });
         } catch (e) {
           getState().fail(e);
         }

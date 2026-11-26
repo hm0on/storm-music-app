@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { WaveSettings } from '../player/ports';
 import { useApp, usePlayer, useT } from './context';
-import { iconFor, iconPath } from './pixelIcons';
+import { colorFor, iconFor, iconPath, PLAY_ICON } from './pixelIcons';
 import { Spiky } from './Spiky';
 
 export type WaveRefs = { button: HTMLButtonElement | null; panel: HTMLDivElement | null };
@@ -12,6 +12,8 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const { store, source } = useApp();
   const t = useT();
   const options = usePlayer((s) => s.waveOptions);
+  const waveOn = usePlayer((s) => s.queue?.context.kind === 'wave');
+  const playing = usePlayer((s) => s.playing);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<WaveSettings | null>(null);
   const [hover, setHover] = useState<{ group: string; name: string } | null>(null);
@@ -48,8 +50,8 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
     void store.getState().setWaveOption(group, options[group] === seed ? null : seed);
   };
 
-  const reset = () => { for (const key of Object.keys(options)) void store.getState().setWaveOption(key, null); };
   const preview = (group: string, name: string | null) => setHover(name ? { group, name } : null);
+  const plainNow = waveOn && playing && Object.keys(options).length === 0;
   return (
     <div className="wave-ctl" ref={root}>
       <button className="wave-btn glass-surface" type="button" ref={(n) => { refs.button = n; }}
@@ -58,10 +60,14 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
         <Spiky />
       </button>
       <div className="wave-panel glass-surface" ref={(n) => { refs.panel = n; }} hidden={!open}>
-        <header className="wp-head">
-          <p className="wp-title">{t('myWave')}</p>
-          {Object.keys(options).length > 0 && <button className="wave-reset" type="button" onClick={reset}>{t('waveReset')}</button>}
-        </header>
+        {/* the plain wave: no tuning at all, starts right away */}
+        <button className="wp-plain" type="button" aria-current={plainNow || undefined} onClick={() => void store.getState().playDefaultWave()}>
+          <svg className="px-icon wp-plain__icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(PLAY_ICON)} /></svg>
+          <span className="wp-plain__text">
+            <span className="wp-plain__title">{t('plainWave')}</span>
+            <span className="wp-plain__sub">{plainNow ? t('plainWaveOn') : t('plainWaveHint')}</span>
+          </span>
+        </button>
         {!settings ? (
           <p className="wave-panel__loading">{t('loading')}</p>
         ) : (
@@ -69,7 +75,7 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
             {/* what you are doing: big tiles with a caption */}
             <div className="wp-acts" role="group" aria-label={t('waveActivity')}>
               {settings.activities.map((o) => (
-                <button key={o.seed} className="wp-act" type="button" aria-pressed={options.activity === o.seed}
+                <button key={o.seed} className="wp-act" type="button" style={tint(o.seed)} aria-pressed={options.activity === o.seed}
                   title={o.name} onClick={() => choose('activity', o.seed)}>
                   <PixelIcon seed={o.seed} />
                   <span className="wp-act__name">{o.name}</span>
@@ -88,7 +94,7 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
                   </span>
                   <span className="wp-row__opts" onPointerLeave={() => preview(g.key, null)}>
                     {g.options.map((o) => (
-                      <button key={o.seed} className="wp-opt" type="button" aria-pressed={options[g.key] === o.seed}
+                      <button key={o.seed} className="wp-opt" type="button" style={tint(o.seed)} aria-pressed={options[g.key] === o.seed}
                         aria-label={o.name} title={o.name}
                         onPointerEnter={() => preview(g.key, o.name)} onFocus={() => preview(g.key, o.name)} onBlur={() => preview(g.key, null)}
                         onClick={() => choose(g.key, o.seed)}>
@@ -109,3 +115,6 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
 const PixelIcon = ({ seed }: { seed: string }) => (
   <svg className="px-icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(iconFor(seed))} /></svg>
 );
+
+/* buttons carry their icon's colour, used for the icon and the chosen state */
+const tint = (seed: string) => ({ '--ic': colorFor(seed) }) as React.CSSProperties;
