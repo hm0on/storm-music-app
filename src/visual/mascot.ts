@@ -88,7 +88,7 @@ export class Dancer {
 /* ── the pixel urchin ── */
 
 /** Size of the pixel grid; the canvas is shown a little larger, pixelated. */
-export const SPIKY_GRID = { w: 34, h: 27 };
+export const SPIKY_GRID = { w: 38, h: 30 };
 
 type V3 = [number, number, number];
 const norm = ([x, y, z]: V3): V3 => {
@@ -131,7 +131,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 /** Draws Spiky in `pose` into an RGBA pixel buffer of SPIKY_GRID size (transparent background). */
 export const rasterSpiky = (pose: Pose, out = new Uint8ClampedArray(SPIKY_GRID.w * SPIKY_GRID.h * 4)) => {
   const { w, h } = SPIKY_GRID;
-  const R = 7.4;
+  const R = 9;
   const cx = w / 2;
   const floor = h - 3;
   const cy = floor - 0.72 * R + pose.y * R; // the ball sits sunk into the floor

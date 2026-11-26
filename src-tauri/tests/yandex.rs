@@ -151,6 +151,8 @@ fn wave_settings_list_activities_and_option_groups() {
     let mood = &s.groups[1];
     assert_eq!(mood.name, "Под настроение");
     assert!(mood.options.iter().any(|o| o.seed == "settingMoodEnergy:calm" && o.name == "Спокойное"));
+    // "any" is what no choice already means, so it is not offered as an option
+    assert!(s.groups.iter().all(|g| g.options.iter().all(|o| !o.seed.ends_with(":all") && !o.seed.ends_with(":any") && !o.seed.ends_with(":default"))));
 }
 
 #[test]

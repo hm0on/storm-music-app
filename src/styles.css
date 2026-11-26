@@ -1225,47 +1225,53 @@ svg .fill { fill: currentColor; stroke: none; }
   cursor: pointer;
 }
 .wave-btn > :not(.glass__gl) { position: relative; z-index: 1; }
-.spiky { width: 46px; height: 36.5px; image-rendering: pixelated; }
+.spiky { width: 51.5px; height: 40.7px; image-rendering: pixelated; } /* 38×30 pixels, ~1.35px each */
 
 .wave-panel {
   position: relative;
   --glass-shade: 0.55;
-  width: min(380px, 80vw);
+  width: min(396px, 90vw);
   max-height: min(70vh, 560px);
   overflow-y: auto;
-  padding: 16px 16px 14px;
+  padding: 12px 14px 6px;
   border-radius: 22px;
   animation: panel-in 220ms var(--ease) both;
 }
 .wave-panel > :not(.glass__gl) { position: relative; z-index: 1; }
-.wave-panel__loading { margin: 6px 4px; color: var(--muted); font-size: 13px; }
-.wave-group + .wave-group { margin-top: 6px; }
-.wave-group .view__label { margin: 8px 4px 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  height: 32px;
-  padding: 0 13px;
+.wave-panel__loading { margin: 6px 4px 12px; color: var(--muted); font-size: 13px; }
+
+.wp-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0 2px 8px; }
+.wp-title { font: 650 13.5px/1 var(--font-ui); color: var(--text); }
+.wave-reset { padding: 6px 2px; border: 0; background: none; color: var(--muted); font: 550 12px/1 var(--font-ui); cursor: pointer; }
+.wave-reset:hover { color: var(--text); }
+
+.px-icon { width: 22px; height: 22px; fill: currentColor; flex: none; }
+
+/* pressable surfaces: a quiet glass tile, the accent when chosen */
+.wp-act, .wp-opt {
   border: 0;
-  border-radius: 999px;
-  background: rgba(236, 230, 218, 0.07);
+  background: rgba(236, 230, 218, 0.06);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--text-dim);
-  font: 550 13px/1 var(--font-ui);
   cursor: pointer;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease);
 }
-.chip:hover { background: rgba(236, 230, 218, 0.12); color: var(--text); }
-.chip[aria-pressed="true"] { background: var(--amber); box-shadow: none; color: #0b0b0b; }
-.wave-reset {
-  margin-top: 12px;
-  padding: 6px 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: 550 12.5px/1 var(--font-ui);
-  cursor: pointer;
-}
-.wave-reset:hover { color: var(--text); }
+.wp-act:hover, .wp-opt:hover { background: rgba(236, 230, 218, 0.12); color: var(--text); }
+.wp-act:active, .wp-opt:active { transform: scale(0.95); }
+.wp-act[aria-pressed="true"], .wp-opt[aria-pressed="true"] { background: var(--amber); box-shadow: none; color: #0b0b0b; }
+
+.wp-acts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px; }
+.wp-act { display: grid; justify-items: center; align-content: center; gap: 7px; height: 66px; padding: 0; border-radius: 14px; }
+.wp-act__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 550 10px/1 var(--font-ui); }
+
+.wp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; }
+.wp-row + .wp-row { border-top: 1px solid var(--line); }
+.wp-row__text { display: grid; gap: 4px; min-width: 0; }
+.wp-row__label { color: var(--muted); font: 600 10.5px/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+.wp-row__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font: 550 13px/1.1 var(--font-ui); }
+.wp-row__value[data-set="true"] { color: var(--text); }
+.wp-row__opts { display: flex; gap: 5px; flex: none; }
+.wp-opt { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; }
 
 /* ───────────────────────── Lyrics ───────────────────────── */
 

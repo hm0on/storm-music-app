@@ -177,7 +177,10 @@ pub fn parse_wave_settings(v: &Value) -> CoreResult<WaveSettings> {
         Some(WaveGroup {
             key: key.to_string(),
             name: g.get("name")?.as_str()?.to_string(),
-            options: g.get("possibleValues")?.as_array()?.iter().filter_map(|o| Some(WaveOption {
+            // the "any" value is what no choice already means: leave it out
+            options: g.get("possibleValues")?.as_array()?.iter()
+                .filter(|o| !o.get("unspecified").and_then(Value::as_bool).unwrap_or(false))
+                .filter_map(|o| Some(WaveOption {
                 seed: o.get("serializedSeed")?.as_str()?.to_string(),
                 name: o.get("name")?.as_str()?.to_string(),
             })).collect(),

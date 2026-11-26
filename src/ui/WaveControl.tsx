@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { WaveSettings } from '../player/ports';
 import { useApp, usePlayer, useT } from './context';
+import { iconFor, iconPath } from './pixelIcons';
 import { Spiky } from './Spiky';
 
 export type WaveRefs = { button: HTMLButtonElement | null; panel: HTMLDivElement | null };
@@ -13,6 +14,7 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const options = usePlayer((s) => s.waveOptions);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<WaveSettings | null>(null);
+  const [hover, setHover] = useState<{ group: string; name: string } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const refs = (ref as React.RefObject<WaveRefs>).current;
 
@@ -46,7 +48,8 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
     void store.getState().setWaveOption(group, options[group] === seed ? null : seed);
   };
 
-  const groups = settings ? [{ key: 'activity', name: t('waveActivity'), options: settings.activities }, ...settings.groups] : [];
+  const reset = () => { for (const key of Object.keys(options)) void store.getState().setWaveOption(key, null); };
+  const preview = (group: string, name: string | null) => setHover(name ? { group, name } : null);
   return (
     <div className="wave-ctl" ref={root}>
       <button className="wave-btn glass-surface" type="button" ref={(n) => { refs.button = n; }}
@@ -55,29 +58,54 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
         <Spiky />
       </button>
       <div className="wave-panel glass-surface" ref={(n) => { refs.panel = n; }} hidden={!open}>
+        <header className="wp-head">
+          <p className="wp-title">{t('myWave')}</p>
+          {Object.keys(options).length > 0 && <button className="wave-reset" type="button" onClick={reset}>{t('waveReset')}</button>}
+        </header>
         {!settings ? (
           <p className="wave-panel__loading">{t('loading')}</p>
         ) : (
           <>
-            {groups.map((g) => (
-              <div className="wave-group" key={g.key}>
-                <p className="view__label">{g.name}</p>
-                <div className="chips">
-                  {g.options.map((o) => (
-                    <button key={o.seed} className="chip" type="button" aria-pressed={options[g.key] === o.seed}
-                      onClick={() => choose(g.key, o.seed)}>{o.name}</button>
-                  ))}
+            {/* what you are doing: big tiles with a caption */}
+            <div className="wp-acts" role="group" aria-label={t('waveActivity')}>
+              {settings.activities.map((o) => (
+                <button key={o.seed} className="wp-act" type="button" aria-pressed={options.activity === o.seed}
+                  title={o.name} onClick={() => choose('activity', o.seed)}>
+                  <PixelIcon seed={o.seed} />
+                  <span className="wp-act__name">{o.name}</span>
+                </button>
+              ))}
+            </div>
+            {/* character, mood, language: a row of icons each; the left side names the choice */}
+            {settings.groups.map((g) => {
+              const chosen = g.options.find((o) => options[g.key] === o.seed);
+              const shown = hover?.group === g.key ? hover.name : chosen?.name ?? t('waveAny');
+              return (
+                <div className="wp-row" role="group" aria-label={g.name} key={g.key}>
+                  <span className="wp-row__text">
+                    <span className="wp-row__label">{g.name}</span>
+                    <span className="wp-row__value" data-set={Boolean(chosen) || hover?.group === g.key}>{shown}</span>
+                  </span>
+                  <span className="wp-row__opts" onPointerLeave={() => preview(g.key, null)}>
+                    {g.options.map((o) => (
+                      <button key={o.seed} className="wp-opt" type="button" aria-pressed={options[g.key] === o.seed}
+                        aria-label={o.name} title={o.name}
+                        onPointerEnter={() => preview(g.key, o.name)} onFocus={() => preview(g.key, o.name)} onBlur={() => preview(g.key, null)}
+                        onClick={() => choose(g.key, o.seed)}>
+                        <PixelIcon seed={o.seed} />
+                      </button>
+                    ))}
+                  </span>
                 </div>
-              </div>
-            ))}
-            {Object.keys(options).length > 0 && (
-              <button className="wave-reset" type="button" onClick={() => {
-                for (const key of Object.keys(options)) void store.getState().setWaveOption(key, null);
-              }}>{t('waveReset')}</button>
-            )}
+              );
+            })}
           </>
         )}
       </div>
     </div>
   );
 });
+
+const PixelIcon = ({ seed }: { seed: string }) => (
+  <svg className="px-icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(iconFor(seed))} /></svg>
+);
