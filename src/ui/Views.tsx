@@ -129,7 +129,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
       <div className="group">
         <p className="view__label">{t('visualizer')}</p>
         <Segmented<VisualStyle> label={t('visualStyle')} id="lblStyle" value={visualStyle} onChange={(v) => s().setVisualStyle(v)}
-          options={[['pixels', t('stylePixels')], ['blob', t('styleBlob')]]} />
+          options={[['pixels', t('stylePixels')], ['blob', t('styleBlob')], ['liquid', t('styleLiquid')], ['echo', t('styleEcho')]]} />
         <Segmented<Intensity> label={t('intensity')} id="lblIntensity" value={intensity} onChange={(v) => s().setIntensity(v)}
           options={[['calm', t('calm')], ['normal', t('normal')], ['vivid', t('vivid')]]} />
         <Segmented<ColorMode> label={t('color')} id="lblColor" value={colorMode} onChange={(v) => s().setColorMode(v)}

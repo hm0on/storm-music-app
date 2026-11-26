@@ -43,3 +43,12 @@ test('a frame carries its time and how hard the music is hitting right now', () 
   expect(fresh.energy).toBeGreaterThan(old.energy);
   expect(m.frame(0.5).energy).toBe(0);
 });
+
+test('rings carry their age so the echo style can scale and fade covers by it', () => {
+  const m = new RippleModel();
+  m.configure({ width: 400, height: 300, dpr: 1, cell: 5, gap: 1, centerX: 200, centerY: 150, coreRadius: 40 });
+  m.setPreset({ ...P, bpm: 60, life: 4 }); // a ring lives 4 s
+  m.births = [{ t: 1, amp: 1, n: 0 }, { t: 3, amp: 0.5, n: 1 }];
+  const ages = m.frame(4).rings.map((r) => r.age);
+  expect(ages).toEqual(expect.arrayContaining([0.75, 0.25]));
+});

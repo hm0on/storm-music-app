@@ -88,7 +88,7 @@ uniform vec3 u_rL4;
 uniform sampler2D u_rCells;
 uniform sampler2D u_rGlow;
 uniform sampler2D u_rMask;
-uniform float u_rStyle;   // 0: pixel rings, 1: gradient blob
+uniform float u_rStyle;   // 0: pixel rings, 1: gradient blob, 2: liquid, 3: cover echo
 uniform vec2 u_rCenter;   // device px
 uniform float u_rBlobR;   // device px
 uniform float u_rTime;
@@ -96,7 +96,35 @@ uniform float u_rPulse;
 uniform float u_rEnergy;
 uniform float u_rGain;
 
+uniform sampler2D u_rCover;
+uniform float u_rHasCover;
+uniform float u_rCoverHalf;          // device px
+uniform vec4 u_rEcho[4];             // per echo: age 0..1, amp, -, -
+
 float rHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+float rNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = rHash(i), b = rHash(i + vec2(1.0, 0.0)), c = rHash(i + vec2(0.0, 1.0)), d = rHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float rFbm(vec2 p) {
+  return rNoise(p) * 0.55 + rNoise(p * 2.03 + 7.1) * 0.3 + rNoise(p * 4.01 + 3.7) * 0.15;
+}
+
+float rMaskAt(vec2 p) {
+  vec2 q = (p - u_rOff) / u_rCsd;
+  return texture2D(u_rMask, q / u_rGrid).r;
+}
+
+vec4 rFinish(vec3 col, float alpha, vec2 p) {
+  alpha *= u_rGain * rMaskAt(p);
+  alpha = clamp(alpha + (rHash(p) - 0.5) * (2.0 / 255.0), 0.0, 1.0); // dither: no banding
+  return vec4(col * alpha, alpha);
+}
 
 /* A soft light behind the cover whose outline breathes: a few slow waves around the circle,
    a swell on every beat, more wobble when the music hits harder. Colour fades to nothing. */
@@ -123,7 +151,61 @@ vec4 blob(vec2 p) {
   return vec4(col * alpha, alpha);
 }
 
+/* Liquid: the cover's colours flowing slowly over the whole window (domain-warped noise);
+   beats stir it and make it glow, edges stay dark. */
+vec4 liquid(vec2 p) {
+  float scale = 1.0 / max(u_rGrid.x * u_rCsd, u_rGrid.y * u_rCsd);
+  vec2 uv = (p - u_rCenter) * scale * 2.6;
+  float t = u_rTime * 0.07 + u_rEnergy * 0.25;
+  vec2 warp = vec2(rFbm(uv + vec2(t, -t * 0.7)), rFbm(uv + vec2(-t * 0.8, t) + 5.2));
+  float n = rFbm(uv + warp * (1.6 + 0.6 * u_rPulse) + vec2(t * 0.5, t * 0.3));
+  vec3 col = mix(u_rL1, u_rL2, smoothstep(0.25, 0.55, n));
+  col = mix(col, u_rL3, smoothstep(0.5, 0.75, n));
+  col = mix(col, u_rL4, smoothstep(0.72, 0.95, n) * (0.5 + 0.5 * u_rPulse));
+  float vignette = 1.0 - smoothstep(0.35, 1.15, length((p - u_rCenter) * scale * 1.6));
+  float alpha = (0.42 + 0.25 * smoothstep(0.3, 0.9, n) + 0.12 * u_rPulse) * vignette;
+  return rFinish(col, alpha, p);
+}
+
+/* One blurred copy of the cover, scale times its size, centred on it. */
+vec4 coverCopy(vec2 p, float scale, float blur, float round, float feather) {
+  vec2 local = (p - u_rCenter) / (u_rCoverHalf * scale); // -1..1 inside the copy
+  vec2 a = abs(local);
+  float edge = mix(max(a.x, a.y), length(local), round); // square → round
+  if (edge > 1.0 + feather) return vec4(0.0);
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float ang = float(i) * 0.785398;
+    vec2 o = vec2(cos(ang), sin(ang)) * blur;
+    sum += texture2D(u_rCover, clamp(local * 0.5 + 0.5 + o, 0.0, 1.0)).rgb;
+  }
+  float soft = 1.0 - smoothstep(1.0 - feather, 1.0 + feather, edge);
+  return vec4(sum / 8.0, soft);
+}
+
+/* Echo: on every beat a bigger, blurrier copy of the cover leaves it and fades out; a large,
+   very soft copy glows behind everything. */
+vec4 echo(vec2 p) {
+  vec4 base = blob(p) * 0.65; // the soft gradient glows underneath (premultiplied, masked)
+  if (u_rHasCover < 0.5) return base;
+  float m = u_rGain * rMaskAt(p);
+  vec3 col = base.rgb;
+  float alpha = base.a;
+  for (int i = 0; i < 4; i++) {
+    vec4 e = u_rEcho[i];
+    if (e.y <= 0.0) continue;
+    float age = e.x;
+    vec4 c = coverCopy(p, 1.0 + age * 1.5, 0.01 + age * 0.05, 0.35, 0.12 + age * 0.25);
+    float a = c.a * e.y * pow(1.0 - age, 1.6) * 0.5 * m;
+    col = c.rgb * a + col * (1.0 - a);
+    alpha = a + alpha * (1.0 - a);
+  }
+  return vec4(col, alpha);
+}
+
 vec4 ripple(vec2 p) {
+  if (u_rStyle > 2.5) return echo(p);
+  if (u_rStyle > 1.5) return liquid(p);
   if (u_rStyle > 0.5) return blob(p);
   vec2 q = (p - u_rOff) / u_rCsd;
   if (q.x < 0.0 || q.y < 0.0 || q.x >= u_rGrid.x || q.y >= u_rGrid.y) return vec4(0.0);
@@ -197,6 +279,8 @@ export class RippleGPU {
   private glow: Target;
   private mask: WebGLTexture;
   private bayer: WebGLTexture;
+  private cover: WebGLTexture;
+  private coverSrc = '';
   private version = -1;
   private frame: FrameState | null = null;
   private cols = 0;
@@ -216,6 +300,7 @@ export class RippleGPU {
     this.level = target(gl.NEAREST);
     this.glow = target(gl.LINEAR);
     this.mask = makeTexture(gl, gl.LINEAR); // exact at cell centres, smooth for the gradient
+    this.cover = makeTexture(gl, gl.LINEAR);
     this.bayer = makeTexture(gl, gl.NEAREST);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 4, 4, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE,
@@ -251,7 +336,17 @@ export class RippleGPU {
     const { gl, cu } = this;
     this.sync(model);
     this.frame = frame;
-    if (!this.cols || model.style === 'blob') return; // the gradient needs no cell pass
+    const img = model.cover;
+    if (model.style === 'echo' && img?.complete && img.naturalWidth && img.currentSrc !== this.coverSrc) {
+      this.coverSrc = img.currentSrc;
+      gl.bindTexture(gl.TEXTURE_2D, this.cover);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      } catch {
+        this.coverSrc = ''; // not CORS-clean (yet): try again next frame
+      }
+    }
+    if (!this.cols || model.style !== 'pixels') return; // only the pixel rings need the cell pass
     gl.useProgram(this.cellProg);
     const a = new Float32Array(MAX_RINGS * 4);
     const b = new Float32Array(MAX_RINGS * 4);
@@ -312,7 +407,15 @@ export class RippleGPU {
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.uniform1i(u('u_rMask'), 4);
     const f = this.frame;
-    gl.uniform1f(u('u_rStyle'), model.style === 'blob' ? 1 : 0);
+    gl.uniform1f(u('u_rStyle'), { pixels: 0, blob: 1, liquid: 2, echo: 3 }[model.style]);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, this.cover);
+    gl.uniform1i(u('u_rCover'), 5);
+    gl.uniform1f(u('u_rHasCover'), this.coverSrc ? 1 : 0);
+    gl.uniform1f(u('u_rCoverHalf'), Math.max(1, model.r0 * model.csd));
+    const echoes = new Float32Array(16);
+    (f?.rings ?? []).slice().sort((x, y) => x.age - y.age).slice(0, 4).forEach((r, i) => echoes.set([r.age, r.amp > 0 ? 1 : 0, 0, 0], i * 4));
+    gl.uniform4fv(u('u_rEcho'), echoes);
     gl.uniform2f(u('u_rCenter'), model.oxd + (model.ccx + 0.5) * model.csd, model.oyd + (model.ccy + 0.5) * model.csd);
     // a little wider than the cover; a fixed share of the window without one
     gl.uniform1f(u('u_rBlobR'), Math.max(model.r0 * model.csd * 3.6, Math.min(model.cw, model.ch) * 0.3));

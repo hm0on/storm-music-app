@@ -273,5 +273,9 @@ describe('visual style', () => {
     expect(store.getState().visualStyle).toBe('pixels');
     store.getState().setVisualStyle('blob');
     expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().visualStyle).toBe('blob');
+    for (const style of ['liquid', 'echo'] as const) {
+      store.getState().setVisualStyle(style);
+      expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().visualStyle).toBe(style);
+    }
   });
 });

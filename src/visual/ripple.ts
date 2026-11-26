@@ -35,7 +35,8 @@ export type RippleLayout = {
 
 export type MaskRect = { x: number; y: number; w: number; h: number };
 
-export type Ring = { r: number; amp: number; thick: number; tail: number; reach: number; lead: number; round: number };
+/** `age`: 0 at the ring's birth → 1 at the end of its life. */
+export type Ring = { r: number; amp: number; thick: number; tail: number; reach: number; lead: number; round: number; age: number };
 
 /** A ring's start: when it was emitted (seconds of track time), how bright, and its index (cycles thick/amp). */
 export type Birth = { t: number; amp: number; n: number };
@@ -73,6 +74,7 @@ export const ringsAt = (p: RipplePreset, births: Birth[], t: number, { R, r0, sc
       lead: Math.max(1, 1.25 * scale),
       // 0 = square (at the cover's edge) → 1 = circle, as the ring travels outward
       round: r0 > 1 ? Math.min(1, a / 0.45) ** 0.7 : 1,
+      age: a,
     });
   }
   return rings;
@@ -93,7 +95,7 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 /** One frame of the visual: the rings (pixel style), plus time, beat pulse and energy (gradient style). */
 export type FrameState = { rings: Ring[]; maxR: number; coreR: number; pulse: number; gain: number; t: number; energy: number };
 
-export type VisualStyle = 'pixels' | 'blob';
+export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo';
 
 /** Everything about the ripple except how it is drawn. */
 export class RippleModel {
@@ -106,6 +108,8 @@ export class RippleModel {
   style: VisualStyle = 'pixels';
   /** Wall-clock seconds: the gradient keeps morphing slowly even while paused. */
   wall = 0;
+  /** The cover image, for the echo style. */
+  cover: HTMLImageElement | null = null;
 
   dpr = 1; cw = 0; ch = 0; csd = 0; gapd = 0; cols = 0; rows = 0; oxd = 0; oyd = 0; ccx = 0; ccy = 0; R = 0;
   /** Per-cell brightness multiplier (1 = free, low near text). */

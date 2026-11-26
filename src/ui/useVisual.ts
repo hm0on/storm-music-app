@@ -430,7 +430,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const s = state();
       field.style = gpuField ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
       field.wall = nowMs / 1000;
-      if (field.style === 'blob') frameDirty = true; // it never stands still
+      field.cover = now.current.img;
+      if (field.style === 'blob' || field.style === 'liquid') frameDirty = true; // they never stand still
       const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
       if (Math.abs(field.gain - gainTarget) > 0.002) {
         field.gain += (gainTarget - field.gain) * (1 - Math.exp(-dt / 0.12));
