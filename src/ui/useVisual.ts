@@ -7,7 +7,8 @@ import { presetFor, realBpm } from '../player/preset';
 import { current } from '../player/queue';
 import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
-import { createLens, type LensOptions, type LiquidLens } from '../visual/glass';
+import { createLens, type LensOptions, type LensScene, type LiquidLens } from '../visual/glass';
+import { RippleGLField } from '../visual/rippleGL';
 import { AMBER, extractHue, hueOfHex, mixPalette, ripplePalette, type Palette } from '../visual/palette';
 import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { ringsFromGrid, type Grid } from '../visual/beatGrid';
@@ -93,7 +94,14 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
 
   useEffect(() => {
     const canvas = art.current!;
-    const field = new RippleField(canvas);
+    // the GPU draws the ripple (and the glass reads it on the GPU); canvas 2D is the fallback
+    let gpuField: RippleGLField | null = null;
+    try {
+      gpuField = new RippleGLField(canvas);
+    } catch (err) {
+      console.warn('Ripple falls back to canvas 2D:', err);
+    }
+    const field: RippleGLField | RippleField = gpuField ?? new RippleField(canvas);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const state = () => store.getState();
     const track = () => (state().queue ? current(state().queue!) : null);
@@ -155,6 +163,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       collectText(now.current.title, '#ece6da', words);
       collectText(now.current.artist, 'rgba(236,230,218,0.8)', words);
       sceneText = words;
+      paintText();
       field.setMask(state().view === 'now' ? words.map((w) => ({ x: w.x, y: w.y - w.h / 2, w: w.w, h: w.h })) : []);
       frameDirty = true;
     };
@@ -194,60 +203,69 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     canvas.parentElement?.style.setProperty('--grain', `url(${grain.toDataURL()})`);
 
     /* ── glass ── */
-    const paintScene = (ctx: CanvasRenderingContext2D) => {
-      const cover = now.current.cover;
-      const coverImg = now.current.img;
-      if (cover && coverImg?.complete && coverImg.naturalWidth) {
-        const c = cover.getBoundingClientRect();
-        const alpha = parseFloat(getComputedStyle(cover).opacity);
-        if (alpha > 0.01) {
-          ctx.globalAlpha = alpha;
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(coverImg, c.left, c.top, c.width, c.height);
-          ctx.globalAlpha = 1;
-        }
+    // the title painted once into a small canvas; lenses that sit over it show it refracted
+    const textCanvas = document.createElement('canvas');
+    let textBox = { x: 0, y: 0, w: 0, h: 0, version: 0 };
+    const paintText = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!sceneText.length) {
+        textBox = { ...textBox, w: 0, h: 0, version: textBox.version + 1 };
+        return;
       }
-      const meta = now.current.meta ? parseFloat(getComputedStyle(now.current.meta).opacity) : 0;
+      const x0 = Math.min(...sceneText.map((w) => w.x)) - 4;
+      const x1 = Math.max(...sceneText.map((w) => w.x + w.w)) + 4;
+      const y0 = Math.min(...sceneText.map((w) => w.y - w.h / 2)) - 4;
+      const y1 = Math.max(...sceneText.map((w) => w.y + w.h / 2)) + 4;
+      textCanvas.width = Math.max(1, Math.ceil((x1 - x0) * dpr));
+      textCanvas.height = Math.max(1, Math.ceil((y1 - y0) * dpr));
+      const ctx = textCanvas.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr);
       ctx.textBaseline = 'middle';
-      ctx.globalAlpha = Number.isFinite(meta) ? meta : 1;
       for (const w of sceneText) {
         ctx.font = w.font;
         if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = w.spacing === 'normal' ? '0px' : w.spacing;
         ctx.fillStyle = w.color;
         ctx.fillText(w.text, w.x, w.y);
       }
-      ctx.globalAlpha = 1;
+      textBox = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, version: textBox.version + 1 };
     };
-    const paintTransportShade = (ctx: CanvasRenderingContext2D) => {
-      const el = transport.current;
-      if (!el) return;
-      const opacity = parseFloat(getComputedStyle(el, '::before').opacity) || 0;
-      if (!opacity) return;
-      const r = el.getBoundingClientRect();
-      const grad = ctx.createLinearGradient(0, r.top, 0, r.bottom);
-      grad.addColorStop(0, 'rgba(5,5,5,0)');
-      grad.addColorStop(0.7, 'rgba(5,5,5,0.55)');
-      grad.addColorStop(1, 'rgba(5,5,5,0.7)');
-      ctx.globalAlpha = opacity;
-      ctx.fillStyle = grad;
-      ctx.fillRect(r.left, r.top, r.width, r.height);
-      ctx.globalAlpha = 1;
+    const sceneFor = (): LensScene | null => {
+      if (!gpuField?.lastFrame) return null;
+      const cover = now.current.cover;
+      const img = now.current.img;
+      const coverAlpha = cover ? parseFloat(getComputedStyle(cover).opacity) : 0;
+      const metaAlpha = now.current.meta ? parseFloat(getComputedStyle(now.current.meta).opacity) : 0;
+      const tr = transport.current;
+      const shadeOpacity = tr ? parseFloat(getComputedStyle(tr, '::before').opacity) || 0 : 0;
+      const trRect = tr?.getBoundingClientRect();
+      return {
+        model: gpuField,
+        frame: gpuField.lastFrame,
+        dpr: gpuField.dpr,
+        cover: cover && img && coverAlpha > 0.01
+          ? { img, rect: cover.getBoundingClientRect(), alpha: coverAlpha, radius: 18 * (cover.getBoundingClientRect().width / Math.max(1, cover.offsetWidth)) }
+          : null,
+        text: textBox.w ? { canvas: textCanvas, version: textBox.version, x: textBox.x, y: textBox.y, w: textBox.w, h: textBox.h, alpha: Number.isFinite(metaAlpha) ? metaAlpha : 1 } : null,
+        shade: trRect ? { top: trRect.top, bottom: trRect.bottom, opacity: shadeOpacity } : null,
+      };
     };
-    const paintUnderTransport = (ctx: CanvasRenderingContext2D) => { paintScene(ctx); paintTransportShade(ctx); };
     const lensSpecs: [keyof LensHosts, LensOptions][] = [
-      ['play', { bezel: 15, refract: 15, mag: 1.14, blur: 2.6, disperse: 0.18, paintOver: paintUnderTransport }],
-      ['volume', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.7, shade: 0.35, paintOver: paintUnderTransport }],
-      ['menu', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.75, shade: 0.3, paintOver: paintScene }],
-      ['field', { bezel: 12, refract: 7, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.12, light: 0.75, paintOver: paintScene }],
-      ['panel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6, paintOver: paintScene }],
+      ['play', { bezel: 15, refract: 15, mag: 1.14, blur: 2.6, disperse: 0.18, transportShade: true }],
+      ['volume', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.7, shade: 0.35, transportShade: true }],
+      ['menu', { bezel: 10, refract: 6, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.1, light: 0.75, shade: 0.3 }],
+      ['field', { bezel: 12, refract: 7, mag: 1.0, blur: 4, preblur: 1.5, disperse: 0.12, light: 0.75 }],
+      ['panel', { bezel: 16, refract: 9, mag: 1.0, blur: 5, preblur: 5, disperse: 0.1, light: 0.6 }],
     ];
     const lenses = new Map<HTMLElement, LiquidLens>();
+    const failed = new WeakSet<HTMLElement>(); // never retry a host whose lens could not be built
     const syncLenses = () => {
+      if (!gpuField) return; // the CSS glass stays as the fallback
       for (const [key, opts] of lensSpecs) {
         const host = hosts.current[key];
-        if (host && !lenses.has(host)) {
-          const lens = createLens(host, canvas, opts);
+        if (host && !lenses.has(host) && !failed.has(host)) {
+          const lens = createLens(host, opts);
           if (lens) lenses.set(host, lens);
+          else failed.add(host);
         }
       }
       for (const [host, lens] of lenses) {
@@ -434,9 +452,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       // the lenses only need a new frame when what is behind them changed
       if (drew || nowMs < lensDirtyUntil) {
         const t1 = performance.now();
-        for (const [host, lens] of lenses) {
-          if (host === hosts.current.menu && s.sidebar) continue; // faded out while the sidebar is open
-          lens.render();
+        const scene = sceneFor();
+        if (scene) {
+          for (const [host, lens] of lenses) {
+            if (host === hosts.current.menu && s.sidebar) continue; // faded out while the sidebar is open
+            lens.render(scene);
+          }
         }
         perf.lens += performance.now() - t1;
       }

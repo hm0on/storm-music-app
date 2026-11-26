@@ -1,4 +1,6 @@
-/* Pixel ripple renderer, ported 1:1 from prototype/js/ripple.js.
+/* Pixel ripple, ported 1:1 from prototype/js/ripple.js.
+   RippleModel holds the grid, the text mask and the rings of a frame; RippleField draws it with
+   canvas 2D (fallback), RippleGL (rippleGL.ts) draws the same model on the GPU.
    The frame is a pure function of (preset, t), so pausing the clock freezes the exact frame
    and seeking re-renders the matching moment. Everything is computed on a coarse cell grid and
    drawn as crisp squares. Ring bands are solid so each wave reads as one unbroken line; only the
@@ -88,54 +90,26 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export class RippleField {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-  glow: HTMLCanvasElement;
-  gctx: CanvasRenderingContext2D;
+export type FrameState = { rings: Ring[]; maxR: number; coreR: number; pulse: number; gain: number };
+
+/** Everything about the ripple except how it is drawn. */
+export class RippleModel {
   preset: RipplePreset | null = null;
   /** Beat-driven ring starts; null = the preset's steady clock. */
   births: Birth[] | null = null;
   palette: Palette = DEFAULT_PALETTE;
   gain = 1; // overall intensity (visualizer setting)
   r0 = 0; // rings are born at this radius (the cover's edge), in cells
-  counts = new Int32Array(5);
 
   dpr = 1; cw = 0; ch = 0; csd = 0; gapd = 0; cols = 0; rows = 0; oxd = 0; oyd = 0; ccx = 0; ccy = 0; R = 0;
-  dist = new Float32Array(0);
-  cheb = new Float32Array(0); // square distance: newborn rings hug the square cover
-  dith = new Float32Array(0);
+  /** Per-cell brightness multiplier (1 = free, low near text). */
   mask = new Float32Array(0);
-  levels = new Uint8Array(0);
-  buckets: (Int32Array | null)[] = [];
-  glowData: ImageData | null = null;
-  /* One pixel per cell, scaled up without smoothing, then the grid gaps are cut out: a few image
-     copies per frame instead of thousands of rectangles (which WebKit replays shape by shape). */
-  cells: HTMLCanvasElement;
-  cctx: CanvasRenderingContext2D;
-  cellData: ImageData | null = null;
-  squares: HTMLCanvasElement;
-  sctx: CanvasRenderingContext2D;
-  gaps: HTMLCanvasElement;
-
-  constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d')!;
-    this.glow = document.createElement('canvas');
-    this.gctx = this.glow.getContext('2d')!;
-    this.cells = document.createElement('canvas');
-    this.cctx = this.cells.getContext('2d')!;
-    this.squares = document.createElement('canvas');
-    this.sctx = this.squares.getContext('2d')!;
-    this.gaps = document.createElement('canvas');
-  }
+  /** Bumped when the grid or the mask changes, so GPU copies know to re-upload. */
+  version = 0;
 
   configure({ width, height, dpr, cell, gap, centerX, centerY, coreRadius = 0 }: RippleLayout) {
     const cw = Math.max(1, Math.round(width * dpr));
     const ch = Math.max(1, Math.round(height * dpr));
-    if (this.canvas.width !== cw) this.canvas.width = cw;
-    if (this.canvas.height !== ch) this.canvas.height = ch;
-
     const csd = Math.max(2, Math.round(cell * dpr));
     const gapd = Math.max(1, Math.round(gap * dpr));
     const cols = Math.ceil(cw / csd);
@@ -145,46 +119,10 @@ export class RippleField {
     const ccx = Math.floor((centerX * dpr - oxd) / csd);
     const ccy = Math.floor((centerY * dpr - oyd) / csd);
     Object.assign(this, { dpr, cw, ch, csd, gapd, cols, rows, oxd, oyd, ccx, ccy });
-
-    const n = cols * rows;
-    this.dist = new Float32Array(n);
-    this.cheb = new Float32Array(n);
-    this.dith = new Float32Array(n);
-    this.mask = new Float32Array(n).fill(1);
-    this.levels = new Uint8Array(n);
-    this.buckets = [null, new Int32Array(n), new Int32Array(n), new Int32Array(n), new Int32Array(n)];
-
-    for (let y = 0, i = 0; y < rows; y++) {
-      const dy = y - ccy;
-      for (let x = 0; x < cols; x++, i++) {
-        const dx = x - ccx;
-        this.dist[i] = Math.sqrt(dx * dx + dy * dy);
-        this.cheb[i] = Math.max(Math.abs(dx), Math.abs(dy));
-        this.dith[i] = BAYER[(y & 3) * 4 + (x & 3)];
-      }
-    }
-
+    this.mask = new Float32Array(cols * rows).fill(1);
     this.R = Math.min(cols * 0.5, rows * 0.62);
     this.r0 = (coreRadius * dpr) / csd;
-    this.glow.width = cols;
-    this.glow.height = rows;
-    this.glowData = this.gctx.createImageData(cols, rows);
-    this.cells.width = cols;
-    this.cells.height = rows;
-    this.cellData = this.cctx.createImageData(cols, rows);
-    this.squares.width = cw;
-    this.squares.height = ch;
-
-    // the hairline gaps between cells, drawn once per layout
-    this.gaps.width = cw;
-    this.gaps.height = ch;
-    const g = this.gaps.getContext('2d')!;
-    g.fillStyle = '#000';
-    const ps = csd - gapd;
-    for (let x = 0; x <= cols; x++) g.fillRect(oxd + x * csd + ps, 0, gapd, ch);
-    for (let y = 0; y <= rows; y++) g.fillRect(0, oyd + y * csd + ps, cw, gapd);
-    if (oxd > 0) g.fillRect(0, 0, oxd, ch);
-    if (oyd > 0) g.fillRect(0, 0, cw, oyd);
+    this.version++;
   }
 
   /* Rects in CSS px (canvas space). Cells under / near them are dimmed so text stays readable. */
@@ -207,6 +145,7 @@ export class RippleField {
         mask[i] = rs.length ? floor + (1 - floor) * smoothstep(innerD, outerD, best) : 1;
       }
     }
+    this.version++;
   }
 
   setPreset(preset: RipplePreset) { this.preset = preset; }
@@ -215,9 +154,8 @@ export class RippleField {
 
   /* sway (-1..1): nudges every existing ring outward/inward by a few cells without changing
      which rings exist, so a paused frame can ebb and return without emitting new rings. */
-  compute(t: number, sway = 0) {
+  frame(t: number, sway = 0): FrameState {
     const p = this.preset!;
-    const { dist, cheb, dith, mask, levels, rows, cols, buckets, counts } = this;
     const beat = 60 / p.bpm;
     const R = this.R * (p.reach || 1);
     const r0 = Math.min(this.r0, R * 0.5);
@@ -226,14 +164,94 @@ export class RippleField {
     const rings = ringsAt(p, births, t, { R, r0, scale }, sway);
     let lastBirth = -Infinity;
     for (const b of births) if (b.t <= t && b.t > lastBirth) lastBirth = b.t;
-
     let maxR = 0;
     for (const g of rings) maxR = Math.max(maxR, g.r + 1);
     const pulse = Math.max(0, 1 - (t - lastBirth) / (beat * 0.45));
     // with a cover in the middle the source cluster is hidden behind it
     const coreR = r0 > 1 ? -1 : (1.2 + pulse * 2.6) * Math.max(0.5, scale);
-    const gain = this.gain;
+    return { rings, maxR, coreR, pulse, gain: this.gain };
+  }
+}
 
+/** Canvas 2D renderer (used when WebGL is unavailable). */
+export class RippleField extends RippleModel {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  glow: HTMLCanvasElement;
+  gctx: CanvasRenderingContext2D;
+  counts = new Int32Array(5);
+  dist = new Float32Array(0);
+  cheb = new Float32Array(0); // square distance: newborn rings hug the square cover
+  dith = new Float32Array(0);
+  levels = new Uint8Array(0);
+  buckets: (Int32Array | null)[] = [];
+  glowData: ImageData | null = null;
+  /* One pixel per cell, scaled up without smoothing, then the grid gaps are cut out: a few image
+     copies per frame instead of thousands of rectangles (which WebKit replays shape by shape). */
+  cells: HTMLCanvasElement;
+  cctx: CanvasRenderingContext2D;
+  cellData: ImageData | null = null;
+  squares: HTMLCanvasElement;
+  sctx: CanvasRenderingContext2D;
+  gaps: HTMLCanvasElement;
+
+  constructor(canvas: HTMLCanvasElement) {
+    super();
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d')!;
+    this.glow = document.createElement('canvas');
+    this.gctx = this.glow.getContext('2d')!;
+    this.cells = document.createElement('canvas');
+    this.cctx = this.cells.getContext('2d')!;
+    this.squares = document.createElement('canvas');
+    this.sctx = this.squares.getContext('2d')!;
+    this.gaps = document.createElement('canvas');
+  }
+
+  configure(layout: RippleLayout) {
+    super.configure(layout);
+    const { cw, ch, csd, gapd, cols, rows, oxd, oyd, ccx, ccy } = this;
+    if (this.canvas.width !== cw) this.canvas.width = cw;
+    if (this.canvas.height !== ch) this.canvas.height = ch;
+    const n = cols * rows;
+    this.dist = new Float32Array(n);
+    this.cheb = new Float32Array(n);
+    this.dith = new Float32Array(n);
+    this.levels = new Uint8Array(n);
+    this.buckets = [null, new Int32Array(n), new Int32Array(n), new Int32Array(n), new Int32Array(n)];
+    for (let y = 0, i = 0; y < rows; y++) {
+      const dy = y - ccy;
+      for (let x = 0; x < cols; x++, i++) {
+        const dx = x - ccx;
+        this.dist[i] = Math.sqrt(dx * dx + dy * dy);
+        this.cheb[i] = Math.max(Math.abs(dx), Math.abs(dy));
+        this.dith[i] = BAYER[(y & 3) * 4 + (x & 3)];
+      }
+    }
+    this.glow.width = cols;
+    this.glow.height = rows;
+    this.glowData = this.gctx.createImageData(cols, rows);
+    this.cells.width = cols;
+    this.cells.height = rows;
+    this.cellData = this.cctx.createImageData(cols, rows);
+    this.squares.width = cw;
+    this.squares.height = ch;
+
+    // the hairline gaps between cells, drawn once per layout
+    this.gaps.width = cw;
+    this.gaps.height = ch;
+    const g = this.gaps.getContext('2d')!;
+    g.fillStyle = '#000';
+    const ps = csd - gapd;
+    for (let x = 0; x <= cols; x++) g.fillRect(oxd + x * csd + ps, 0, gapd, ch);
+    for (let y = 0; y <= rows; y++) g.fillRect(0, oyd + y * csd + ps, cw, gapd);
+    if (oxd > 0) g.fillRect(0, 0, oxd, ch);
+    if (oyd > 0) g.fillRect(0, 0, cw, oyd);
+  }
+
+  compute(t: number, sway = 0) {
+    const { rings, maxR, coreR, pulse, gain } = this.frame(t, sway);
+    const { dist, cheb, dith, mask, levels, rows, cols, buckets, counts } = this;
     counts.fill(0);
     for (let y = 0, i = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++, i++) {

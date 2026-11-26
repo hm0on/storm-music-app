@@ -1,0 +1,316 @@
+/* The ripple on the GPU, same look as RippleField (canvas 2D) but no per-cell JavaScript and no
+   pixel copies:
+   1. cell pass: one fragment per grid cell writes its level (and, in a second draw, its glow
+      colour) into tiny cols×rows textures — the rings come in as uniforms (≤ 16 per frame);
+   2. composite: any GL program that includes RIPPLE_GLSL can ask for `ripple(p)` at a device
+      pixel — crisp squares with hairline gaps over a smoothly upscaled glow.
+   The screen canvas and every glass lens own a RippleGPU, so a lens renders its backdrop itself
+   instead of reading pixels back from the screen canvas. */
+import type { Palette } from './palette';
+import { RippleModel, type FrameState, type RippleLayout } from './ripple';
+
+export const MAX_RINGS = 16;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+export const VERT = `
+attribute vec2 a_pos;
+varying vec2 v_uv;
+void main() {
+  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const CELL_FRAG = `
+precision highp float;
+uniform vec2 u_grid;
+uniform vec2 u_center;
+uniform vec4 u_ringA[${MAX_RINGS}]; // r, amp, thick, tail
+uniform vec4 u_ringB[${MAX_RINGS}]; // reach, lead, round, -
+uniform float u_count;
+uniform float u_maxR;
+uniform float u_coreR;
+uniform float u_pulse;
+uniform float u_gain;
+uniform float u_mode; // 0: level, 1: glow colour
+uniform vec4 u_glow3;
+uniform vec4 u_glow4;
+uniform sampler2D u_mask;
+uniform sampler2D u_bayer;
+
+void main() {
+  vec2 cell = floor(gl_FragCoord.xy);
+  vec2 dv = cell - u_center;
+  float d = length(dv);
+  float dq = max(abs(dv.x), abs(dv.y));
+  float band = 0.0;
+  float glow = 0.0;
+  if (dq < u_maxR) {
+    for (int i = 0; i < ${MAX_RINGS}; i++) {
+      if (float(i) >= u_count) break;
+      vec4 a = u_ringA[i];
+      vec4 b = u_ringB[i];
+      float e = a.x - (dq + (d - dq) * b.z);
+      if (e < -0.6 || e > b.x) continue;
+      if (e <= a.z) band = max(band, a.y * (e < b.y ? 1.0 : 0.64));
+      else glow = max(glow, a.y * 0.32 * exp(-(e - a.z) / a.w));
+    }
+  }
+  if (d <= u_coreR) {
+    float cv = d < 1.05 ? 0.5 + 0.5 * u_pulse : 0.25 + 0.75 * u_pulse * (d < 2.5 ? 1.0 : 0.5);
+    band = max(band, cv);
+  }
+  float m = texture2D(u_mask, (cell + 0.5) / u_grid).r * u_gain;
+  float lv = 0.0;
+  float bv = band * m;
+  if (bv >= 0.1) lv = clamp(floor(bv * 4.0 + 0.5), 1.0, 4.0);
+  if (lv == 0.0 && glow > 0.0) {
+    float dith = texture2D(u_bayer, (mod(cell, 4.0) + 0.5) / 4.0).r;
+    lv = min(floor(glow * m * 4.0 + dith), 1.0);
+  }
+  if (u_mode < 0.5) {
+    gl_FragColor = vec4(lv / 4.0, 0.0, 0.0, 1.0);
+  } else {
+    vec4 g = lv > 3.5 ? u_glow4 : lv > 2.5 ? u_glow3 : vec4(0.0);
+    gl_FragColor = vec4(g.rgb * g.a, g.a);
+  }
+}`;
+
+/** Include in a fragment shader to get `vec4 ripple(vec2 p)` (premultiplied) at device pixel p. */
+export const RIPPLE_GLSL = `
+uniform vec2 u_rOff;
+uniform float u_rCsd;
+uniform float u_rGap;
+uniform vec2 u_rGrid;
+uniform vec3 u_rL1;
+uniform vec3 u_rL2;
+uniform vec3 u_rL3;
+uniform vec3 u_rL4;
+uniform sampler2D u_rCells;
+uniform sampler2D u_rGlow;
+
+vec4 ripple(vec2 p) {
+  vec2 q = (p - u_rOff) / u_rCsd;
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= u_rGrid.x || q.y >= u_rGrid.y) return vec4(0.0);
+  vec4 col = texture2D(u_rGlow, q / u_rGrid);
+  vec2 cell = floor(q);
+  vec2 within = (p - u_rOff) - cell * u_rCsd;
+  if (within.x < u_rCsd - u_rGap && within.y < u_rCsd - u_rGap) {
+    float lv = floor(texture2D(u_rCells, (cell + 0.5) / u_rGrid).r * 4.0 + 0.5);
+    if (lv > 3.5) col = vec4(u_rL4, 1.0);
+    else if (lv > 2.5) col = vec4(u_rL3, 1.0);
+    else if (lv > 1.5) col = vec4(u_rL2, 1.0);
+    else if (lv > 0.5) col = vec4(u_rL1, 1.0);
+  }
+  return col;
+}`;
+
+const SCREEN_FRAG = `
+precision highp float;
+uniform vec2 u_canvas;
+${RIPPLE_GLSL}
+void main() {
+  gl_FragColor = ripple(vec2(gl_FragCoord.x, u_canvas.y - gl_FragCoord.y));
+}`;
+
+export const compileProgram = (gl: WebGLRenderingContext, vert: string, frag: string) => {
+  const sh = (type: number, src: string) => {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader error');
+    return s;
+  };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vert));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, frag));
+  gl.bindAttribLocation(prog, 0, 'a_pos');
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link error');
+  return prog;
+};
+
+/** A full-screen quad on attribute 0, shared by every program in a context. */
+export const quad = (gl: WebGLRenderingContext) => {
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+};
+
+export const makeTexture = (gl: WebGLRenderingContext, filter: number) => {
+  const tex = gl.createTexture()!;
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+};
+
+const unit = (c: number[] | null | undefined) => (c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0, 0, 0]);
+
+type Target = { tex: WebGLTexture; fbo: WebGLFramebuffer };
+
+/** The ripple's GPU resources in one GL context. */
+export class RippleGPU {
+  private gl: WebGLRenderingContext;
+  private cellProg: WebGLProgram;
+  private cu: Record<string, WebGLUniformLocation | null> = {};
+  private level: Target;
+  private glow: Target;
+  private mask: WebGLTexture;
+  private bayer: WebGLTexture;
+  private version = -1;
+  private cols = 0;
+  private rows = 0;
+
+  constructor(gl: WebGLRenderingContext) {
+    this.gl = gl;
+    this.cellProg = compileProgram(gl, VERT, CELL_FRAG);
+    for (const n of ['u_grid', 'u_center', 'u_ringA', 'u_ringB', 'u_count', 'u_maxR', 'u_coreR', 'u_pulse', 'u_gain', 'u_mode', 'u_glow3', 'u_glow4', 'u_mask', 'u_bayer']) {
+      this.cu[n] = gl.getUniformLocation(this.cellProg, n);
+    }
+    const target = (filter: number): Target => {
+      const tex = makeTexture(gl, filter);
+      const fbo = gl.createFramebuffer()!;
+      return { tex, fbo };
+    };
+    this.level = target(gl.NEAREST);
+    this.glow = target(gl.LINEAR);
+    this.mask = makeTexture(gl, gl.NEAREST);
+    this.bayer = makeTexture(gl, gl.NEAREST);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 4, 4, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE,
+      Uint8Array.from(BAYER.map((v) => Math.round(((v + 0.5) / 16) * 255))));
+  }
+
+  /* Grid size or text mask changed: resize the cell targets, upload the mask. */
+  private sync(model: RippleModel) {
+    const { gl } = this;
+    if (model.version === this.version) return;
+    this.version = model.version;
+    const { cols, rows } = model;
+    if (cols !== this.cols || rows !== this.rows) {
+      this.cols = cols;
+      this.rows = rows;
+      for (const t of [this.level, this.glow]) {
+        gl.bindTexture(gl.TEXTURE_2D, t.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const bytes = new Uint8Array(cols * rows);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.round(model.mask[i] * 255);
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, cols, rows, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+  }
+
+  /** Run the cell pass for this frame. */
+  update(model: RippleModel, frame: FrameState) {
+    const { gl, cu } = this;
+    this.sync(model);
+    if (!this.cols) return;
+    gl.useProgram(this.cellProg);
+    const a = new Float32Array(MAX_RINGS * 4);
+    const b = new Float32Array(MAX_RINGS * 4);
+    const rings = frame.rings.slice(0, MAX_RINGS);
+    rings.forEach((r, i) => {
+      a.set([r.r, r.amp, r.thick, r.tail], i * 4);
+      b.set([r.reach, r.lead, r.round, 0], i * 4);
+    });
+    gl.uniform2f(cu.u_grid, model.cols, model.rows);
+    gl.uniform2f(cu.u_center, model.ccx, model.ccy);
+    gl.uniform4fv(cu.u_ringA, a);
+    gl.uniform4fv(cu.u_ringB, b);
+    gl.uniform1f(cu.u_count, rings.length);
+    gl.uniform1f(cu.u_maxR, frame.maxR);
+    gl.uniform1f(cu.u_coreR, frame.coreR);
+    gl.uniform1f(cu.u_pulse, frame.pulse);
+    gl.uniform1f(cu.u_gain, frame.gain);
+    const g3 = model.palette.glow[3] ?? [0, 0, 0, 0];
+    const g4 = model.palette.glow[4] ?? [0, 0, 0, 0];
+    gl.uniform4f(cu.u_glow3, g3[0] / 255, g3[1] / 255, g3[2] / 255, g3[3] / 255);
+    gl.uniform4f(cu.u_glow4, g4[0] / 255, g4[1] / 255, g4[2] / 255, g4[3] / 255);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.mask);
+    gl.uniform1i(cu.u_mask, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.bayer);
+    gl.uniform1i(cu.u_bayer, 1);
+    gl.viewport(0, 0, model.cols, model.rows);
+    gl.disable(gl.BLEND);
+    for (const [mode, t] of [[0, this.level], [1, this.glow]] as const) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+      gl.uniform1f(cu.u_mode, mode);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** Point a program that includes RIPPLE_GLSL at this frame (uses texture units 0 and 1). */
+  bind(prog: WebGLProgram, model: RippleModel) {
+    const { gl } = this;
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    gl.uniform2f(u('u_rOff'), model.oxd, model.oyd);
+    gl.uniform1f(u('u_rCsd'), model.csd);
+    gl.uniform1f(u('u_rGap'), model.gapd);
+    gl.uniform2f(u('u_rGrid'), model.cols, model.rows);
+    const pal = (model.palette as Palette).rgb;
+    gl.uniform3fv(u('u_rL1'), unit(pal[1]));
+    gl.uniform3fv(u('u_rL2'), unit(pal[2]));
+    gl.uniform3fv(u('u_rL3'), unit(pal[3]));
+    gl.uniform3fv(u('u_rL4'), unit(pal[4]));
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.level.tex);
+    gl.uniform1i(u('u_rCells'), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.glow.tex);
+    gl.uniform1i(u('u_rGlow'), 1);
+  }
+}
+
+/** The screen ripple: same API as RippleField, drawn by the GPU. */
+export class RippleGLField extends RippleModel {
+  canvas: HTMLCanvasElement;
+  gl: WebGLRenderingContext;
+  gpu: RippleGPU;
+  private prog: WebGLProgram;
+  /** The last rendered frame, for the glass lenses to draw the same rings. */
+  lastFrame: FrameState | null = null;
+
+  constructor(canvas: HTMLCanvasElement) {
+    super();
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: false });
+    if (!gl) throw new Error('webgl unavailable');
+    this.canvas = canvas;
+    this.gl = gl;
+    quad(gl);
+    this.gpu = new RippleGPU(gl);
+    this.prog = compileProgram(gl, VERT, SCREEN_FRAG);
+  }
+
+  configure(layout: RippleLayout) {
+    super.configure(layout);
+    if (this.canvas.width !== this.cw) this.canvas.width = this.cw;
+    if (this.canvas.height !== this.ch) this.canvas.height = this.ch;
+  }
+
+  render(t: number, sway = 0) {
+    if (!this.preset || !this.cols) return;
+    const { gl } = this;
+    const frame = this.frame(t, sway);
+    this.lastFrame = frame;
+    this.gpu.update(this, frame);
+    gl.useProgram(this.prog);
+    this.gpu.bind(this.prog, this);
+    gl.uniform2f(gl.getUniformLocation(this.prog, 'u_canvas'), this.cw, this.ch);
+    gl.viewport(0, 0, this.cw, this.ch);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+}
