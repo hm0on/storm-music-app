@@ -10,6 +10,7 @@ import { Transport, type TransportRefs } from './Transport';
 import { WaveControl, type WaveRefs } from './WaveControl';
 import { useVisual, type LensHosts } from './useVisual';
 import { ArtistView } from './ArtistView';
+import { CollectionView } from './CollectionView';
 import { LibraryView, QueueView, SettingsView } from './Views';
 
 const IDLE_MS = 3000;
@@ -128,6 +129,8 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         {view === 'queue' && <QueueView />}
         {view === 'settings' && <SettingsView account={account} />}
         {view === 'artist' && <ArtistView />}
+        {view === 'album' && <CollectionView kind="album" />}
+        {view === 'playlist' && <CollectionView kind="playlist" />}
         <p className="sr-only" aria-live="polite">{track ? t('announce', track.title, track.artists.join(', ')) : ''}</p>
         <Search ref={searchRefs} onOpenChange={setSearchOpen} />
         {view === 'now' && <WaveControl ref={waveRefs} />}

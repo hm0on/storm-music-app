@@ -14,7 +14,7 @@ const engine = (): Engine => ({
 
 const source = () => ({
   wave: vi.fn(), waveMore: vi.fn(), likes: vi.fn(), search: vi.fn(), setLiked: vi.fn(), feedback: vi.fn(),
-  artist: vi.fn(), albumTracks: vi.fn(), dislike: vi.fn(), waveSettings: vi.fn(), lyrics: vi.fn(),
+  artist: vi.fn(), albumTracks: vi.fn(), dislike: vi.fn(), waveSettings: vi.fn(), lyrics: vi.fn(), playlists: vi.fn(), playlistTracks: vi.fn(), album: vi.fn(),
 }) as never;
 
 test('tells the OS what is playing and follows media keys', () => {

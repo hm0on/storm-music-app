@@ -1,0 +1,148 @@
+{
+ "invocationInfo": {
+  "req-id": "test",
+  "hostname": "test",
+  "exec-duration-millis": 19
+ },
+ "result": [
+  {
+   "owner": {
+    "uid": 1,
+    "login": "test",
+    "name": "test"
+   },
+   "playlistUuid": "test",
+   "available": true,
+   "uid": 1,
+   "kind": 1007,
+   "title": "Дорога",
+   "revision": 26,
+   "snapshot": 26,
+   "trackCount": 25,
+   "visibility": "private",
+   "collective": false,
+   "created": "2025-07-05T05:02:45+00:00",
+   "modified": "2025-07-05T05:08:14+00:00",
+   "isBanner": false,
+   "isPremiere": false,
+   "durationMs": 4398490,
+   "cover": {
+    "type": "mosaic",
+    "itemsUri": [
+     "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+     "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+     "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+     "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%"
+    ],
+    "custom": false
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+   "tags": [],
+   "customWave": {
+    "title": "Дорога",
+    "animationUrl": "https://music-custom-wave-media.s3.yandex.net/base.json",
+    "position": "default",
+    "header": "Моя волна по плейлисту",
+    "backgroundImageUrl": "avatars.mds.yandex.net/get-music-misc/28052/custom-wave-default-playlist-background.image/%%",
+    "squareAgentAnimation": "https://music-custom-wave-media.music.yandex.net/OLRwjRlyUe"
+   },
+   "derivedColors": {
+    "average": "#3c3c4d",
+    "waveText": "#c1c1ff",
+    "miniPlayer": "#aeaec0",
+    "accent": "#8c8ca5"
+   }
+  },
+  {
+   "owner": {
+    "uid": 1,
+    "login": "test",
+    "name": "test"
+   },
+   "playlistUuid": "test",
+   "available": true,
+   "uid": 1,
+   "kind": 1006,
+   "title": "Короче музыка",
+   "revision": 3,
+   "snapshot": 3,
+   "trackCount": 2,
+   "visibility": "public",
+   "collective": false,
+   "created": "2023-12-22T06:06:29+00:00",
+   "modified": "2024-03-02T13:30:08+00:00",
+   "isBanner": false,
+   "isPremiere": false,
+   "durationMs": 267080,
+   "cover": {
+    "type": "mosaic",
+    "itemsUri": [
+     "avatars.yandex.net/get-music-content/9867886/b5bbaefb.a.28421061-1/%%"
+    ],
+    "custom": false
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/9867886/b5bbaefb.a.28421061-1/%%",
+   "tags": [],
+   "customWave": {
+    "title": "Короче музыка",
+    "animationUrl": "https://music-custom-wave-media.s3.yandex.net/base.json",
+    "position": "default",
+    "header": "Моя волна по плейлисту",
+    "backgroundImageUrl": "avatars.mds.yandex.net/get-music-misc/28052/custom-wave-default-playlist-background.image/%%",
+    "squareAgentAnimation": "https://music-custom-wave-media.music.yandex.net/OLRwjRlyUe"
+   },
+   "derivedColors": {
+    "average": "#1b4a6f",
+    "waveText": "#c1e3ff",
+    "miniPlayer": "#73bffb",
+    "accent": "#37a4fa"
+   }
+  },
+  {
+   "owner": {
+    "uid": 1,
+    "login": "test",
+    "name": "test"
+   },
+   "playlistUuid": "test",
+   "available": true,
+   "uid": 1,
+   "kind": 1005,
+   "title": "Tracks",
+   "revision": 3,
+   "snapshot": 3,
+   "trackCount": 2,
+   "visibility": "private",
+   "collective": false,
+   "created": "2023-11-19T06:00:44+00:00",
+   "modified": "2023-11-19T06:01:10+00:00",
+   "isBanner": false,
+   "isPremiere": false,
+   "durationMs": 226940,
+   "cover": {
+    "type": "mosaic",
+    "itemsUri": [
+     "avatars.yandex.net/get-music-content/10092855/d8193a01.a.27819541-1/%%",
+     "avatars.yandex.net/get-music-content/10129881/09c7c8f0.a.28148946-1/%%"
+    ],
+    "custom": false
+   },
+   "ogImage": "avatars.yandex.net/get-music-content/10092855/d8193a01.a.27819541-1/%%",
+   "tags": [],
+   "customWave": {
+    "title": "Tracks",
+    "animationUrl": "https://music-custom-wave-media.s3.yandex.net/base.json",
+    "position": "default",
+    "header": "Моя волна по плейлисту",
+    "backgroundImageUrl": "avatars.mds.yandex.net/get-music-misc/28052/custom-wave-default-playlist-background.image/%%",
+    "squareAgentAnimation": "https://music-custom-wave-media.music.yandex.net/OLRwjRlyUe"
+   },
+   "derivedColors": {
+    "average": "#375837",
+    "waveText": "#c1ffc1",
+    "miniPlayer": "#a7c8a7",
+    "accent": "#81b081"
+   }
+  }
+ ]
+}

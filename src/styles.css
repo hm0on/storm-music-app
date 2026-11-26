@@ -1319,3 +1319,15 @@ svg .fill { fill: currentColor; stroke: none; }
 @media (prefers-reduced-motion: reduce) {
   .lyrics__list, .lyrics__line, .cover { transition: none; }
 }
+
+/* album / playlist page */
+.collection__cover {
+  flex: none;
+  width: clamp(120px, 14vw, 184px);
+  height: clamp(120px, 14vw, 184px);
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 60px -18px rgba(0, 0, 0, 0.9), 0 0 70px -20px var(--amber-glow, transparent);
+}
+.collection__title { font-size: clamp(32px, 4vw, 60px); }
+.lib--playlists { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 8px; }

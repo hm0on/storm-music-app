@@ -20,7 +20,7 @@ export type PlayContext =
   | { kind: 'wave'; sessionId: string; batchId: string }
   | { kind: 'list'; source: ListSource };
 
-export type ListSource = 'likes' | 'search' | 'artist' | 'album';
+export type ListSource = 'likes' | 'search' | 'artist' | 'album' | 'playlist' | 'history';
 
 export type Repeat = 'off' | 'all' | 'one';
 

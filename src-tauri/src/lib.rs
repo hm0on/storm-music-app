@@ -48,6 +48,9 @@ pub fn run() {
             commands::dislike,
             commands::wave_settings,
             commands::lyrics,
+            commands::playlists,
+            commands::playlist_tracks,
+            commands::album,
             media::media_update,
             commands::stream_base,
         ])

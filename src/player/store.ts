@@ -5,9 +5,10 @@ import type { Engine, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
 
-export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, WaveSettings, WaveOption } from './ports';
+export type { Engine, Source, WaveEvent, Artist, ArtistPage, Album, AlbumPage, Playlist, WaveSettings, WaveOption } from './ports';
 
-export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist';
+export type View = 'now' | 'library' | 'queue' | 'settings' | 'artist' | 'album' | 'playlist';
+const PAGES: View[] = ['artist', 'album', 'playlist'];
 export type Lang = 'en' | 'ru';
 export type Intensity = 'calm' | 'normal' | 'vivid';
 export type ColorMode = 'cover' | 'amber';
@@ -35,6 +36,10 @@ export type PlayerState = {
   toast: string | null;
   /** The artist page being shown (view 'artist'). */
   artistId: string | null;
+  albumId: string | null;
+  playlistKind: string | null;
+  /** Recently played, newest first (kept on this computer). */
+  history: Track[];
   /** Chosen wave settings, one seed per group (activity, diversity, moodEnergy, language). */
   waveOptions: Record<string, string>;
   /** Synced lyrics shown next to the cover. */
@@ -44,6 +49,8 @@ export type PlayerState = {
   playList(tracks: Track[], index: number, source: ListSource): void;
   playAlbum(albumId: string): Promise<void>;
   openArtist(id: string): void;
+  openAlbum(id: string): void;
+  openPlaylist(kind: string): void;
   /** Leave the artist page for the view it was opened from. */
   goBack(): void;
   togglePlay(): void;
@@ -88,7 +95,8 @@ export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: 
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history' };
+const HISTORY_SIZE = 50;
 const WAVE_GROUPS = ['activity', 'diversity', 'moodEnergy', 'language'];
 export const MY_WAVE = 'user:onyourwave';
 const pick = <T extends string>(v: string | null | undefined, allowed: readonly T[], fallback: T): T =>
@@ -109,6 +117,14 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       return v && typeof v === 'object' ? (v as Record<string, string>) : {};
     } catch {
       return {};
+    }
+  })();
+  const storedHistory = (() => {
+    try {
+      const v = JSON.parse(get(KEYS.history) ?? '[]');
+      return Array.isArray(v) ? (v as Track[]) : [];
+    } catch {
+      return [];
     }
   })();
   const waveSeeds = (opts: Record<string, string>) => [MY_WAVE, ...WAVE_GROUPS.map((g) => opts[g]).filter(Boolean)];
@@ -143,8 +159,15 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
     };
 
     /* Make `q` current: load its track, start playing, preload the next one. */
+    const remember = (t: Track) => {
+      const history = [t, ...getState().history.filter((x) => x.id !== t.id)].slice(0, HISTORY_SIZE);
+      set({ history });
+      put(KEYS.history, JSON.stringify(history));
+    };
+
     const enter = (q: QueueState, { autoplay = true } = {}) => {
       set({ queue: q, elapsed: 0, playing: autoplay ? true : getState().playing });
+      remember(current(q));
       if (q.context.kind === 'wave') {
         source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
       }
@@ -211,6 +234,9 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       likes: null,
       toast: null,
       artistId: null,
+      albumId: null,
+      playlistKind: null,
+      history: storedHistory,
       waveOptions: storedWave,
       lyricsOpen: get(KEYS.lyrics) === 'on',
 
@@ -235,9 +261,18 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       },
 
       openArtist(id) {
-        const { view } = getState();
-        if (view !== 'artist') backView = view;
+        if (!PAGES.includes(getState().view)) backView = getState().view;
         set({ view: 'artist', artistId: id });
+      },
+
+      openAlbum(id) {
+        if (!PAGES.includes(getState().view)) backView = getState().view;
+        set({ view: 'album', albumId: id });
+      },
+
+      openPlaylist(kind) {
+        if (!PAGES.includes(getState().view)) backView = getState().view;
+        set({ view: 'playlist', playlistKind: kind });
       },
 
       goBack() {

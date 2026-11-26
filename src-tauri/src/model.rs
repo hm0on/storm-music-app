@@ -122,3 +122,21 @@ pub struct WaveSettings {
     pub activities: Vec<WaveOption>,
     pub groups: Vec<WaveGroup>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Playlist {
+    pub kind: String,
+    pub title: String,
+    pub track_count: Option<u32>,
+    pub cover_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlbumPage {
+    pub album: Album,
+    pub artists: Vec<String>,
+    pub artist_ids: Vec<String>,
+    pub tracks: Vec<Track>,
+}

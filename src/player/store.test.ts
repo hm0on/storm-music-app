@@ -35,6 +35,9 @@ const fakeSource = (batches: Track[][]) => {
     albumTracks: vi.fn(async () => [tr('t1'), tr('t2'), tr('t3')]),
     dislike: vi.fn(async () => {}),
     lyrics: vi.fn(async () => null),
+    playlists: vi.fn(async () => []),
+    playlistTracks: vi.fn(async () => []),
+    album: vi.fn(async () => { throw new Error('unused'); }),
     waveSettings: vi.fn(async () => ({ activities: [], groups: [] })),
     setLiked: vi.fn(async () => {}),
     feedback: (e: WaveEvent) => { events.push(e); },
@@ -322,5 +325,30 @@ describe('lyrics toggle', () => {
     expect(store.getState().lyricsOpen).toBe(false);
     store.getState().toggleLyrics();
     expect(createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage }).getState().lyricsOpen).toBe(true);
+  });
+});
+
+describe('albums, playlists, history', () => {
+  test('album and playlist pages open like the artist page and go back', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().setView('library');
+    store.getState().openPlaylist('1007');
+    expect(store.getState()).toMatchObject({ view: 'playlist', playlistKind: '1007' });
+    store.getState().openAlbum('42');
+    expect(store.getState()).toMatchObject({ view: 'album', albumId: '42' });
+    store.getState().goBack();
+    expect(store.getState().view).toBe('library');
+  });
+
+  test('history keeps the latest tracks first, once each, and survives a restart', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    store.getState().playList([tr('a'), tr('b'), tr('c')], 0, 'likes');
+    store.getState().nextTrack();
+    store.getState().jumpTo(0);
+    expect(store.getState().history.map((t) => t.id)).toEqual(['a', 'b']);
+    const again = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    expect(again.getState().history.map((t) => t.id)).toEqual(['a', 'b']);
   });
 });

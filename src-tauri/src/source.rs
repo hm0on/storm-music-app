@@ -6,7 +6,7 @@ use std::sync::{Arc, RwLock};
 use async_trait::async_trait;
 
 use crate::error::CoreResult;
-use crate::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
+use crate::model::{Account, AlbumPage, ArtistPage, Playlist, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
 use crate::yandex::client::YandexClient;
 
 pub const DEFAULT_WAVE: &str = "user:onyourwave";
@@ -22,6 +22,9 @@ pub trait Source: Send + Sync {
     async fn search(&self, q: &str) -> CoreResult<SearchResult>;
     async fn artist(&self, id: &str) -> CoreResult<ArtistPage>;
     async fn dislike(&self, id: &str) -> CoreResult<()>;
+    async fn playlists(&self) -> CoreResult<Vec<Playlist>>;
+    async fn playlist_tracks(&self, kind: &str) -> CoreResult<Vec<Track>>;
+    async fn album(&self, id: &str) -> CoreResult<AlbumPage>;
     async fn lyrics(&self, id: &str) -> CoreResult<Option<String>>;
     async fn wave_settings(&self) -> CoreResult<WaveSettings>;
     async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>>;
@@ -115,6 +118,18 @@ impl Source for YandexSource {
 
     async fn lyrics(&self, id: &str) -> CoreResult<Option<String>> {
         self.client.lyrics(id).await
+    }
+
+    async fn playlists(&self) -> CoreResult<Vec<Playlist>> {
+        self.client.playlists(self.uid().await?).await
+    }
+
+    async fn playlist_tracks(&self, kind: &str) -> CoreResult<Vec<Track>> {
+        self.client.playlist_tracks(self.uid().await?, kind, &self.liked()).await
+    }
+
+    async fn album(&self, id: &str) -> CoreResult<AlbumPage> {
+        self.client.album_page(id, &self.liked()).await
     }
 
     async fn album_tracks(&self, id: &str) -> CoreResult<Vec<Track>> {

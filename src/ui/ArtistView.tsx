@@ -93,7 +93,7 @@ export const ArtistView = () => {
               <ul className="lib">
                 {page.albums.map((a) => (
                   <li key={a.id}>
-                    <button className="tile" type="button" aria-label={t('playAlbum', a.title)} onClick={() => void s().playAlbum(a.id)}>
+                    <button className="tile" type="button" aria-label={t('openAlbum', a.title)} onClick={() => s().openAlbum(a.id)}>
                       <Avatar url={a.coverUrl} className="tile__art" />
                       <span className="tile__title">{a.title}</span>
                       <span className="tile__artist">{albumMeta(a)}</span>

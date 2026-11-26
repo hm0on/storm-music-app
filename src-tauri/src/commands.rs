@@ -6,7 +6,7 @@ use tauri::State;
 use tokio::sync::Mutex;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, ArtistPage, SearchResult, Track, WaveBatch, WaveEvent, WaveSettings};
+use crate::model::{Account, AlbumPage, ArtistPage, Playlist, SearchResult, Track, WaveBatch, WaveEvent, WaveSettings};
 use crate::source::{Source, YandexSource};
 use crate::yandex::auth::{self, AuthPoll, DeviceCode, PendingCode, TokenStore, OAUTH_BASE};
 use crate::yandex::client::YandexClient;
@@ -127,6 +127,21 @@ pub async fn artist(state: State<'_, AppState>, id: String) -> CoreResult<Artist
 #[tauri::command]
 pub async fn dislike(state: State<'_, AppState>, id: String) -> CoreResult<()> {
     guard(&state, state.source.dislike(&id).await).await
+}
+
+#[tauri::command]
+pub async fn playlists(state: State<'_, AppState>) -> CoreResult<Vec<Playlist>> {
+    guard(&state, state.source.playlists().await).await
+}
+
+#[tauri::command]
+pub async fn playlist_tracks(state: State<'_, AppState>, kind: String) -> CoreResult<Vec<Track>> {
+    guard(&state, state.source.playlist_tracks(&kind).await).await
+}
+
+#[tauri::command]
+pub async fn album(state: State<'_, AppState>, id: String) -> CoreResult<AlbumPage> {
+    guard(&state, state.source.album(&id).await).await
 }
 
 #[tauri::command]

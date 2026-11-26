@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { Playlist } from '../player/ports';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
 import type { ColorMode, Intensity, Lang, Quality, VisualStyle } from '../player/store';
@@ -12,16 +13,36 @@ export const LibraryView = () => {
   const { store } = useApp();
   const t = useT();
   const likes = usePlayer((s) => s.likes);
+  const history = usePlayer((s) => s.history);
   const queue = usePlayer((s) => s.queue);
   const currentId = queue ? current(queue).id : null;
+  const { source } = useApp();
+  const [playlists, setPlaylists] = useState<Playlist[] | null>(null);
   useEffect(() => { if (!store.getState().likes) void store.getState().loadLikes(); }, [store]);
+  useEffect(() => { source.playlists().then(setPlaylists).catch((e) => store.getState().fail(e)); }, [source, store]);
 
   return (
     <section className="view" data-view="library" aria-labelledby="h-library">
       <header className="view__head">
         <h2 className="view__title" id="h-library">{t('library')}</h2>
-        <p className="view__sub">{likes ? t('tracksCount', likes.length) : t('loading')}</p>
       </header>
+      {playlists && playlists.length > 0 && (
+        <>
+          <p className="view__label">{t('playlists')}</p>
+          <ul className="lib lib--playlists">
+            {playlists.map((p) => (
+              <li key={p.kind}>
+                <button className="tile" type="button" aria-label={t('openPlaylist', p.title)} onClick={() => store.getState().openPlaylist(p.kind)}>
+                  {p.coverUrl ? <img className="tile__art" src={p.coverUrl} alt="" loading="lazy" draggable={false} /> : <span className="tile__art art-empty" />}
+                  <span className="tile__title">{p.title}</span>
+                  <span className="tile__artist">{p.trackCount !== null ? t('tracksCount', p.trackCount) : ''}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="view__label">{t('likedTracks')} · {likes ? likes.length : '…'}</p>
       <ul className="lib">
         {(likes ?? []).map((tr, i) => (
           <li key={tr.id}>
@@ -34,6 +55,14 @@ export const LibraryView = () => {
           </li>
         ))}
       </ul>
+      <p className="view__label">{t('history')}</p>
+      {history.length ? (
+        <ol className="rows">
+          {history.slice(0, 20).map((tr, i) => (
+            <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => store.getState().playList(history, i, 'history')} />
+          ))}
+        </ol>
+      ) : <p className="rows__empty">{t('historyEmpty')}</p>}
     </section>
   );
 };

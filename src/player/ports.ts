@@ -23,6 +23,9 @@ export type WaveEvent = {
   playedSec?: number;
 };
 
+export type Playlist = { kind: string; title: string; trackCount: number | null; coverUrl: string | null };
+export type AlbumPage = { album: Album; artists: string[]; artistIds: string[]; tracks: Track[] };
+
 export type WaveOption = { seed: string; name: string };
 export type WaveSettings = { activities: WaveOption[]; groups: { key: string; name: string; options: WaveOption[] }[] };
 
@@ -40,6 +43,9 @@ export interface Source {
   dislike(t: Track): Promise<void>;
   /** Synced lyrics (LRC text) or null when the track has none. */
   lyrics(id: string): Promise<string | null>;
+  playlists(): Promise<Playlist[]>;
+  playlistTracks(kind: string): Promise<Track[]>;
+  album(id: string): Promise<AlbumPage>;
   waveSettings(): Promise<WaveSettings>;
   albumTracks(id: string): Promise<Track[]>;
 }

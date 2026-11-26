@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::error::{CoreError, CoreResult};
-use crate::model::{Account, Album, Artist, ArtistPage, SearchResult, StreamInfo, Track, TrackParams, WaveBatch, WaveGroup, WaveOption, WaveSettings};
+use crate::model::{Account, Album, AlbumPage, Artist, ArtistPage, Playlist, SearchResult, StreamInfo, Track, TrackParams, WaveBatch, WaveGroup, WaveOption, WaveSettings};
 
 const COVER_SIZE: &str = "400x400";
 
@@ -183,6 +183,36 @@ pub fn parse_wave_settings(v: &Value) -> CoreResult<WaveSettings> {
 /// `tracks/{id}/lyrics`: where the LRC text can be downloaded.
 pub fn parse_lyrics_url(v: &Value) -> CoreResult<String> {
     result(v)?.get("downloadUrl").and_then(Value::as_str).map(str::to_string).ok_or_else(|| bad("no downloadUrl"))
+}
+
+/// `users/{uid}/playlists/list`.
+pub fn parse_playlists(v: &Value) -> CoreResult<Vec<Playlist>> {
+    Ok(result(v)?.as_array().ok_or_else(|| bad("playlists"))?.iter().filter_map(|p| Some(Playlist {
+        kind: id_of(p.get("kind")?)?,
+        title: p.get("title")?.as_str()?.to_string(),
+        track_count: p.get("trackCount").and_then(Value::as_u64).map(|n| n as u32),
+        cover_url: p.pointer("/cover/uri").or_else(|| p.pointer("/cover/itemsUri/0")).and_then(Value::as_str).map(cover_url),
+    })).collect())
+}
+
+/// `users/{uid}/playlists/{kind}`: tracks are wrapped as `{ id, track }` items.
+pub fn parse_playlist_tracks(v: &Value, liked: &HashSet<String>) -> CoreResult<Vec<Track>> {
+    let items = result(v)?.get("tracks").and_then(Value::as_array).ok_or_else(|| bad("no tracks"))?;
+    Ok(items.iter().filter_map(|it| track_from(it.get("track")?, liked)).collect())
+}
+
+/// `albums/{id}/with-tracks`: header and tracks.
+pub fn parse_album_page(v: &Value, liked: &HashSet<String>) -> CoreResult<AlbumPage> {
+    let r = result(v)?;
+    let (artists, artist_ids) = r.get("artists").and_then(Value::as_array).map(|a| {
+        a.iter().filter_map(|x| Some((x.get("name")?.as_str()?.to_string(), id_of(x.get("id")?)?))).unzip()
+    }).unwrap_or_default();
+    Ok(AlbumPage {
+        album: album_from(r).ok_or_else(|| bad("album"))?,
+        artists,
+        artist_ids,
+        tracks: parse_album_tracks(v, liked)?,
+    })
 }
 
 pub fn parse_file_info(v: &Value) -> CoreResult<StreamInfo> {

@@ -1,0 +1,645 @@
+{
+ "invocationInfo": {
+  "req-id": "test",
+  "hostname": "test",
+  "exec-duration-millis": 53
+ },
+ "result": {
+  "owner": {
+   "uid": 1,
+   "login": "test",
+   "name": "test"
+  },
+  "available": true,
+  "uid": 1,
+  "kind": 1007,
+  "title": "Дорога",
+  "revision": 26,
+  "snapshot": 26,
+  "trackCount": 25,
+  "visibility": "private",
+  "collective": false,
+  "created": "2025-07-05T05:02:45+00:00",
+  "modified": "2025-07-05T05:08:14+00:00",
+  "isBanner": false,
+  "isPremiere": false,
+  "durationMs": 4398490,
+  "cover": {
+   "type": "mosaic",
+   "itemsUri": [
+    "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+    "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+    "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+    "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%"
+   ],
+   "custom": false
+  },
+  "ogImage": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+  "tracks": [
+   {
+    "id": 80493478,
+    "originalIndex": 0,
+    "timestamp": "2025-07-05T05:08:14+00:00",
+    "track": {
+     "id": "80493478",
+     "realId": "80493478",
+     "title": "Shy Away",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "disclaimers": [],
+     "storageDir": "",
+     "durationMs": 175040,
+     "fileSize": 0,
+     "r128": {
+      "i": -7.42,
+      "tp": -0.07
+     },
+     "fade": {
+      "inStart": 0.2,
+      "inStop": 1.5,
+      "outStart": 170.9,
+      "outStop": 172.9
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "id": 792433,
+       "name": "twenty one pilots",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-artist-photos",
+        "uri": "avatars.yandex.net/get-music-content/16450533/d5662f3b.p.792433/%%",
+        "prefix": "d5662f3b.p.792433/"
+       },
+       "genres": [],
+       "disclaimers": [],
+       "cutoutCover": {
+        "uri": "avatars.yandex.net/get-music-content/20031403/29ee3295.c.100685/%%"
+       }
+      }
+     ],
+     "albums": [
+      {
+       "id": 19482209,
+       "title": "Scaled And Icy",
+       "metaType": "music",
+       "version": "Livestream Version",
+       "year": 2021,
+       "releaseDate": "2021-11-19T00:00:00+03:00",
+       "coverUri": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%"
+       },
+       "ogImage": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+       "genre": "indie",
+       "trackCount": 21,
+       "likesCount": 13100,
+       "recent": false,
+       "veryImportant": false,
+       "artists": [
+        {
+         "id": 792433,
+         "name": "twenty one pilots",
+         "various": false,
+         "composer": false,
+         "available": true,
+         "cover": {
+          "type": "from-artist-photos",
+          "uri": "avatars.yandex.net/get-music-content/16450533/d5662f3b.p.792433/%%",
+          "prefix": "d5662f3b.p.792433/"
+         },
+         "genres": [],
+         "disclaimers": [],
+         "cutoutCover": {
+          "uri": "avatars.yandex.net/get-music-content/20031403/29ee3295.c.100685/%%"
+         }
+        }
+       ],
+       "labels": [
+        {
+         "id": 271419,
+         "name": "Fueled By Ramen"
+        }
+       ],
+       "available": true,
+       "availableForPremiumUsers": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForMobile": true,
+       "availablePartially": false,
+       "bests": [
+        83407676,
+        80493478,
+        83407683
+       ],
+       "disclaimers": [],
+       "hasTrailer": false,
+       "trackPosition": {
+        "volume": 1,
+        "index": 3
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+     "derivedColors": {
+      "average": "#3c3c4d",
+      "waveText": "#c1c1ff",
+      "miniPlayer": "#aeaec0",
+      "accent": "#8c8ca5"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/5496390/f2d17002.a.19482209-1/%%",
+     "lyricsAvailable": true,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": true,
+      "hasAvailableTextLyrics": true
+     },
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "recent": false,
+    "originalShuffleIndex": 0
+   },
+   {
+    "id": 139141279,
+    "originalIndex": 1,
+    "timestamp": "2025-07-05T05:07:03+00:00",
+    "track": {
+     "id": "139141279",
+     "realId": "139141279",
+     "title": "Russian Summer",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "disclaimers": [],
+     "storageDir": "",
+     "durationMs": 131400,
+     "fileSize": 0,
+     "r128": {
+      "i": -7.23,
+      "tp": -0.02
+     },
+     "fade": {
+      "inStart": 0.5,
+      "inStop": 3.6,
+      "outStart": 126.4,
+      "outStop": 130.0
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "id": 13353777,
+       "name": "Past Day",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-artist-photos",
+        "uri": "avatars.yandex.net/get-music-content/5314916/085f7468.p.13353777/%%",
+        "prefix": "085f7468.p.13353777/"
+       },
+       "genres": [],
+       "disclaimers": [],
+       "cutoutCover": {
+        "uri": "avatars.yandex.net/get-music-content/20855185/04af6a23.c.1063871/%%"
+       }
+      }
+     ],
+     "albums": [
+      {
+       "id": 36619490,
+       "title": "Russian Summer",
+       "metaType": "music",
+       "year": 2025,
+       "releaseDate": "2025-05-23T00:00:00+03:00",
+       "coverUri": "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%"
+       },
+       "ogImage": "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+       "genre": "alternative",
+       "trackCount": 4,
+       "likesCount": 1029,
+       "recent": false,
+       "veryImportant": false,
+       "artists": [
+        {
+         "id": 13353777,
+         "name": "Past Day",
+         "various": false,
+         "composer": false,
+         "available": true,
+         "cover": {
+          "type": "from-artist-photos",
+          "uri": "avatars.yandex.net/get-music-content/5314916/085f7468.p.13353777/%%",
+          "prefix": "085f7468.p.13353777/"
+         },
+         "genres": [],
+         "disclaimers": [],
+         "cutoutCover": {
+          "uri": "avatars.yandex.net/get-music-content/20855185/04af6a23.c.1063871/%%"
+         }
+        }
+       ],
+       "labels": [
+        {
+         "id": 968586,
+         "name": "Maschina Records"
+        }
+       ],
+       "available": true,
+       "availableForPremiumUsers": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForMobile": true,
+       "availablePartially": false,
+       "bests": [
+        139141279
+       ],
+       "disclaimers": [],
+       "hasTrailer": false,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+     "derivedColors": {
+      "average": "#281e14",
+      "waveText": "#ffe0c1",
+      "miniPlayer": "#cfb79f",
+      "accent": "#bb9977"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/14304155/435637b5.a.36619490-1/%%",
+     "lyricsAvailable": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "recent": false,
+    "originalShuffleIndex": 1
+   },
+   {
+    "id": 45411759,
+    "originalIndex": 2,
+    "timestamp": "2025-07-05T05:06:30+00:00",
+    "track": {
+     "id": "45411759",
+     "realId": "45411759",
+     "title": "Late Night",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "disclaimers": [],
+     "storageDir": "",
+     "durationMs": 228590,
+     "fileSize": 0,
+     "r128": {
+      "i": -7.28,
+      "tp": 0.29
+     },
+     "fade": {
+      "inStart": 0.1,
+      "inStop": 1.5,
+      "outStart": 222.5,
+      "outStop": 227.5
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "id": 3278497,
+       "name": "ODESZA",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-artist-photos",
+        "uri": "avatars.yandex.net/get-music-content/5413882/ea41b366.p.3278497/%%",
+        "prefix": "ea41b366.p.3278497/"
+       },
+       "genres": [],
+       "disclaimers": [],
+       "cutoutCover": {
+        "uri": "avatars.yandex.net/get-music-content/18132539/8ac0432c.c.98173/%%"
+       }
+      }
+     ],
+     "albums": [
+      {
+       "id": 6093429,
+       "title": "A Moment Apart",
+       "metaType": "music",
+       "contentWarning": "explicit",
+       "year": 2017,
+       "releaseDate": "2017-09-08T00:00:00+03:00",
+       "coverUri": "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%"
+       },
+       "ogImage": "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+       "genre": "electronics",
+       "trackCount": 16,
+       "likesCount": 1160,
+       "recent": false,
+       "veryImportant": false,
+       "artists": [
+        {
+         "id": 3278497,
+         "name": "ODESZA",
+         "various": false,
+         "composer": false,
+         "available": true,
+         "cover": {
+          "type": "from-artist-photos",
+          "uri": "avatars.yandex.net/get-music-content/5413882/ea41b366.p.3278497/%%",
+          "prefix": "ea41b366.p.3278497/"
+         },
+         "genres": [],
+         "disclaimers": [],
+         "cutoutCover": {
+          "uri": "avatars.yandex.net/get-music-content/18132539/8ac0432c.c.98173/%%"
+         }
+        }
+       ],
+       "labels": [
+        {
+         "id": 612612,
+         "name": "Foreign Family Collective"
+        },
+        {
+         "id": 157773,
+         "name": "Counter"
+        }
+       ],
+       "available": true,
+       "availableForPremiumUsers": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForMobile": true,
+       "availablePartially": false,
+       "bests": [
+        45411767,
+        45411759,
+        45411752
+       ],
+       "disclaimers": [
+        "explicit",
+        "exclamationIcon:671a23afcec5646906723a52",
+        "descriptionText:67370c8e13b92b0a60256675"
+       ],
+       "hasTrailer": false,
+       "trackPosition": {
+        "volume": 1,
+        "index": 6
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+     "derivedColors": {
+      "average": "#0d2632",
+      "waveText": "#c1eaff",
+      "miniPlayer": "#8fc4df",
+      "accent": "#5facd2"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/14299670/aefbb57c.a.6093429-2/%%",
+     "lyricsAvailable": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": false,
+      "hasAvailableTextLyrics": false
+     },
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "recent": false,
+    "originalShuffleIndex": 2
+   },
+   {
+    "id": 70432256,
+    "originalIndex": 3,
+    "timestamp": "2025-07-05T05:06:21+00:00",
+    "track": {
+     "id": "70432256",
+     "realId": "70432256",
+     "title": "Head Under Water",
+     "major": {
+      "id": 0,
+      "name": "-"
+     },
+     "available": true,
+     "availableForPremiumUsers": true,
+     "availableFullWithoutPermission": false,
+     "availableForOptions": [
+      "bookmate"
+     ],
+     "disclaimers": [],
+     "storageDir": "",
+     "durationMs": 165240,
+     "fileSize": 0,
+     "r128": {
+      "i": -9.04,
+      "tp": -0.3
+     },
+     "fade": {
+      "inStart": 0.1,
+      "inStop": 1.5,
+      "outStart": 162.3,
+      "outStop": 162.6
+     },
+     "previewDurationMs": 30000,
+     "artists": [
+      {
+       "id": 7706191,
+       "name": "Bless You",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-album-cover",
+        "uri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+        "prefix": "61fdb0bf.a.11896020-1"
+       },
+       "genres": [],
+       "disclaimers": []
+      },
+      {
+       "id": 4187345,
+       "name": "Lost Boy",
+       "various": false,
+       "composer": false,
+       "available": true,
+       "cover": {
+        "type": "from-album-cover",
+        "uri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+        "prefix": "61fdb0bf.a.11896020-1"
+       },
+       "genres": [],
+       "disclaimers": []
+      }
+     ],
+     "albums": [
+      {
+       "id": 11896020,
+       "title": "Head Under Water",
+       "type": "single",
+       "metaType": "music",
+       "year": 2020,
+       "releaseDate": "2020-09-11T00:00:00+03:00",
+       "coverUri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+       "cover": {
+        "uri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%"
+       },
+       "ogImage": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+       "genre": "house",
+       "trackCount": 1,
+       "likesCount": 37,
+       "recent": false,
+       "veryImportant": false,
+       "artists": [
+        {
+         "id": 7706191,
+         "name": "Bless You",
+         "various": false,
+         "composer": false,
+         "available": true,
+         "cover": {
+          "type": "from-album-cover",
+          "uri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+          "prefix": "61fdb0bf.a.11896020-1"
+         },
+         "genres": [],
+         "disclaimers": []
+        },
+        {
+         "id": 4187345,
+         "name": "Lost Boy",
+         "various": false,
+         "composer": false,
+         "available": true,
+         "cover": {
+          "type": "from-album-cover",
+          "uri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+          "prefix": "61fdb0bf.a.11896020-1"
+         },
+         "genres": [],
+         "disclaimers": []
+        }
+       ],
+       "labels": [
+        {
+         "id": 1275603,
+         "name": "One Seven"
+        }
+       ],
+       "available": true,
+       "availableForPremiumUsers": true,
+       "availableForOptions": [
+        "bookmate"
+       ],
+       "availableForMobile": true,
+       "availablePartially": false,
+       "bests": [],
+       "disclaimers": [],
+       "hasTrailer": false,
+       "trackPosition": {
+        "volume": 1,
+        "index": 1
+       }
+      }
+     ],
+     "coverUri": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+     "derivedColors": {
+      "average": "#0c2033",
+      "waveText": "#c1e0ff",
+      "miniPlayer": "#82b7ed",
+      "accent": "#4c99e5"
+     },
+     "ogImage": "avatars.yandex.net/get-music-content/2357076/61fdb0bf.a.11896020-1/%%",
+     "lyricsAvailable": false,
+     "type": "music",
+     "rememberPosition": false,
+     "trackSharingFlag": "COVER_ONLY",
+     "lyricsInfo": {
+      "hasAvailableSyncLyrics": true,
+      "hasAvailableTextLyrics": true
+     },
+     "trackSource": "OWN",
+     "specialAudioResources": [
+      "smart_preview"
+     ]
+    },
+    "recent": false,
+    "originalShuffleIndex": 3
+   }
+  ],
+  "tags": [],
+  "likesCount": 0,
+  "customWave": {
+   "title": "Дорога",
+   "animationUrl": "https://music-custom-wave-media.s3.yandex.net/base.json",
+   "position": "default",
+   "header": "Моя волна по плейлисту",
+   "backgroundImageUrl": "avatars.mds.yandex.net/get-music-misc/28052/custom-wave-default-playlist-background.image/%%",
+   "squareAgentAnimation": "https://music-custom-wave-media.music.yandex.net/OLRwjRlyUe"
+  },
+  "pager": {
+   "total": 25,
+   "page": 0,
+   "perPage": 25
+  },
+  "hasTrailer": true,
+  "trailer": {
+   "available": true
+  },
+  "derivedColors": {
+   "average": "#3c3c4d",
+   "waveText": "#c1c1ff",
+   "miniPlayer": "#aeaec0",
+   "accent": "#8c8ca5"
+  }
+ }
+}

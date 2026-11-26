@@ -158,3 +158,31 @@ fn lyrics_response_points_at_the_lrc_file() {
     use storm_lib::yandex::models::parse_lyrics_url;
     assert_eq!(parse_lyrics_url(&fixture("track_lyrics")).unwrap(), "https://example.invalid/lyrics.lrc");
 }
+
+#[test]
+fn playlists_list_with_covers() {
+    use storm_lib::yandex::models::parse_playlists;
+    let lists = parse_playlists(&fixture("playlists_list")).unwrap();
+    assert_eq!(lists.len(), 3);
+    assert_eq!(lists[0].title, "Дорога");
+    assert_eq!(lists[0].kind, "1007");
+    assert_eq!(lists[0].track_count, Some(25));
+    assert!(lists[0].cover_url.as_deref().unwrap().starts_with("https://"));
+}
+
+#[test]
+fn playlist_tracks_unwrap_items() {
+    use storm_lib::yandex::models::parse_playlist_tracks;
+    let tracks = parse_playlist_tracks(&fixture("playlist"), &Default::default()).unwrap();
+    assert_eq!(tracks.len(), 4);
+    assert!(tracks.iter().all(|t| !t.title.is_empty()));
+}
+
+#[test]
+fn album_page_has_header_and_tracks() {
+    use storm_lib::yandex::models::parse_album_page;
+    let page = parse_album_page(&fixture("album_with_tracks"), &Default::default()).unwrap();
+    assert_eq!(page.album.title, "will we be okay? (Slowed)");
+    assert_eq!(page.artists, vec!["Lovi"]);
+    assert_eq!(page.tracks.len(), 2);
+}

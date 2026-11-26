@@ -91,6 +91,22 @@ export class FakeSource implements Source {
 
   async albumTracks() { return this.tracks.slice(2, 6); }
 
+  async playlists() {
+    return [
+      { kind: '1', title: 'Дорога', trackCount: 5, coverUrl: this.tracks[3].coverUrl },
+      { kind: '2', title: 'Ночное', trackCount: 4, coverUrl: this.tracks[7].coverUrl },
+      { kind: '3', title: 'Для игр', trackCount: 3, coverUrl: this.tracks[6].coverUrl },
+    ];
+  }
+
+  async playlistTracks(kind: string) { return this.tracks.slice(Number(kind), Number(kind) + 5); }
+
+  async album(id: string) {
+    const i = Number(id.replace('album-', '')) || 0;
+    const t = this.tracks[i % this.tracks.length];
+    return { album: { id, title: t.title, year: 2026 - i, coverUrl: t.coverUrl, trackCount: 4, kind: null }, artists: t.artists, artistIds: t.artistIds, tracks: this.tracks.slice(i, i + 4) };
+  }
+
   async dislike() {}
 
   async lyrics(id: string) {

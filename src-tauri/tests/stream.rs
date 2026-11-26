@@ -10,7 +10,7 @@ use axum::{
     Router,
 };
 use storm_lib::error::CoreResult;
-use storm_lib::model::{Account, ArtistPage, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
+use storm_lib::model::{Account, AlbumPage, ArtistPage, Playlist, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
 use storm_lib::source::Source;
 use storm_lib::stream;
 
@@ -35,6 +35,9 @@ impl Source for FakeSource {
     async fn album_tracks(&self, _: &str) -> CoreResult<Vec<Track>> { unimplemented!() }
     async fn dislike(&self, _: &str) -> CoreResult<()> { unimplemented!() }
     async fn lyrics(&self, _: &str) -> CoreResult<Option<String>> { unimplemented!() }
+    async fn playlists(&self) -> CoreResult<Vec<Playlist>> { unimplemented!() }
+    async fn playlist_tracks(&self, _: &str) -> CoreResult<Vec<Track>> { unimplemented!() }
+    async fn album(&self, _: &str) -> CoreResult<AlbumPage> { unimplemented!() }
     async fn wave_settings(&self) -> CoreResult<WaveSettings> { unimplemented!() }
     async fn stream_info(&self, id: &str, _: &str, _: &[String]) -> CoreResult<StreamInfo> {
         Ok(StreamInfo { url: format!("{}/{id}", self.url), key: Some(KEY.into()), codec: "aac-mp4".into(), bitrate: 256 })
