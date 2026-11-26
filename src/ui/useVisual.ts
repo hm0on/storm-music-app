@@ -5,14 +5,14 @@ import { useEffect, useRef } from 'react';
 import type { Engine } from '../player/ports';
 import { MediaClock } from '../player/clock';
 import { presetFor, realBpm } from '../player/preset';
-import { current } from '../player/queue';
+import { current, upcoming } from '../player/queue';
 import type { PlayerState, PlayerStore } from '../player/store';
 import type { Track } from '../player/types';
 import { createLens, type LensOptions, type LensScene, type LiquidLens } from '../visual/glass';
 import { RippleGLField } from '../visual/rippleGL';
 import { AMBER, extractHue, hueOfHex, mixPalette, NEUTRAL, paletteForCover, ripplePalette, type Palette } from '../visual/palette';
 import { createBeatAnalyzer } from '../player/beatAnalysis';
-import { ringsFromGrid, type Grid } from '../visual/beatGrid';
+import { planRings, ringsFromPlan, type RingPlan } from '../visual/rhythm';
 import { BeatTracker, spectralFlux } from '../visual/beats';
 import { RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import type { NowRefs } from './NowPlaying';
@@ -296,27 +296,29 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       tracker.reset();
       prevSpectrum.fill(-100);
     };
-    // the whole-track grid replaces the live tracker as soon as it is ready
+    // the whole-track analysis replaces the live tracker as soon as it is ready; a track with
+    // no rhythm (or a calm stretch) then simply gets no rings
     const analyzer = engine.analysisUrl && typeof Worker !== 'undefined' ? createBeatAnalyzer() : null;
-    let grid: Grid | null = null;
-    let gridFrom = 0; // rings start from beats after this moment (grid ready, or a seek)
-    let lastGridT = 0;
-    const requestGrid = (t: Track | null) => {
-      grid = null;
+    let plan: RingPlan | null = null;
+    let planFrom = 0; // rings start from beats after this moment (analysis ready, or a seek)
+    let lastPlanT = 0;
+    const analyse = (t: Track) => engine.analysisUrl!(t).then((url) => analyzer!.analyze(t.id, url, realBpm(t)));
+    const requestRhythm = (t: Track | null, next: Track | undefined) => {
+      plan = null;
       if (!analyzer || !t || !engine.analysisUrl) return;
-      engine.analysisUrl(t)
-        .then((url) => analyzer.analyze(t.id, url, realBpm(t)))
-        .then((g) => {
-          if (alive && track()?.id === t.id && g.times.length) {
-            grid = g;
-            gridFrom = clock.now(performance.now());
-            frameDirty = true;
-          }
+      analyse(t)
+        .then((r) => {
+          if (!alive || track()?.id !== t.id) return;
+          plan = planRings(r, RING_GAP_S);
+          planFrom = clock.now(performance.now());
+          frameDirty = true;
         })
-        .catch(() => { /* keep the live tracker */ });
+        .catch(() => { /* keep the live tracker */ })
+        // the next song is analysed while this one plays, so its rings are there from the first beat
+        .finally(() => { if (alive && next) analyse(next).catch(() => {}); });
     };
     const sampleRhythm = () => {
-      if (grid) return;
+      if (plan) return;
       const an = engine.analyser?.() ?? null;
       if (!an || reduced.matches || !state().playing) return;
       if (spectrum.length !== an.frequencyBinCount) {
@@ -342,10 +344,10 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         return;
       }
       const life = preset.life * (60 / preset.bpm);
-      if (grid) {
-        if (Math.abs(vt - lastGridT) > 1) gridFrom = vt; // a seek: let rings grow from here
-        lastGridT = vt;
-        field.births = ringsFromGrid(grid, vt, life, RING_GAP_S, gridFrom);
+      if (plan) {
+        if (Math.abs(vt - lastPlanT) > 1) planFrom = vt; // a seek: let rings grow from here
+        lastPlanT = vt;
+        field.births = ringsFromPlan(plan, vt, life, planFrom);
         return;
       }
       if (births.length && vt - births[0].t > life) births = births.filter((b) => vt - b.t <= life);
@@ -408,7 +410,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         field.setPreset(preset);
         resetBeats();
         tracker.setPrior(t ? realBpm(t) : null);
-        requestGrid(t);
+        requestRhythm(t, s.queue ? upcoming(s.queue)[0] : undefined);
         targetPalette();
         requestAnimationFrame(() => { layout(); syncLenses(); });
       }

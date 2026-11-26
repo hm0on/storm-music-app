@@ -1,31 +1,31 @@
-/* Downloads a light copy of a track, decodes it and asks the worker for its beat grid.
+/* Downloads a light copy of a track, decodes it and asks the worker for its rhythm.
    Results are cached per track, so going back to a song is instant. */
-import type { Grid } from '../visual/beatGrid';
+import type { Rhythm } from '../visual/rhythm';
 
 const CACHE_SIZE = 30;
 
 export type BeatAnalyzer = {
-  analyze(trackId: string, url: string, priorBpm: number | null): Promise<Grid>;
+  analyze(trackId: string, url: string, priorBpm: number | null): Promise<Rhythm>;
   dispose(): void;
 };
 
 export const createBeatAnalyzer = (): BeatAnalyzer => {
   const worker = new Worker(new URL('../visual/beatWorker.ts', import.meta.url), { type: 'module' });
-  const pending = new Map<number, (g: Grid) => void>();
-  const cache = new Map<string, Promise<Grid>>();
+  const pending = new Map<number, (r: Rhythm) => void>();
+  const cache = new Map<string, Promise<Rhythm>>();
   let seq = 0;
-  worker.onmessage = (e: MessageEvent<{ id: number; grid: Grid }>) => {
-    pending.get(e.data.id)?.(e.data.grid);
+  worker.onmessage = (e: MessageEvent<{ id: number; rhythm: Rhythm }>) => {
+    pending.get(e.data.id)?.(e.data.rhythm);
     pending.delete(e.data.id);
   };
 
-  const run = async (url: string, priorBpm: number | null): Promise<Grid> => {
+  const run = async (url: string, priorBpm: number | null): Promise<Rhythm> => {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`analysis fetch ${res.status}`);
     const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await res.arrayBuffer());
     const channels = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i).slice());
     const id = ++seq;
-    return new Promise<Grid>((resolve) => {
+    return new Promise<Rhythm>((resolve) => {
       pending.set(id, resolve);
       worker.postMessage({ id, channels, sampleRate: audio.sampleRate, priorBpm }, channels.map((c) => c.buffer));
     });
