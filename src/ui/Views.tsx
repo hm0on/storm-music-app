@@ -170,7 +170,7 @@ export const QueueRow = ({ track, now, onPlay }: { track: Track; now: boolean; o
       <button className={`row${now ? ' row--now' : ''}`} type="button" aria-current={now || undefined}
         aria-label={t('playTrack', track.title, artistsOf(track))} onClick={onPlay}>
         <TrackArt track={track} className="row__art" size={52} />
-        <span className="row__text"><span className="row__title">{track.title}</span><span className="row__artist">{artistsOf(track)}</span></span>
+        <span className="row__text"><span className="row__title">{track.title}</span><span className="row__artist"><ServiceBadge id={track.id} />{artistsOf(track)}</span></span>
         <span className="row__dur">{fmt(track.durationMs / 1000)}</span>
       </button>
     </li>

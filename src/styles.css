@@ -1598,3 +1598,11 @@ svg .fill { fill: currentColor; stroke: none; }
 .artist__twin { margin: 10px 0 6px; }
 .artist__name .svc { font-size: 11px; height: 18px; min-width: 24px; vertical-align: middle; }
 .view__label--icon .svc { margin-right: 2px; }
+
+/* artist on both services: All / Yandex / SoundCloud, top right of the header */
+.artist__head { position: relative; }
+.artist__sources { position: absolute; top: 0; right: 0; }
+.artist__sources .seg__btn { display: inline-grid; place-items: center; min-width: 44px; }
+.artist__logo { width: 20px; height: 20px; }
+.artist__sources .seg__btn[aria-checked="false"] .artist__logo { opacity: 0.65; }
+.artist__sources .seg__btn[aria-checked="true"] .artist__logo { opacity: 1; }

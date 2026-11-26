@@ -1,12 +1,23 @@
 import { serviceOf, type ServiceName } from '../player/services';
 import type { Source } from '../player/ports';
 import { ServiceBadge } from './ServiceBadge';
+import { ServiceLogo } from './ServiceLogo';
 import { useEffect, useState } from 'react';
 import type { Album, ArtistPage } from '../player/ports';
 import { current } from '../player/queue';
 import { useApp, usePlayer, useT } from './context';
 import { QueueRow } from './Views';
 import type { StringKey } from '../i18n';
+
+/** Two ranked lists taking turns: a1, b1, a2, b2… (no duplicates by id). */
+const interleave = <T extends { id: string }>(a: T[], b: T[]) => {
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    for (const x of [a[i], b[i]]) if (x && !seen.has(x.id)) { seen.add(x.id); out.push(x); }
+  }
+  return out;
+};
 
 const KIND: Record<string, StringKey> = { single: 'single', compilation: 'compilation', podcast: 'podcast' };
 
@@ -46,6 +57,18 @@ export const ArtistView = () => {
     return () => { alive = false; };
   }, [page, other, otherOn, source]);
 
+  // with the artist on both services: All (both mixed) or one service's own page
+  const [tab, setTab] = useState<'all' | ServiceName>('all');
+  useEffect(() => setTab('all'), [id]);
+  const pages = page && twin && here && other ? ({ [here]: page, [other]: twin } as Record<ServiceName, ArtistPage>) : null;
+  const shown: ArtistPage | null = !page ? null : !pages ? page : tab === 'all' ? {
+    ...page,
+    // each service ranks by its own popularity: take turns, first of each, then second…
+    popular: interleave(pages.yandex.popular, pages.soundcloud.popular),
+    albums: [...pages.yandex.albums, ...pages.soundcloud.albums],
+    similar: pages.yandex.similar.length ? pages.yandex.similar : pages.soundcloud.similar,
+  } : pages[tab];
+
   useEffect(() => {
     if (!id) return;
     let alive = true;
@@ -71,67 +94,65 @@ export const ArtistView = () => {
         {t('back')}
       </button>
 
-      {!page ? (
+      {!shown ? (
         <p className="view__sub artist__loading">{failed ? t('errorNetwork') : t('loading')}</p>
       ) : (
         <>
           <header className="artist__head">
-            <Avatar url={page.artist.coverUrl} className="artist__avatar" />
+            {pages && (
+              <div className="seg artist__sources" role="radiogroup" aria-label={t('services')}>
+                {(['all', 'yandex', 'soundcloud'] as const).map((k) => (
+                  <button key={k} className="seg__btn" type="button" role="radio" aria-checked={tab === k}
+                    aria-label={k === 'all' ? t('allServices') : t(k === 'yandex' ? 'yandexMusic' : 'soundcloud')}
+                    title={k === 'all' ? t('allServices') : t(k === 'yandex' ? 'yandexMusic' : 'soundcloud')}
+                    onClick={() => setTab(k)}>
+                    {k === 'all' ? t('allServices') : <ServiceLogo service={k} className="artist__logo" />}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Avatar url={shown.artist.coverUrl} className="artist__avatar" />
             <div className="artist__info">
               <p className="view__label artist__kicker">{t('artist')}</p>
-              <h2 className="artist__name" id="h-artist">{page.artist.name} <ServiceBadge id={page.artist.id} /></h2>
+              <h2 className="artist__name" id="h-artist">{shown.artist.name} <ServiceBadge id={shown.artist.id} /></h2>
               <p className="artist__stats">
                 {[
-                  page.listeners !== null ? t('listeners', number.format(page.listeners), page.listeners) : null,
-                  page.likes !== null ? t('likesCount', number.format(page.likes), page.likes) : null,
-                  page.genres.slice(0, 3).join(', ') || null,
+                  shown.listeners !== null ? t('listeners', number.format(shown.listeners), shown.listeners) : null,
+                  shown.likes !== null ? t('likesCount', number.format(shown.likes), shown.likes) : null,
+                  shown.genres.slice(0, 3).join(', ') || null,
                 ].filter(Boolean).join(' · ')}
               </p>
               <div className="artist__actions">
-                <button className="pill pill--primary" type="button" disabled={!page.popular.length}
-                  onClick={() => s().playList(page.popular, 0, 'artist')}>
+                <button className="pill pill--primary" type="button" disabled={!shown.popular.length}
+                  onClick={() => s().playList(shown.popular, 0, 'artist')}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path className="fill" d="M8 5.4v13.2a.7.7 0 0 0 1.06.6l10.4-6.6a.7.7 0 0 0 0-1.2L9.06 4.8A.7.7 0 0 0 8 5.4Z" /></svg>
                   {t('listen')}
                 </button>
-                <button className="pill" type="button" onClick={() => void (serviceOf(page.artist.id) === 'soundcloud'
-                  ? page.popular[0] && s().playTrackWave(page.popular[0])
-                  : s().startWave([`artist:${page.artist.id}`]))}>
+                <button className="pill" type="button" onClick={() => void (serviceOf(shown.artist.id) === 'soundcloud'
+                  ? shown.popular[0] && s().playTrackWave(shown.popular[0])
+                  : s().startWave([`artist:${shown.artist.id}`]))}>
                   {t('artistWave')}
                 </button>
               </div>
             </div>
           </header>
 
-          {page.popular.length > 0 && (
+          {shown.popular.length > 0 && (
             <>
               <p className="view__label">{t('popularTracks')}</p>
               <ol className="rows rows--numbered">
-                {page.popular.map((tr, i) => (
-                  <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => s().playList(page.popular, i, 'artist')} />
+                {shown.popular.map((tr, i) => (
+                  <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => s().playList(shown.popular, i, 'artist')} />
                 ))}
               </ol>
             </>
           )}
 
-          {twin && other && (
-            <>
-              <p className="view__label view__label--icon"><ServiceBadge service={other} always />{t('popularOn', t(other === 'soundcloud' ? 'soundcloud' : 'yandexMusic'))}</p>
-              <ol className="rows rows--numbered">
-                {twin.popular.slice(0, 10).map((tr, i) => (
-                  <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => s().playList(twin.popular, i, 'artist')} />
-                ))}
-              </ol>
-              <button className="pill artist__twin" type="button" onClick={() => s().openArtist(twin.artist.id)}>
-                {t('openOn', t(other === 'soundcloud' ? 'soundcloud' : 'yandexMusic'))}
-              </button>
-            </>
-          )}
-
-          {page.albums.length > 0 && (
+          {shown.albums.length > 0 && (
             <>
               <p className="view__label">{t('albums')}</p>
               <ul className="lib">
-                {page.albums.map((a) => (
+                {shown.albums.map((a) => (
                   <li key={a.id}>
                     <button className="tile" type="button" aria-label={t('openAlbum', a.title)} onClick={() => s().openAlbum(a.id)}>
                       <Avatar url={a.coverUrl} className="tile__art" />
@@ -144,11 +165,11 @@ export const ArtistView = () => {
             </>
           )}
 
-          {page.similar.length > 0 && (
+          {shown.similar.length > 0 && (
             <>
               <p className="view__label">{t('similarArtists')}</p>
               <ul className="artist__similar">
-                {page.similar.map((a) => (
+                {shown.similar.map((a) => (
                   <li key={a.id}>
                     <button className="similar" type="button" onClick={() => s().openArtist(a.id)}>
                       <Avatar url={a.coverUrl} className="similar__avatar" />
