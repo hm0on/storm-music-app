@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 use super::models::{self, raw_id};
 use crate::error::{CoreError, CoreResult};
-use crate::model::{ArtistPage, Playlist, SearchResult, StreamInfo, Track};
+use crate::model::{Album, AlbumPage, ArtistPage, Playlist, SearchResult, StreamInfo, Track};
 
 pub const API_BASE: &str = "https://api-v2.soundcloud.com";
 pub const SITE: &str = "https://soundcloud.com";
@@ -224,6 +224,26 @@ impl SoundCloud {
     pub async fn playlist_tracks(&self, id: &str) -> CoreResult<Vec<Track>> {
         let p = self.get(&format!("/playlists/{}", raw_id(id)), &[]).await?;
         self.tracks(&models::playlist_track_ids(&p)).await
+    }
+
+    /// An album or playlist page: its header and its tracks in order.
+    pub async fn album(&self, id: &str) -> CoreResult<AlbumPage> {
+        let p = self.get(&format!("/playlists/{}", raw_id(id)), &[]).await?;
+        let tracks = self.tracks(&models::playlist_track_ids(&p)).await?;
+        let user = p.get("user");
+        Ok(AlbumPage {
+            album: Album {
+                id: id.to_string(),
+                title: p.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                year: p.get("release_date").or_else(|| p.get("display_date")).and_then(Value::as_str).and_then(|d| d.get(..4)).and_then(|y| y.parse().ok()),
+                cover_url: p.get("artwork_url").and_then(Value::as_str).map(models::artwork).or_else(|| tracks.first().and_then(|t| t.cover_url.clone())),
+                track_count: Some(tracks.len() as u32),
+                kind: p.get("is_album").and_then(Value::as_bool).map(|a| if a { "album" } else { "playlist" }.to_string()),
+            },
+            artists: user.and_then(|u| u.get("username")).and_then(Value::as_str).map(str::to_string).into_iter().collect(),
+            artist_ids: user.and_then(|u| u.get("id")).and_then(models::sc_id).into_iter().collect(),
+            tracks,
+        })
     }
 
     pub async fn create_playlist(&self, title: &str) -> CoreResult<Playlist> {

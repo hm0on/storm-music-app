@@ -20,7 +20,7 @@ const TOAST_MS = 4200;
 const isTyping = (n: Element | null) => n instanceof HTMLInputElement || n instanceof HTMLTextAreaElement || (n as HTMLElement | null)?.isContentEditable;
 const isControl = (n: Element | null) => n instanceof HTMLButtonElement || n?.getAttribute('role') === 'slider';
 
-export const Player = ({ account }: { account?: React.ReactNode }) => {
+export const Player = () => {
   const { store, engine } = useApp();
   const t = useT();
   const view = usePlayer((s) => s.view);
@@ -135,7 +135,7 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         <canvas className="spiky spiky--actor" ref={actor} width={SPIKY_GRID.w} height={SPIKY_GRID.h} aria-hidden="true" />
         {view === 'library' && <LibraryView />}
         {view === 'queue' && <QueueView />}
-        {view === 'settings' && <SettingsView account={account} />}
+        {view === 'settings' && <SettingsView />}
         {view === 'artist' && <ArtistView />}
         {view === 'album' && <CollectionView kind="album" />}
         {view === 'playlist' && <CollectionView kind="playlist" />}

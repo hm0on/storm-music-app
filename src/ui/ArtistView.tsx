@@ -1,3 +1,4 @@
+import { serviceOf } from '../player/services';
 import { useEffect, useState } from 'react';
 import type { Album, ArtistPage } from '../player/ports';
 import { current } from '../player/queue';
@@ -69,7 +70,9 @@ export const ArtistView = () => {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path className="fill" d="M8 5.4v13.2a.7.7 0 0 0 1.06.6l10.4-6.6a.7.7 0 0 0 0-1.2L9.06 4.8A.7.7 0 0 0 8 5.4Z" /></svg>
                   {t('listen')}
                 </button>
-                <button className="pill" type="button" onClick={() => void s().startWave([`artist:${page.artist.id}`])}>
+                <button className="pill" type="button" onClick={() => void (serviceOf(page.artist.id) === 'soundcloud'
+                  ? page.popular[0] && s().playTrackWave(page.popular[0])
+                  : s().startWave([`artist:${page.artist.id}`]))}>
                   {t('artistWave')}
                 </button>
               </div>

@@ -5,7 +5,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::commands::AppState;
 use crate::error::{CoreError, CoreResult};
-use crate::model::{ArtistPage, Playlist, SearchResult, Track};
+use crate::model::{AlbumPage, ArtistPage, Playlist, SearchResult, Track};
 use crate::soundcloud::client::ScAccount;
 use crate::soundcloud::{token_from_cookies, ScTokenStore};
 
@@ -139,4 +139,9 @@ pub async fn sc_delete_playlist(state: State<'_, AppState>, id: String) -> CoreR
 #[tauri::command]
 pub async fn sc_add_to_playlist(state: State<'_, AppState>, id: String, track_id: String) -> CoreResult<()> {
     guard(&state, state.sc.add_to_playlist(&id, &track_id).await)
+}
+
+#[tauri::command]
+pub async fn sc_album(state: State<'_, AppState>, id: String) -> CoreResult<AlbumPage> {
+    guard(&state, state.sc.album(&id).await)
 }

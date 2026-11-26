@@ -1,5 +1,6 @@
 /* Search capsule (top centre of the main window), ported from prototype/js/app.js:
    hovering expands it, focus opens the results panel, ⌘K toggles, Esc closes. */
+import { ServiceBadge } from './ServiceBadge';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { Artist } from '../player/ports';
 import { current } from '../player/queue';
@@ -180,7 +181,7 @@ export const Search = forwardRef<SearchRefs, { onOpenChange: (open: boolean) => 
                 {it.kind === 'track' ? (
                   <>
                     <TrackArt track={it.track} className="result__art" size={40} />
-                    <span className="result__text"><span className="result__title">{it.track.title}</span><span className="result__artist">{it.track.artists.join(', ')}</span></span>
+                    <span className="result__text"><span className="result__title">{it.track.title}</span><span className="result__artist"><ServiceBadge id={it.track.id} />{it.track.artists.join(', ')}</span></span>
                     <span className="result__meta">
                       {it.track.id === currentId && <span className="result__now">{t('nowPlaying')}</span>}
                       <span className="result__dur">{fmt(it.track.durationMs / 1000)}</span>

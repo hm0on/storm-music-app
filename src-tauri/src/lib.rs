@@ -73,6 +73,7 @@ pub fn run() {
             sc_commands::sc_create_playlist,
             sc_commands::sc_delete_playlist,
             sc_commands::sc_add_to_playlist,
+            sc_commands::sc_album,
             commands::album,
             media::media_update,
             commands::stream_base,

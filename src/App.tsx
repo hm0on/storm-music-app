@@ -9,29 +9,56 @@ import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
 import { AppContext, usePlayer } from './ui/context';
-import { AccountSettings, LoginView } from './ui/LoginView';
+import { ConnectView, YandexLoginOverlay } from './ui/LoginView';
+import { MultiSource } from './player/multiSource';
+import { ScSource } from './player/scSource';
+import type { ServicesPort } from './player/store';
 import { Player } from './ui/Player';
 
-const Shell = ({ fake }: { fake: boolean }) => {
+const Shell = () => {
   const status = usePlayer((s) => s.status);
-  if (status === 'login') return <LoginView />;
+  const connecting = usePlayer((s) => s.connecting);
+  if (status === 'login') return <ConnectView />;
   if (status === 'boot') return <div className="player" />;
-  return <Player account={fake ? undefined : <AccountSettings />} />;
+  return (
+    <>
+      <Player />
+      {connecting === 'yandex' && <YandexLoginOverlay />}
+    </>
+  );
+};
+
+/* Sign-in state of Yandex Music and SoundCloud, from the Rust core. */
+const servicesPort: ServicesPort = {
+  status: async () => {
+    const [yandex, soundcloud] = await Promise.all([api.authStatus(), api.scStatus()]);
+    return { yandex, soundcloud };
+  },
+  account: (s) => (s === 'yandex' ? api.account() : api.scAccount()),
+  logout: (s) => (s === 'yandex' ? api.logout() : api.scLogout()),
+  connectSoundcloud: () => api.scLogin(),
+  cancelSoundcloud: () => { void api.scLoginCancel(); },
 };
 
 /* Inside Tauri the app plays Yandex Music; in a plain browser (or with ?fake) it runs offline. */
 export const App = () => {
   const deps = useMemo(() => {
     const fake = !isTauri() || new URLSearchParams(window.location.search).has('fake');
-    const source = fake ? new FakeSource() : new YandexSource();
     let store: ReturnType<typeof createPlayerStore> | null = null;
+    // the real app: Yandex and SoundCloud as one source, each used while it is connected
+    const source = fake ? new FakeSource() : new MultiSource(
+      new YandexSource(),
+      new ScSource(),
+      () => ({ yandex: store?.getState().services.yandex.connected ?? false, soundcloud: store?.getState().services.soundcloud.connected ?? false }),
+      (e) => store?.getState().fail(e),
+    );
     const engine = fake
       ? new FakeEngine()
       : createAudioEngine({ base: api.streamBase(), quality: () => store?.getState().quality ?? 'hq' });
     store = createPlayerStore({
       source,
       engine,
-      auth: fake ? undefined : { status: api.authStatus, account: api.account },
+      services: fake ? undefined : servicesPort,
       storage: window.localStorage,
     });
     if (!fake) {
@@ -52,7 +79,7 @@ export const App = () => {
 
   return (
     <AppContext.Provider value={deps}>
-      <Shell fake={deps.fake} />
+      <Shell />
     </AppContext.Provider>
   );
 };

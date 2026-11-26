@@ -187,6 +187,10 @@ fn range_start(headers: &HeaderMap) -> Option<u64> {
 }
 
 fn info_key(id: &str, q: &StreamQuery) -> String {
+    // SoundCloud has one quality: playback and rhythm analysis share one download
+    if id.starts_with(crate::soundcloud::models::PREFIX) {
+        return id.to_string();
+    }
     format!("{id}|{}|{}", q.quality.as_deref().unwrap_or("hq"), q.codecs.as_deref().unwrap_or(DEFAULT_CODECS))
 }
 
@@ -368,7 +372,7 @@ fn serve_cached(dl: Arc<Download>, info: &StreamInfo, headers: &HeaderMap, total
 async fn info(st: &StreamState, id: &str, q: &StreamQuery) -> CoreResult<StreamInfo> {
     let quality = q.quality.as_deref().unwrap_or("hq");
     let codecs: Vec<String> = q.codecs.as_deref().unwrap_or(DEFAULT_CODECS).split(',').filter(|s| !s.is_empty()).map(str::to_string).collect();
-    let key = format!("{id}|{quality}|{}", codecs.join(","));
+    let key = if id.starts_with(crate::soundcloud::models::PREFIX) { format!("{id}|") } else { format!("{id}|{quality}|{}", codecs.join(",")) };
     if let Some((at, info)) = st.cache.lock().await.get(&key) {
         if at.elapsed() < INFO_TTL {
             return Ok(info.clone());

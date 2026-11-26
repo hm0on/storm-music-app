@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { current } from '../player/queue';
+import { serviceOf } from '../player/services';
 import { useApp, usePlayer, useT } from './context';
 import { AddToListIcon } from './Icons';
 
@@ -7,7 +9,10 @@ import { AddToListIcon } from './Icons';
 export const AddToPlaylist = ({ disabled }: { disabled: boolean }) => {
   const { store } = useApp();
   const t = useT();
-  const playlists = usePlayer((s) => s.playlists);
+  const all = usePlayer((s) => s.playlists);
+  const service = usePlayer((s) => (s.queue ? serviceOf(current(s.queue)) : 'yandex'));
+  // a track goes only into a playlist of its own service
+  const playlists = all?.filter((p) => serviceOf(p.kind) === service) ?? null;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const root = useRef<HTMLDivElement>(null);
@@ -30,7 +35,7 @@ export const AddToPlaylist = ({ disabled }: { disabled: boolean }) => {
     void store.getState().addToPlaylist(kind);
   };
   const createAndAdd = async () => {
-    const p = await store.getState().createPlaylist(name);
+    const p = await store.getState().createPlaylist(name, service);
     setName('');
     if (p) add(p.kind);
   };

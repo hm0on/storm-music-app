@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { WaveSettings } from '../player/ports';
+import { SC_WAVE } from '../player/services';
 import { useApp, usePlayer, useT } from './context';
 import { colorFor, iconFor, iconPath, PLAY_ICON } from './pixelIcons';
 import { Spiky } from './Spiky';
@@ -13,7 +14,14 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const t = useT();
   const options = usePlayer((s) => s.waveOptions);
   const waveOn = usePlayer((s) => s.queue?.context.kind === 'wave' && !s.queue.context.seeds);
+  const scWaveOn = usePlayer((s) => s.queue?.context.kind === 'wave' && s.queue.context.seeds?.[0] === SC_WAVE);
   const playing = usePlayer((s) => s.playing);
+  const services = usePlayer((s) => s.services);
+  const waveService = usePlayer((s) => s.waveService);
+  // whose wave this panel is about: the chosen service if it is connected, else the other one
+  const both = services.yandex.connected && services.soundcloud.connected;
+  const tab = services[waveService].connected ? waveService : waveService === 'yandex' ? 'soundcloud' : 'yandex';
+  const yandexTab = tab === 'yandex';
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<WaveSettings | null>(null);
   const [hover, setHover] = useState<{ group: string; name: string } | null>(null);
@@ -21,9 +29,9 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   const refs = (ref as React.RefObject<WaveRefs>).current;
 
   useEffect(() => {
-    if (!open || settings) return;
+    if (!open || settings || !yandexTab) return;
     source.waveSettings().then(setSettings).catch((e) => store.getState().fail(e));
-  }, [open, settings, source, store]);
+  }, [open, settings, source, store, yandexTab]);
 
   // close on Escape or a click elsewhere
   useEffect(() => {
@@ -51,24 +59,35 @@ export const WaveControl = forwardRef<WaveRefs>((_, ref) => {
   };
 
   const preview = (group: string, name: string | null) => setHover(name ? { group, name } : null);
-  const plainNow = waveOn && playing && Object.keys(options).length === 0;
+  const plainNow = yandexTab ? waveOn && playing && Object.keys(options).length === 0 : scWaveOn && playing;
+  const label = yandexTab ? `${t('myWave')} · ${summary || t('waveAny')}` : t('scWave');
   return (
     <div className="wave-ctl" ref={root}>
       <button className="wave-btn glass-surface" type="button" ref={(n) => { refs.button = n; }}
-        aria-expanded={open} aria-label={`${t('myWave')} · ${summary || t('waveAny')}`} title={`${t('myWave')} · ${summary || t('waveAny')}`}
+        aria-expanded={open} aria-label={label} title={label}
         onClick={() => setOpen((o) => !o)}>
         <Spiky />
       </button>
       <div className="wave-panel glass-surface" ref={(n) => { refs.panel = n; }} hidden={!open}>
+        {/* both services: whose wave the button plays */}
+        {both && (
+          <div className="seg wp-tabs" role="radiogroup" aria-label={t('waveFrom')}>
+            {(['yandex', 'soundcloud'] as const).map((s) => (
+              <button key={s} className="seg__btn" type="button" role="radio" aria-checked={tab === s}
+                onClick={() => store.getState().setWaveService(s)}>{t(s === 'yandex' ? 'yandexMusic' : 'soundcloud')}</button>
+            ))}
+          </div>
+        )}
         {/* the plain wave: no tuning at all, starts right away */}
         <button className="wp-plain" type="button" aria-current={plainNow || undefined} onClick={() => void store.getState().playDefaultWave()}>
           <svg className="px-icon wp-plain__icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(PLAY_ICON)} /></svg>
           <span className="wp-plain__text">
-            <span className="wp-plain__title">{t('plainWave')}</span>
-            <span className="wp-plain__sub">{plainNow ? t('plainWaveOn') : t('plainWaveHint')}</span>
+            <span className="wp-plain__title">{yandexTab ? t('plainWave') : t('scWave')}</span>
+            <span className="wp-plain__sub">{plainNow ? t('plainWaveOn') : yandexTab ? t('plainWaveHint') : t('scWaveHint')}</span>
           </span>
         </button>
-        {!settings ? (
+        {/* tuning (activity, mood, language) is Yandex's own */}
+        {!yandexTab ? null : !settings ? (
           <p className="wave-panel__loading">{t('loading')}</p>
         ) : (
           <>

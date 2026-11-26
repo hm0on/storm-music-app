@@ -1,3 +1,10 @@
+import { ServicesSettings } from './LoginView';
+import { ServiceBadge } from './ServiceBadge';
+import { serviceOf, type ServiceName } from '../player/services';
+import { isTauri } from '../api';
+
+/** The demo build (a plain browser) has no real services to sign in to. */
+const fakeMode = !isTauri();
 import { useEffect, useState } from 'react';
 import type { Playlist } from '../player/ports';
 import { iconPath, PIXEL_ICONS } from './pixelIcons';
@@ -18,8 +25,12 @@ export const LibraryView = () => {
   const playlists = usePlayer((s) => s.playlists);
   const queue = usePlayer((s) => s.queue);
   const currentId = queue ? current(queue).id : null;
-  useEffect(() => { if (!store.getState().likes) void store.getState().loadLikes(); }, [store]);
-  useEffect(() => { void store.getState().loadPlaylists(); }, [store]);
+  const services = usePlayer((s) => s.services);
+  const likeGroups: [ServiceName | null, string][] = services.yandex.connected && services.soundcloud.connected
+    ? [['yandex', t('likedOn', t('yandexMusic'))], ['soundcloud', t('likedOn', t('soundcloud'))]]
+    : [[null, t('likedTracks')]];
+  useEffect(() => { if (!store.getState().likes) void store.getState().loadLikes(); }, [store, services]);
+  useEffect(() => { void store.getState().loadPlaylists(); }, [store, services.yandex.connected, services.soundcloud.connected]);
 
   return (
     <section className="view" data-view="library" aria-labelledby="h-library">
@@ -49,19 +60,27 @@ export const LibraryView = () => {
         {(playlists ?? []).map((p) => <li key={p.kind}><PlaylistTile playlist={p} /></li>)}
       </ul>
 
-      <p className="view__label view__label--icon"><PixelGlyph rows={PIXEL_ICONS.favorite} className="label-heart" />{t('likedTracks')} · {likes ? likes.length : '…'}</p>
-      <ul className="lib">
-        {(likes ?? []).map((tr, i) => (
-          <li key={tr.id}>
-            <button className="tile" type="button" aria-current={tr.id === currentId || undefined}
-              aria-label={t('playTrack', tr.title, artistsOf(tr))} onClick={() => store.getState().playList(likes!, i, 'likes')}>
-              <TrackArt track={tr} className="tile__art" size={192} />
-              <span className="tile__title">{tr.title}</span>
-              <span className="tile__artist">{artistsOf(tr)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* liked tracks: one section per connected service when both are */}
+      {likeGroups.map(([service, title]) => {
+        const list = (likes ?? []).filter((tr) => service === null || serviceOf(tr) === service);
+        return (
+          <div key={service ?? 'all'}>
+            <p className="view__label view__label--icon"><PixelGlyph rows={PIXEL_ICONS.favorite} className="label-heart" />{title} · {likes ? list.length : '…'}</p>
+            <ul className="lib">
+              {list.map((tr, i) => (
+                <li key={tr.id}>
+                  <button className="tile" type="button" aria-current={tr.id === currentId || undefined}
+                    aria-label={t('playTrack', tr.title, artistsOf(tr))} onClick={() => store.getState().playList(list, i, 'likes')}>
+                    <TrackArt track={tr} className="tile__art" size={192} />
+                    <span className="tile__title">{tr.title}</span>
+                    <span className="tile__artist">{artistsOf(tr)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 };
@@ -72,9 +91,11 @@ const NewPlaylistTile = () => {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
+  const both = usePlayer((s) => s.services.yandex.connected && s.services.soundcloud.connected);
+  const [service, setService] = useState<ServiceName>('yandex');
   const close = () => { setEditing(false); setName(''); };
   const create = () => {
-    if (name.trim()) void store.getState().createPlaylist(name);
+    if (name.trim()) void store.getState().createPlaylist(name, both ? service : undefined);
     close();
   };
   if (!editing) {
@@ -93,6 +114,14 @@ const NewPlaylistTile = () => {
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
           onBlur={() => { if (!name.trim()) close(); }} />
       </span>
+      {both && (
+        <span className="seg new-pl__where" role="radiogroup" aria-label={t('services')}>
+          {(['yandex', 'soundcloud'] as const).map((s) => (
+            <button key={s} className="seg__btn" type="button" role="radio" aria-checked={service === s}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => setService(s)}>{s === 'yandex' ? 'Я' : 'SC'}</button>
+          ))}
+        </span>
+      )}
       <span className="new-pl__actions">
         <button className="pill pill--accent" type="submit" disabled={!name.trim()}>{t('create')}</button>
         <button className="pill" type="button" onClick={close}>{t('cancel')}</button>
@@ -111,7 +140,7 @@ const PlaylistTile = ({ playlist: p }: { playlist: Playlist }) => {
       <button className="tile" type="button" aria-label={t('openPlaylist', p.title)} onClick={() => store.getState().openPlaylist(p.kind)}>
         {p.coverUrl ? <img className="tile__art" src={p.coverUrl} alt="" loading="lazy" draggable={false} /> : <span className="tile__art art-empty" />}
         <span className="tile__title">{p.title}</span>
-        <span className="tile__artist">{p.trackCount !== null ? t('tracksCount', p.trackCount) : ''}</span>
+        <span className="tile__artist"><ServiceBadge id={p.kind} />{p.trackCount !== null ? t('tracksCount', p.trackCount) : ''}</span>
       </button>
       {confirm ? (
         <div className="pl-tile__confirm" role="group" aria-label={t('deletePlaylist', p.title)}>
@@ -205,7 +234,7 @@ function Segmented<V extends string>({ label, id, value, options, onChange }: {
   );
 }
 
-export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
+export const SettingsView = () => {
   const { store } = useApp();
   const t = useT();
   const intensity = usePlayer((s) => s.intensity);
@@ -274,7 +303,7 @@ export const SettingsView = ({ account }: { account?: React.ReactNode }) => {
           options={[['en', 'EN', t('english')], ['ru', 'RU', t('russian')]]} />
       </div>
 
-      {account}
+      {!fakeMode && <ServicesSettings />}
 
       <div className="group">
         <p className="view__label">{t('shortcuts')}</p>

@@ -1529,3 +1529,61 @@ svg .fill { fill: currentColor; stroke: none; }
   pointer-events: none;
   visibility: hidden;
 }
+
+/* ── two services ── */
+/* a tiny tag naming a track's service, only while both are connected */
+.svc {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 14px;
+  margin-right: 6px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font: 700 9px/1 var(--font-ui);
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+.svc--soundcloud { background: #ff5500; color: #fff; }
+.svc--yandex { background: #ffcc00; color: #111; }
+
+/* connect screen: one card per service */
+.login__panel--wide { width: min(640px, 92vw); max-width: none; }
+.login__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 22px; }
+.login__card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(236, 230, 218, 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+}
+.login__card--yandex { box-shadow: inset 0 3px 0 #ffcc00, inset 0 0 0 1px var(--line); }
+.login__card--soundcloud { box-shadow: inset 0 3px 0 #ff5500, inset 0 0 0 1px var(--line); }
+.login__name { margin: 0; font: 700 16px/1.2 var(--font-ui); }
+.login__yandex { display: grid; gap: 10px; }
+.login__yandex .login__code { font-size: 30px; }
+.login__cancel {
+  justify-self: start;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(236, 230, 218, 0.08);
+  color: var(--text);
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+.login__cancel:hover { background: rgba(236, 230, 218, 0.14); }
+.login--overlay { position: fixed; inset: 0; z-index: 80; background: rgba(5, 5, 5, 0.72); backdrop-filter: blur(10px); }
+
+/* settings: who is signed in, under the service's name */
+.setting__sub { display: block; margin-top: 3px; color: var(--muted); font: 500 12px/1.2 var(--font-ui); }
+.login__connect { color: var(--text); }
+
+/* wave panel: which service's wave */
+.wp-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
+
+/* new playlist: in which service */
+.new-pl__where { align-self: start; }

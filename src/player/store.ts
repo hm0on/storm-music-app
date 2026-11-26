@@ -1,6 +1,7 @@
 /* App state and playback actions. The store owns the queue and talks to the music Source and the
    audio Engine; components only read state and call actions. */
 import { createStore } from 'zustand/vanilla';
+import { SC_WAVE, serviceOf, type Connected, type ServiceName } from './services';
 import type { Engine, Playlist, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
@@ -18,8 +19,16 @@ export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo';
 export type Quality = 'lossless' | 'hq' | 'nq';
 export type Status = 'boot' | 'login' | 'ready';
 
+export type ServiceInfo = { connected: boolean; login: string | null };
+
 export type PlayerState = {
   status: Status;
+  /** Which music services are signed in. */
+  services: Record<ServiceName, ServiceInfo>;
+  /** A service being connected right now (the UI shows its sign-in). */
+  connecting: ServiceName | null;
+  /** Whose wave the wave button plays when both are connected. */
+  waveService: ServiceName;
   view: View;
   sidebar: boolean;
   lang: Lang;
@@ -87,6 +96,13 @@ export type PlayerState = {
   setWaveOption(group: string, seed: string | null): Promise<void>;
   /** My Wave with no tuning: clears every option and starts playing it. */
   playDefaultWave(): Promise<void>;
+  setWaveService(s: ServiceName): void;
+  /** Start signing in: SoundCloud opens its window; Yandex shows its code in the UI. */
+  connect(s: ServiceName): Promise<void>;
+  /** A sign-in finished (the Yandex code was confirmed, or SoundCloud's window reported back). */
+  connected(s: ServiceName): Promise<void>;
+  cancelConnect(): void;
+  disconnect(s: ServiceName): Promise<void>;
   toggleLyrics(): void;
   setDjMix(on: boolean): void;
   setSpikyHop(on: boolean): void;
@@ -95,7 +111,7 @@ export type PlayerState = {
   loadLikes(): Promise<void>;
   loadPlaylists(): Promise<void>;
   /** Creates an empty private playlist; resolves to it (null if nothing was created). */
-  createPlaylist(title: string): Promise<Playlist | null>;
+  createPlaylist(title: string, service?: ServiceName): Promise<Playlist | null>;
   deletePlaylist(kind: string): Promise<void>;
   /** Adds the playing track to a playlist. */
   addToPlaylist(kind: string): Promise<void>;
@@ -119,11 +135,28 @@ export type AuthPort = {
   account(): Promise<{ login: string; hasPlus: boolean }>;
 };
 
-export type Deps = { source: Source; engine: Engine; auth?: AuthPort; storage?: Pick<Storage, 'getItem' | 'setItem'> | null };
+/** Sign-in state of both services (the app passes the real one; tests a fake). */
+export type ServicesPort = {
+  status(): Promise<Connected>;
+  account(s: ServiceName): Promise<{ login: string; hasPlus?: boolean }>;
+  logout(s: ServiceName): Promise<void>;
+  /** Opens SoundCloud's sign-in; true once signed in. */
+  connectSoundcloud(): Promise<boolean>;
+  cancelSoundcloud(): void;
+};
+
+export type Deps = {
+  source: Source;
+  engine: Engine;
+  /** Yandex only (older setup): kept for tests; `services` replaces it. */
+  auth?: AuthPort;
+  services?: ServicesPort;
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+};
 
 export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.kind === 'unauthorized';
 
-const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
+const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', waveService: 'storm:waveService', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
 const POSITION_SAVE_S = 5; // how often the playhead is written down
 const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
@@ -151,7 +184,15 @@ const pick = <T extends string>(v: string | null | undefined, allowed: readonly 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const REPEAT_NEXT = { off: 'all', all: 'one', one: 'off' } as const;
 
-export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps) => {
+export const createPlayerStore = ({ source, engine, auth, services: servicesPort, storage = null }: Deps) => {
+  // without a services port: Yandex only (signed in unless `auth` says otherwise)
+  const port: ServicesPort | null = servicesPort ?? (auth ? {
+    status: async () => ({ yandex: await auth.status(), soundcloud: false }),
+    account: async () => auth.account(),
+    logout: async () => {},
+    connectSoundcloud: async () => false,
+    cancelSoundcloud: () => {},
+  } : null);
   const get = (k: string) => { try { return storage?.getItem(k) ?? null; } catch { return null; } };
   const put = (k: string, v: string) => { try { storage?.setItem(k, v); } catch { /* private mode */ } };
   const storedVolume = parseFloat(get(KEYS.volume) ?? '');
@@ -245,6 +286,53 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       fetchMoreIfNeeded();
     };
 
+    /** The service whose wave the wave button plays: the chosen one if connected, else the other. */
+    const waveServiceNow = (): ServiceName => {
+      const { waveService, services } = getState();
+      if (services[waveService].connected) return waveService;
+      return waveService === 'yandex' ? 'soundcloud' : 'yandex';
+    };
+    const startDefaultWave = async (autoplay: boolean) => {
+      try {
+        if (waveServiceNow() === 'soundcloud') await getState().startWave([SC_WAVE], { autoplay });
+        else await getState().startWave(waveSeeds(getState().waveOptions), { autoplay });
+      } catch (e) {
+        getState().fail(e);
+      }
+    };
+    /** Logins (shown in Settings); a Yandex account without Plus gets a note. */
+    const refreshAccounts = async () => {
+      if (!port) return;
+      for (const s of ['yandex', 'soundcloud'] as ServiceName[]) {
+        if (!getState().services[s].connected) continue;
+        try {
+          const a = await port.account(s);
+          set({ services: { ...getState().services, [s]: { connected: true, login: a.login } } });
+          if (s === 'yandex' && a.hasPlus === false) getState().showToast('noPlus');
+        } catch (e) {
+          getState().fail(e);
+        }
+      }
+    };
+    /** A service is gone (signed out, or its login expired): carry on with the other one, or ask to connect. */
+    const lose = (s: ServiceName, expired: boolean) => {
+      const services = { ...getState().services, [s]: { connected: false, login: null } };
+      set({ services, likes: null, playlists: null, connecting: null });
+      const other: ServiceName = s === 'yandex' ? 'soundcloud' : 'yandex';
+      const q = getState().queue;
+      if (!services[other].connected) {
+        engine.pause();
+        set({ status: 'login', queue: null, playing: false, toast: expired ? 'sessionExpired' : null });
+        return;
+      }
+      if (expired) getState().showToast('sessionExpired');
+      if (q && serviceOf(current(q)) === s) {
+        engine.pause();
+        set({ queue: null, playing: false });
+        void startDefaultWave(false);
+      }
+    };
+
     const cue = (kind: 'like' | 'dislike') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
 
     const replaceCurrent = (fn: (t: Track) => Track) => {
@@ -324,6 +412,9 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
 
     return {
       status: 'boot',
+      services: { yandex: { connected: !port, login: null }, soundcloud: { connected: false, login: null } },
+      connecting: null,
+      waveService: get(KEYS.waveService) === 'soundcloud' ? 'soundcloud' : 'yandex',
       view: 'now',
       sidebar: get(KEYS.sidebar) === 'open',
       lang: pick(get(KEYS.lang), ['en', 'ru'], 'ru'),
@@ -356,7 +447,8 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         const batch = await source.wave(seeds);
         if (!batch.tracks.length) return;
         source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
-        enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks), { autoplay });
+        // anything but My Wave remembers its seeds (a SoundCloud wave, a wave from a track)
+        enter(waveQueue(batch.sessionId, batch.batchId, batch.tracks, seeds && seeds[0] !== MY_WAVE ? seeds : undefined), { autoplay });
       },
 
       async playTrackWave(track) {
@@ -537,13 +629,56 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       },
 
       async playDefaultWave() {
+        if (waveServiceNow() === 'soundcloud') return startDefaultWave(true);
         set({ waveOptions: {} });
         put(KEYS.wave, JSON.stringify({}));
+        await startDefaultWave(true);
+      },
+
+      setWaveService(waveService) {
+        set({ waveService });
+        put(KEYS.waveService, waveService);
+      },
+
+      async connect(s) {
+        if (s === 'yandex') {
+          set({ connecting: 'yandex' }); // the UI shows the code to confirm
+          return;
+        }
+        if (!port) return;
+        set({ connecting: 'soundcloud' });
+        const ok = await port.connectSoundcloud().catch(() => false);
+        if (ok) await getState().connected('soundcloud');
+        else if (getState().connecting === 'soundcloud') set({ connecting: null });
+      },
+
+      async connected(s) {
+        set({
+          connecting: null,
+          services: { ...getState().services, [s]: { connected: true, login: null } },
+          likes: null,
+          playlists: null,
+        });
+        void refreshAccounts();
+        if (getState().status !== 'ready') {
+          set({ status: 'ready' });
+          if (!getState().queue) await startDefaultWave(false);
+        }
+      },
+
+      cancelConnect() {
+        if (getState().connecting === 'soundcloud') port?.cancelSoundcloud();
+        set({ connecting: null });
+      },
+
+      async disconnect(s) {
         try {
-          await getState().startWave(waveSeeds({}), { autoplay: true });
+          await port?.logout(s);
         } catch (e) {
           getState().fail(e);
+          return;
         }
+        lose(s, false);
       },
 
       async loadPlaylists() {
@@ -554,11 +689,13 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         }
       },
 
-      async createPlaylist(title) {
+      async createPlaylist(title, service) {
         const name = title.trim();
         if (!name) return null;
         try {
-          const p = await source.createPlaylist(name);
+          // in the service asked for (when the source can tell them apart), else the default one
+          const multi = source as Source & { createPlaylistIn?: (s: ServiceName, t: string) => Promise<Playlist> };
+          const p = service && multi.createPlaylistIn ? await multi.createPlaylistIn(service, name) : await source.createPlaylist(name);
           set({ playlists: [p, ...(getState().playlists ?? [])] });
           return p;
         } catch (e) {
@@ -637,34 +774,32 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       showToast(toast) { set({ toast }); },
 
       async boot() {
-        if (auth && !(await auth.status().catch(() => false))) {
-          set({ status: 'login' });
-          return;
+        if (port) {
+          const on = await port.status().catch(() => ({ yandex: false, soundcloud: false }));
+          set({ services: { yandex: { connected: on.yandex, login: null }, soundcloud: { connected: on.soundcloud, login: null } } });
+          if (!on.yandex && !on.soundcloud) {
+            set({ status: 'login' });
+            return;
+          }
+          void refreshAccounts();
         }
         set({ status: 'ready' });
-        auth?.account()
-          .then((a) => { if (!a.hasPlus) getState().showToast('noPlus'); })
-          .catch((e) => getState().fail(e));
         // pick up where the last launch stopped: same queue, same track, same second, paused
-        if (savedSession) {
+        // (if its service is still connected)
+        if (savedSession && getState().services[serviceOf(current(savedSession.queue))].connected) {
           enter(savedSession.queue, { autoplay: false, startAt: savedSession.at, restore: true });
           return;
         }
-        try {
-          // ready to play, but wait for the user: webviews block sound before the first gesture
-          await getState().startWave(waveSeeds(getState().waveOptions), { autoplay: false });
-        } catch (e) {
-          getState().fail(e);
-        }
+        // ready to play, but wait for the user: webviews block sound before the first gesture
+        await startDefaultWave(false);
       },
 
       fail(error) {
-        if (isUnauthorized(error)) {
-          engine.pause();
-          set({ status: 'login', queue: null, playing: false, likes: null, toast: 'sessionExpired' });
-        } else {
-          getState().showToast('errorNetwork');
-        }
+        const e = error as { kind?: string; message?: string } | null;
+        if (e?.kind === 'unauthorized') lose('yandex', true);
+        else if (e?.kind === 'sc-unauthorized') lose('soundcloud', true);
+        else if (e?.message === 'scNoLikes' || e?.message === 'otherService') getState().showToast(e.message);
+        else getState().showToast('errorNetwork');
       },
     };
   });

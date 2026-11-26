@@ -126,6 +126,93 @@ describe('boot and auth', () => {
   });
 });
 
+describe('two services', () => {
+  const port = (yandex: boolean, soundcloud: boolean) => {
+    const state = { yandex, soundcloud };
+    return {
+      state,
+      status: vi.fn(async () => ({ ...state })),
+      account: vi.fn(async (s: string) => ({ login: s === 'yandex' ? 'ya-user' : 'sc-user', hasPlus: true })),
+      logout: vi.fn(async (s: 'yandex' | 'soundcloud') => { state[s] = false; }),
+      connectSoundcloud: vi.fn(async () => { state.soundcloud = true; return true; }),
+      cancelSoundcloud: vi.fn(),
+    };
+  };
+
+  test('with no service connected it asks to connect one', async () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), services: port(false, false) });
+    await store.getState().boot();
+    expect(store.getState().status).toBe('login');
+  });
+
+  test('with only SoundCloud it starts the SoundCloud wave', async () => {
+    const source = fakeSource([[tr('sc:1'), tr('sc:2')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), services: port(false, true) });
+    await store.getState().boot();
+    expect(store.getState().status).toBe('ready');
+    expect(source.wave).toHaveBeenCalledWith(['sc:wave']);
+    expect(store.getState().queue!.context).toMatchObject({ kind: 'wave', seeds: ['sc:wave'] });
+    await vi.waitFor(() => expect(store.getState().services.soundcloud.login).toBe('sc-user'));
+  });
+
+  test('the wave button plays the wave of the chosen service', async () => {
+    const source = fakeSource([[tr('1')], [tr('sc:1')], [tr('2')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), services: port(true, true) });
+    await store.getState().boot();
+    expect(source.wave).toHaveBeenLastCalledWith(['user:onyourwave']);
+    store.getState().setWaveService('soundcloud');
+    await store.getState().playDefaultWave();
+    expect(source.wave).toHaveBeenLastCalledWith(['sc:wave']);
+  });
+
+  test('a SoundCloud login that expired only signs SoundCloud out, and Yandex takes over', async () => {
+    const engine = fakeEngine();
+    const source = fakeSource(['1', '2', '3', '4'].map((id) => [tr(id)]));
+    const store = createPlayerStore({ source, engine, services: port(true, true) });
+    await store.getState().boot();
+    store.getState().playList([tr('sc:5')], 0, 'likes');
+    store.getState().fail({ kind: 'sc-unauthorized' });
+    expect(store.getState().services.soundcloud.connected).toBe(false);
+    expect(store.getState().status).toBe('ready');
+    await vi.waitFor(() => expect(store.getState().queue?.tracks[0].id.startsWith('sc:')).toBe(false));
+    expect(source.wave).toHaveBeenCalledTimes(2);
+    expect(store.getState().playing).toBe(false);
+  });
+
+  test('signing out of the only service goes back to connecting one', async () => {
+    const services = port(true, false);
+    const store = createPlayerStore({ source: fakeSource([[tr('1')]]), engine: fakeEngine(), services });
+    await store.getState().boot();
+    await store.getState().disconnect('yandex');
+    expect(services.logout).toHaveBeenCalledWith('yandex');
+    expect(store.getState().status).toBe('login');
+    expect(store.getState().queue).toBeNull();
+  });
+
+  test('connecting SoundCloud from the connect screen starts its wave', async () => {
+    const services = port(false, false);
+    const source = fakeSource([[tr('sc:1')]]);
+    const store = createPlayerStore({ source, engine: fakeEngine(), services });
+    await store.getState().boot();
+    await store.getState().connect('soundcloud');
+    expect(services.connectSoundcloud).toHaveBeenCalled();
+    expect(store.getState().services.soundcloud.connected).toBe(true);
+    expect(store.getState().status).toBe('ready');
+    await vi.waitFor(() => expect(source.wave).toHaveBeenCalledWith(['sc:wave']));
+  });
+
+  test('a saved session from a service that is no longer connected is not restored', async () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+    const first = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    first.getState().playList([tr('sc:9')], 0, 'likes');
+    const source = fakeSource([[tr('1')]]);
+    const again = createPlayerStore({ source, engine: fakeEngine(), storage, services: port(true, false) });
+    await again.getState().boot();
+    expect(again.getState().queue!.tracks[0].id).toBe('1');
+  });
+});
+
 describe('wave feedback and errors', () => {
   test('radioStarted once, trackStarted per track, trackFinished on end', async () => {
     const engine = fakeEngine();
