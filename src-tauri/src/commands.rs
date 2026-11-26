@@ -15,6 +15,7 @@ pub struct AppState {
     pub client: Arc<YandexClient>,
     pub source: Arc<YandexSource>,
     pub device_code: Mutex<Option<PendingCode>>,
+    pub sc: Arc<crate::soundcloud::client::SoundCloud>,
     /// `http://127.0.0.1:{port}/stream/{secret}` — tracks are `{base}/{id}`.
     pub stream_base: String,
 }

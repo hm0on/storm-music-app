@@ -26,6 +26,39 @@ use crate::error::{CoreError, CoreResult};
 use crate::model::StreamInfo;
 use crate::source::Source;
 
+/// Where a track's sound is. One per app, routing ids to the service they belong to.
+#[async_trait::async_trait]
+pub trait StreamProvider: Send + Sync {
+    async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo>;
+}
+
+/// A single source's streams (Yandex alone; the tests).
+pub struct SourceStreams(pub Arc<dyn Source>);
+
+#[async_trait::async_trait]
+impl StreamProvider for SourceStreams {
+    async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo> {
+        self.0.stream_info(id, quality, codecs).await
+    }
+}
+
+/// The app's streams: `sc:` ids are SoundCloud's, everything else Yandex's.
+pub struct Streams {
+    pub yandex: Arc<dyn Source>,
+    pub soundcloud: Arc<crate::soundcloud::client::SoundCloud>,
+}
+
+#[async_trait::async_trait]
+impl StreamProvider for Streams {
+    async fn stream_info(&self, id: &str, quality: &str, codecs: &[String]) -> CoreResult<StreamInfo> {
+        if id.starts_with(crate::soundcloud::models::PREFIX) {
+            self.soundcloud.stream_info(id).await
+        } else {
+            self.yandex.stream_info(id, quality, codecs).await
+        }
+    }
+}
+
 pub const PORTS: std::ops::RangeInclusive<u16> = 9100..=9109;
 const INFO_TTL: Duration = Duration::from_secs(600);
 const DEFAULT_CODECS: &str = "aac-mp4,aac,he-aac-mp4,he-aac,mp3";
@@ -36,6 +69,10 @@ const KEEP_TRACKS: usize = 6;
 const LOOKAHEAD: u64 = 512 * 1024;
 const CHUNK: u64 = 64 * 1024;
 const TOTAL_WAIT: Duration = Duration::from_secs(8);
+/// A track in pieces may have to arrive whole before its length is known.
+const PARTS_WAIT: Duration = Duration::from_secs(30);
+/// Pieces fetched at once.
+const PARTS_AT_ONCE: usize = 4;
 
 /// One track being (or already) downloaded and decrypted into memory.
 #[derive(Default)]
@@ -66,7 +103,7 @@ const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost"
 
 #[derive(Clone)]
 struct StreamState {
-    source: Arc<dyn Source>,
+    source: Arc<dyn StreamProvider>,
     secret: Arc<str>,
     hosts: Arc<[String; 2]>,
     http: reqwest::Client,
@@ -80,7 +117,7 @@ struct StreamQuery {
     codecs: Option<String>,
 }
 
-pub fn router(source: Arc<dyn Source>, secret: String, port: u16) -> Router {
+pub fn router(source: Arc<dyn StreamProvider>, secret: String, port: u16) -> Router {
     let http = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .build()
@@ -104,7 +141,7 @@ fn new_secret() -> String {
 
 /// Binds the first free port in `PORTS` on 127.0.0.1, serves in the background and returns the
 /// base URL tracks are requested under: `http://127.0.0.1:{port}/stream/{secret}`.
-pub async fn start(source: Arc<dyn Source>) -> CoreResult<String> {
+pub async fn start(source: Arc<dyn StreamProvider>) -> CoreResult<String> {
     for port in PORTS {
         if let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
             let secret = new_secret();
@@ -177,6 +214,10 @@ async fn download(st: &StreamState, key: &str, info: &StreamInfo) -> Arc<Downloa
     }
     drop(all);
 
+    if let Some(parts) = info.parts.clone() {
+        tokio::spawn(download_parts(st.http.clone(), parts, dl.clone()));
+        return dl;
+    }
     let (http, url, key_hex, task_dl) = (st.http.clone(), info.url.clone(), info.key.clone(), dl.clone());
     tokio::spawn(async move {
         let fail = |d: &Download| {
@@ -213,9 +254,47 @@ async fn download(st: &StreamState, key: &str, info: &StreamInfo) -> Arc<Downloa
     dl
 }
 
+/// A track in pieces (HLS): the pieces' sizes first, so the length is known before the first
+/// byte is served, then the pieces themselves, a few at a time, appended in order. Without
+/// sizes (no HEAD support) the whole track arrives before it is served.
+async fn download_parts(http: reqwest::Client, parts: Vec<String>, dl: Arc<Download>) {
+    let fail = |d: &Download| {
+        d.failed.store(true, Ordering::SeqCst);
+        d.notify.notify_waiters();
+    };
+    let sizes = futures_util::future::join_all(parts.iter().map(|u| http.head(u).send())).await;
+    let total: Option<u64> = sizes
+        .into_iter()
+        .map(|r| r.ok().filter(|r| r.status().is_success()).and_then(|r| r.content_length()))
+        .sum();
+    if let Some(t) = total.filter(|t| *t > 0) {
+        dl.total.store(t, Ordering::SeqCst);
+        dl.notify.notify_waiters();
+    }
+    let mut pieces = futures_util::stream::iter(parts.into_iter().map(|u| {
+        let http = http.clone();
+        async move { http.get(&u).send().await?.error_for_status()?.bytes().await }
+    }))
+    .buffered(PARTS_AT_ONCE);
+    while let Some(piece) = pieces.next().await {
+        if dl.cancelled.load(Ordering::SeqCst) {
+            return fail(&dl);
+        }
+        let Ok(bytes) = piece else { return fail(&dl) };
+        dl.data.write().unwrap().extend_from_slice(&bytes);
+        dl.notify.notify_waiters();
+    }
+    let len = dl.len();
+    if dl.total.load(Ordering::SeqCst) != len {
+        dl.total.store(len, Ordering::SeqCst); // the sizes were missing or wrong: the real length wins
+    }
+    dl.done.store(true, Ordering::SeqCst);
+    dl.notify.notify_waiters();
+}
+
 /// Wait until the CDN told us the size (or the download failed).
-async fn wait_total(dl: &Download) -> Option<u64> {
-    let deadline = tokio::time::Instant::now() + TOTAL_WAIT;
+async fn wait_total(dl: &Download, wait: Duration) -> Option<u64> {
+    let deadline = tokio::time::Instant::now() + wait;
     loop {
         let notified = dl.notify.notified();
         tokio::pin!(notified);
@@ -317,12 +396,18 @@ async fn stream(State(st): State<StreamState>, Path((secret, id)): Path<(String,
     };
 
     let dl = download(&st, &info_key(&id, &q), &info).await;
-    if let Some(total) = wait_total(&dl).await {
+    let pieces = info.parts.is_some();
+    if let Some(total) = wait_total(&dl, if pieces { PARTS_WAIT } else { TOTAL_WAIT }).await {
         let start = parse_range(&headers, total).map_or(0, |r| r.0);
         // what has arrived, or is about to, comes from memory; a far seek goes straight to the CDN
-        if start >= total || start <= dl.len() + LOOKAHEAD || dl.done.load(Ordering::SeqCst) {
+        // (a track in pieces has no single file there: it is always served from memory)
+        if pieces || start >= total || start <= dl.len() + LOOKAHEAD || dl.done.load(Ordering::SeqCst) {
             return serve_cached(dl, &info, &headers, total, origin);
         }
+    }
+    if pieces {
+        st.cache.lock().await.retain(|k, _| !k.starts_with(&format!("{id}|")));
+        return status(StatusCode::BAD_GATEWAY, origin);
     }
     proxy(&st, &id, &info, &headers, origin).await
 }

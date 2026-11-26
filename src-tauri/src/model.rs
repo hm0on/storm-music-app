@@ -84,6 +84,9 @@ pub struct StreamInfo {
     pub key: Option<String>,
     pub codec: String,
     pub bitrate: u32,
+    /// A track delivered in pieces (HLS: the init segment, then the media segments): the
+    /// stream server joins them into one file. `url` is then only informative.
+    pub parts: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

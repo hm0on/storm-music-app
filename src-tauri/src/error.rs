@@ -5,6 +5,9 @@ use serde::Serialize;
 pub enum CoreError {
     #[error("unauthorized")]
     Unauthorized,
+    /// The SoundCloud login is no longer valid (Yandex stays signed in).
+    #[error("soundcloud unauthorized")]
+    ScUnauthorized,
     #[error("network: {0}")]
     Network(String),
     #[error("api: {0}")]
@@ -16,6 +19,7 @@ impl Serialize for CoreError {
         use serde::ser::SerializeStruct;
         let (kind, message) = match self {
             CoreError::Unauthorized => ("unauthorized", String::new()),
+            CoreError::ScUnauthorized => ("sc-unauthorized", String::new()),
             CoreError::Network(m) => ("network", m.clone()),
             CoreError::Api(m) => ("api", m.clone()),
         };

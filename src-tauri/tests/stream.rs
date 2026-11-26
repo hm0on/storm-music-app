@@ -43,7 +43,11 @@ impl Source for FakeSource {
     async fn album(&self, _: &str) -> CoreResult<AlbumPage> { unimplemented!() }
     async fn wave_settings(&self) -> CoreResult<WaveSettings> { unimplemented!() }
     async fn stream_info(&self, id: &str, _: &str, _: &[String]) -> CoreResult<StreamInfo> {
-        Ok(StreamInfo { url: format!("{}/{id}", self.url), key: Some(KEY.into()), codec: "aac-mp4".into(), bitrate: 256 })
+        if id == "pieces" {
+            let parts = (0..3).map(|n| format!("{}/p/{n}", self.url)).collect();
+            return Ok(StreamInfo { url: String::new(), key: None, codec: "aac-mp4".into(), bitrate: 160, parts: Some(parts) });
+        }
+        Ok(StreamInfo { url: format!("{}/{id}", self.url), key: Some(KEY.into()), codec: "aac-mp4".into(), bitrate: 256, parts: None })
     }
 }
 
@@ -72,7 +76,8 @@ async fn upstream(headers: HeaderMap) -> Response<Body> {
 async fn setup() -> String {
     let cdn = Router::new()
         .route("/track", get(upstream))
-        .route("/broken", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }));
+        .route("/broken", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
+        .route("/p/{n}", get(|axum::extract::Path(n): axum::extract::Path<u8>| async move { plain(n * 10..n * 10 + 10) }));
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let cdn_addr = l.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(l, cdn).await.unwrap() });
@@ -80,7 +85,7 @@ async fn setup() -> String {
     let source: Arc<dyn Source> = Arc::new(FakeSource { url: format!("http://{cdn_addr}") });
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = l.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(l, stream::router(source, SECRET.into(), addr.port())).await.unwrap() });
+    tokio::spawn(async move { axum::serve(l, stream::router(Arc::new(stream::SourceStreams(source)), SECRET.into(), addr.port())).await.unwrap() });
     format!("http://127.0.0.1:{}/stream/{SECRET}", addr.port())
 }
 
@@ -214,7 +219,7 @@ async fn setup_counted() -> (String, Arc<AtomicUsize>) {
     let source: Arc<dyn Source> = Arc::new(FakeSource { url: format!("http://{cdn_addr}") });
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = l.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(l, stream::router(source, SECRET.into(), addr.port())).await.unwrap() });
+    tokio::spawn(async move { axum::serve(l, stream::router(Arc::new(stream::SourceStreams(source)), SECRET.into(), addr.port())).await.unwrap() });
     (format!("http://127.0.0.1:{}/stream/{SECRET}", addr.port()), hits)
 }
 
@@ -244,4 +249,17 @@ async fn a_far_seek_does_not_wait_for_the_download() {
     assert!(started.elapsed() < Duration::from_millis(800), "took {:?}", started.elapsed());
     assert_eq!(body.to_vec(), big_plain()[1900000..1900100]);
     drop(first);
+}
+
+#[tokio::test]
+async fn a_track_in_pieces_is_served_as_one_file() {
+    let base = setup().await;
+    let whole = get_range(&base, "/pieces", None).await;
+    assert_eq!(whole.status(), StatusCode::OK);
+    assert_eq!(whole.headers()[header::CONTENT_LENGTH], "30");
+    assert_eq!(whole.bytes().await.unwrap().to_vec(), plain(0..30));
+    let tail = get_range(&base, "/pieces", Some("bytes=12-")).await;
+    assert_eq!(tail.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(tail.headers()[header::CONTENT_RANGE], "bytes 12-29/30");
+    assert_eq!(tail.bytes().await.unwrap().to_vec(), plain(12..30));
 }

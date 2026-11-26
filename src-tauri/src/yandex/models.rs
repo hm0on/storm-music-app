@@ -247,6 +247,7 @@ pub fn parse_file_info(v: &Value) -> CoreResult<StreamInfo> {
         key: d.get("key").and_then(Value::as_str).filter(|k| !k.is_empty()).map(str::to_string),
         codec: d.get("codec").and_then(Value::as_str).unwrap_or("mp3").to_string(),
         bitrate: d.get("bitrate").and_then(Value::as_u64).unwrap_or(0) as u32,
+        parts: None,
     })
 }
 

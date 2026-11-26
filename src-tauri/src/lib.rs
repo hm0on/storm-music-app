@@ -4,6 +4,8 @@ pub mod error;
 mod occlusion;
 pub mod media;
 pub mod model;
+pub mod sc_commands;
+pub mod soundcloud;
 pub mod source;
 pub mod stream;
 pub mod yandex;
@@ -19,9 +21,10 @@ use yandex::client::YandexClient;
 pub fn run() {
     let client = Arc::new(YandexClient::new(TokenStore::load()));
     let source = Arc::new(YandexSource::new(client.clone()));
-    let stream_base = tauri::async_runtime::block_on(stream::start(source.clone() as Arc<dyn source::Source>))
-        .expect("stream server");
-    let state = AppState { client, source, device_code: Default::default(), stream_base };
+    let sc = Arc::new(soundcloud::client::SoundCloud::new(soundcloud::ScTokenStore::load()));
+    let streams = stream::Streams { yandex: source.clone() as Arc<dyn source::Source>, soundcloud: sc.clone() };
+    let stream_base = tauri::async_runtime::block_on(stream::start(Arc::new(streams))).expect("stream server");
+    let state = AppState { client, source, device_code: Default::default(), sc, stream_base };
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -55,6 +58,21 @@ pub fn run() {
             commands::create_playlist,
             commands::delete_playlist,
             commands::add_to_playlist,
+            sc_commands::sc_status,
+            sc_commands::sc_account,
+            sc_commands::sc_login,
+            sc_commands::sc_login_cancel,
+            sc_commands::sc_logout,
+            sc_commands::sc_search,
+            sc_commands::sc_likes,
+            sc_commands::sc_set_liked,
+            sc_commands::sc_related,
+            sc_commands::sc_artist,
+            sc_commands::sc_playlists,
+            sc_commands::sc_playlist_tracks,
+            sc_commands::sc_create_playlist,
+            sc_commands::sc_delete_playlist,
+            sc_commands::sc_add_to_playlist,
             commands::album,
             media::media_update,
             commands::stream_base,
