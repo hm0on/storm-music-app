@@ -151,19 +151,19 @@ vec4 blob(vec2 p) {
   return vec4(col * alpha, alpha);
 }
 
-/* Liquid: the cover's colours flowing slowly over the whole window (domain-warped noise);
-   beats stir it and make it glow, edges stay dark. */
+/* Liquid: the cover's colours flowing slowly over the whole window (domain-warped noise),
+   like Apple Music's background — steady motion only, no jolts on beats. */
 vec4 liquid(vec2 p) {
   float scale = 1.0 / max(u_rGrid.x * u_rCsd, u_rGrid.y * u_rCsd);
   vec2 uv = (p - u_rCenter) * scale * 2.6;
-  float t = u_rTime * 0.07 + u_rEnergy * 0.25;
+  float t = u_rTime * 0.06;
   vec2 warp = vec2(rFbm(uv + vec2(t, -t * 0.7)), rFbm(uv + vec2(-t * 0.8, t) + 5.2));
-  float n = rFbm(uv + warp * (1.6 + 0.6 * u_rPulse) + vec2(t * 0.5, t * 0.3));
+  float n = rFbm(uv + warp * 1.8 + vec2(t * 0.5, t * 0.3));
   vec3 col = mix(u_rL1, u_rL2, smoothstep(0.25, 0.55, n));
   col = mix(col, u_rL3, smoothstep(0.5, 0.75, n));
-  col = mix(col, u_rL4, smoothstep(0.72, 0.95, n) * (0.5 + 0.5 * u_rPulse));
+  col = mix(col, u_rL4, smoothstep(0.72, 0.95, n) * 0.6);
   float vignette = 1.0 - smoothstep(0.35, 1.15, length((p - u_rCenter) * scale * 1.6));
-  float alpha = (0.42 + 0.25 * smoothstep(0.3, 0.9, n) + 0.12 * u_rPulse) * vignette;
+  float alpha = (0.44 + 0.25 * smoothstep(0.3, 0.9, n)) * vignette;
   return rFinish(col, alpha, p);
 }
 
