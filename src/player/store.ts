@@ -1,7 +1,7 @@
 /* App state and playback actions. The store owns the queue and talks to the music Source and the
    audio Engine; components only read state and call actions. */
 import { createStore } from 'zustand/vanilla';
-import type { Engine, Source } from './ports';
+import type { Engine, Playlist, Source } from './ports';
 import { advanceOnEnd, appendWave, current, listQueue, needsMoreWave, next, prev, setRepeat, setShuffle, upcoming, waveQueue } from './queue';
 import type { ListSource, QueueState, Track } from './types';
 
@@ -33,6 +33,8 @@ export type PlayerState = {
   elapsed: number;
   queue: QueueState | null;
   likes: Track[] | null;
+  /** The user's playlists, once loaded (newest created first). */
+  playlists: Playlist[] | null;
   toast: string | null;
   /** The artist page being shown (view 'artist'). */
   artistId: string | null;
@@ -76,6 +78,12 @@ export type PlayerState = {
   toggleLyrics(): void;
   setDjMix(on: boolean): void;
   loadLikes(): Promise<void>;
+  loadPlaylists(): Promise<void>;
+  /** Creates an empty private playlist; resolves to it (null if nothing was created). */
+  createPlaylist(title: string): Promise<Playlist | null>;
+  deletePlaylist(kind: string): Promise<void>;
+  /** Adds the playing track to a playlist. */
+  addToPlaylist(kind: string): Promise<void>;
   setView(v: View): void;
   toggleSidebar(): void;
   setLang(l: Lang): void;
@@ -259,6 +267,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       elapsed: 0,
       queue: null,
       likes: null,
+      playlists: null,
       toast: null,
       artistId: null,
       albumId: null,
@@ -435,6 +444,48 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
         put(KEYS.wave, JSON.stringify({}));
         try {
           await getState().startWave(waveSeeds({}), { autoplay: true });
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      async loadPlaylists() {
+        try {
+          set({ playlists: await source.playlists() });
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      async createPlaylist(title) {
+        const name = title.trim();
+        if (!name) return null;
+        try {
+          const p = await source.createPlaylist(name);
+          set({ playlists: [p, ...(getState().playlists ?? [])] });
+          return p;
+        } catch (e) {
+          getState().fail(e);
+          return null;
+        }
+      },
+
+      async deletePlaylist(kind) {
+        try {
+          await source.deletePlaylist(kind);
+          set({ playlists: (getState().playlists ?? []).filter((p) => p.kind !== kind) });
+        } catch (e) {
+          getState().fail(e);
+        }
+      },
+
+      async addToPlaylist(kind) {
+        const q = getState().queue;
+        if (!q) return;
+        try {
+          await source.addToPlaylist(kind, current(q));
+          set({ playlists: (getState().playlists ?? []).map((p) => (p.kind === kind ? { ...p, trackCount: (p.trackCount ?? 0) + 1 } : p)) });
+          getState().showToast('addedToPlaylist');
         } catch (e) {
           getState().fail(e);
         }

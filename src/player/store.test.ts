@@ -37,6 +37,9 @@ const fakeSource = (batches: Track[][]) => {
     lyrics: vi.fn(async () => null),
     playlists: vi.fn(async () => []),
     playlistTracks: vi.fn(async () => []),
+    createPlaylist: vi.fn(async (title: string) => ({ kind: '900', title, trackCount: 0, coverUrl: null })),
+    deletePlaylist: vi.fn(async () => {}),
+    addToPlaylist: vi.fn(async () => {}),
     album: vi.fn(async () => { throw new Error('unused'); }),
     waveSettings: vi.fn(async () => ({ activities: [], groups: [] })),
     setLiked: vi.fn(async () => {}),
@@ -365,6 +368,33 @@ describe('albums, playlists, history', () => {
     expect(store.getState().history.map((t) => t.id)).toEqual(['a', 'b']);
     const again = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
     expect(again.getState().history.map((t) => t.id)).toEqual(['a', 'b']);
+  });
+
+  test('playlists are created on top, filled with the current track and deleted', async () => {
+    const source = fakeSource([]);
+    source.playlists = vi.fn(async () => [{ kind: '1', title: 'Road', trackCount: 2, coverUrl: null }]);
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().loadPlaylists();
+    await store.getState().createPlaylist('  Night  ');
+    expect(source.createPlaylist).toHaveBeenCalledWith('Night');
+    expect(store.getState().playlists!.map((p) => p.kind)).toEqual(['900', '1']);
+
+    store.getState().playList([tr('a')], 0, 'likes');
+    await store.getState().addToPlaylist('1');
+    expect(source.addToPlaylist).toHaveBeenCalledWith('1', expect.objectContaining({ id: 'a' }));
+    expect(store.getState().playlists!.find((p) => p.kind === '1')!.trackCount).toBe(3);
+    expect(store.getState().toast).toBe('addedToPlaylist');
+
+    await store.getState().deletePlaylist('900');
+    expect(source.deletePlaylist).toHaveBeenCalledWith('900');
+    expect(store.getState().playlists!.map((p) => p.kind)).toEqual(['1']);
+  });
+
+  test('an empty name creates nothing', async () => {
+    const source = fakeSource([]);
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().createPlaylist('   ');
+    expect(source.createPlaylist).not.toHaveBeenCalled();
   });
 });
 

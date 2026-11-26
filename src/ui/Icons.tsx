@@ -50,3 +50,6 @@ export const DislikeIcon = () => (
 export const LyricsIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h10M5 11.5h14M5 16h8" /><circle className="fill" cx="18" cy="16.5" r="1.6" /><path d="M19.6 16.5V8.8l1.9-.8" /></svg>
 );
+export const AddToListIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 11.5h11M4 16h6.5M17.5 12.5v8M13.5 16.5h8" /></svg>
+);

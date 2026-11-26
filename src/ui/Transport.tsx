@@ -3,6 +3,7 @@ import { current } from '../player/queue';
 import { fmt, useApp, usePlayer, useT } from './context';
 import { DislikeIcon, HeartIcon, LyricsIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon, VolumeOffIcon, VolumeOnIcon } from './Icons';
 import { useSlider } from './useSlider';
+import { AddToPlaylist } from './AddToPlaylist';
 
 export type TransportRefs = { play: HTMLButtonElement | null; volume: HTMLDivElement | null };
 
@@ -73,6 +74,7 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
             aria-label={track?.liked ? t('unlike') : t('like')} data-tip={t('likeTip')} onClick={() => void s().toggleLike()}>
             <HeartIcon />
           </button>
+          <AddToPlaylist disabled={!track} />
           <button className="icon-btn icon-btn--mode lyrics-btn" type="button" aria-pressed={lyricsOpen}
             aria-label={t('lyrics')} data-tip={t('lyricsTip')} onClick={() => s().toggleLyrics()}>
             <LyricsIcon />

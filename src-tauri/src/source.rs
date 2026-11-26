@@ -24,6 +24,9 @@ pub trait Source: Send + Sync {
     async fn dislike(&self, id: &str) -> CoreResult<()>;
     async fn playlists(&self) -> CoreResult<Vec<Playlist>>;
     async fn playlist_tracks(&self, kind: &str) -> CoreResult<Vec<Track>>;
+    async fn create_playlist(&self, title: &str) -> CoreResult<Playlist>;
+    async fn delete_playlist(&self, kind: &str) -> CoreResult<()>;
+    async fn add_to_playlist(&self, kind: &str, track_id: &str, album_id: &str) -> CoreResult<()>;
     async fn album(&self, id: &str) -> CoreResult<AlbumPage>;
     async fn lyrics(&self, id: &str) -> CoreResult<Option<String>>;
     async fn wave_settings(&self) -> CoreResult<WaveSettings>;
@@ -126,6 +129,18 @@ impl Source for YandexSource {
 
     async fn playlist_tracks(&self, kind: &str) -> CoreResult<Vec<Track>> {
         self.client.playlist_tracks(self.uid().await?, kind, &self.liked()).await
+    }
+
+    async fn create_playlist(&self, title: &str) -> CoreResult<Playlist> {
+        self.client.create_playlist(self.uid().await?, title).await
+    }
+
+    async fn delete_playlist(&self, kind: &str) -> CoreResult<()> {
+        self.client.delete_playlist(self.uid().await?, kind).await
+    }
+
+    async fn add_to_playlist(&self, kind: &str, track_id: &str, album_id: &str) -> CoreResult<()> {
+        self.client.add_to_playlist(self.uid().await?, kind, track_id, album_id).await
     }
 
     async fn album(&self, id: &str) -> CoreResult<AlbumPage> {

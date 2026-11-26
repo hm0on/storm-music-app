@@ -45,6 +45,9 @@ export interface Source {
   lyrics(id: string): Promise<string | null>;
   playlists(): Promise<Playlist[]>;
   playlistTracks(kind: string): Promise<Track[]>;
+  createPlaylist(title: string): Promise<Playlist>;
+  deletePlaylist(kind: string): Promise<void>;
+  addToPlaylist(kind: string, track: Track): Promise<void>;
   album(id: string): Promise<AlbumPage>;
   waveSettings(): Promise<WaveSettings>;
   albumTracks(id: string): Promise<Track[]>;

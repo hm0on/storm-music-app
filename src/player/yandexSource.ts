@@ -17,6 +17,12 @@ export class YandexSource implements Source {
   lyrics(id: string) { return api.lyrics(id); }
   playlists() { return api.playlists(); }
   playlistTracks(kind: string) { return api.playlistTracks(kind); }
+  createPlaylist(title: string) { return api.createPlaylist(title); }
+  deletePlaylist(kind: string) { return api.deletePlaylist(kind); }
+  async addToPlaylist(kind: string, track: Track) {
+    if (!track.albumId) throw new Error('track has no album');
+    await api.addToPlaylist(kind, track.id, track.albumId);
+  }
   album(id: string) { return api.album(id); }
   waveSettings() { return api.waveSettings(); }
   albumTracks(id: string) { return api.albumTracks(id); }

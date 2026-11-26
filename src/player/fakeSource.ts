@@ -1,6 +1,6 @@
 /* Offline stand-ins for the Yandex source and the audio engine: the UI runs on them in tests and
    with `?fake` in dev. Tracks are the prototype's fictional catalog. */
-import type { Engine, EngineEvent, Source, WaveEvent } from './ports';
+import type { Engine, EngineEvent, Playlist, Source, WaveEvent } from './ports';
 
 import type { Track } from './types';
 
@@ -91,12 +91,30 @@ export class FakeSource implements Source {
 
   async albumTracks() { return this.tracks.slice(2, 6); }
 
+  private lists: Playlist[] | null = null;
+
   async playlists() {
-    return [
+    this.lists ??= [
       { kind: '1', title: 'Дорога', trackCount: 5, coverUrl: this.tracks[3].coverUrl },
       { kind: '2', title: 'Ночное', trackCount: 4, coverUrl: this.tracks[7].coverUrl },
       { kind: '3', title: 'Для игр', trackCount: 3, coverUrl: this.tracks[6].coverUrl },
     ];
+    return this.lists.slice();
+  }
+
+  async createPlaylist(title: string) {
+    const lists = await this.playlists();
+    const p: Playlist = { kind: String(100 + lists.length), title, trackCount: 0, coverUrl: null };
+    this.lists = [p, ...lists];
+    return p;
+  }
+
+  async deletePlaylist(kind: string) {
+    this.lists = (await this.playlists()).filter((p) => p.kind !== kind);
+  }
+
+  async addToPlaylist(kind: string) {
+    this.lists = (await this.playlists()).map((p) => (p.kind === kind ? { ...p, trackCount: (p.trackCount ?? 0) + 1 } : p));
   }
 
   async playlistTracks(kind: string) { return this.tracks.slice(Number(kind), Number(kind) + 5); }

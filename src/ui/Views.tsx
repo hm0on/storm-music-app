@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Playlist } from '../player/ports';
+import { iconPath } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
 import type { ColorMode, Intensity, Lang, Quality, VisualStyle } from '../player/store';
@@ -14,34 +15,40 @@ export const LibraryView = () => {
   const t = useT();
   const likes = usePlayer((s) => s.likes);
   const history = usePlayer((s) => s.history);
+  const playlists = usePlayer((s) => s.playlists);
   const queue = usePlayer((s) => s.queue);
   const currentId = queue ? current(queue).id : null;
-  const { source } = useApp();
-  const [playlists, setPlaylists] = useState<Playlist[] | null>(null);
   useEffect(() => { if (!store.getState().likes) void store.getState().loadLikes(); }, [store]);
-  useEffect(() => { source.playlists().then(setPlaylists).catch((e) => store.getState().fail(e)); }, [source, store]);
+  useEffect(() => { void store.getState().loadPlaylists(); }, [store]);
 
   return (
     <section className="view" data-view="library" aria-labelledby="h-library">
       <header className="view__head">
         <h2 className="view__title" id="h-library">{t('library')}</h2>
       </header>
-      {playlists && playlists.length > 0 && (
-        <>
-          <p className="view__label">{t('playlists')}</p>
-          <ul className="lib lib--playlists">
-            {playlists.map((p) => (
-              <li key={p.kind}>
-                <button className="tile" type="button" aria-label={t('openPlaylist', p.title)} onClick={() => store.getState().openPlaylist(p.kind)}>
-                  {p.coverUrl ? <img className="tile__art" src={p.coverUrl} alt="" loading="lazy" draggable={false} /> : <span className="tile__art art-empty" />}
-                  <span className="tile__title">{p.title}</span>
-                  <span className="tile__artist">{p.trackCount !== null ? t('tracksCount', p.trackCount) : ''}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+
+      <p className="view__label">{t('history')}</p>
+      {history.length ? (
+        <ul className="strip">
+          {history.slice(0, 24).map((tr, i) => (
+            <li key={tr.id}>
+              <button className="tile tile--small" type="button" aria-current={tr.id === currentId || undefined}
+                aria-label={t('playTrack', tr.title, artistsOf(tr))} onClick={() => store.getState().playList(history, i, 'history')}>
+                <TrackArt track={tr} className="tile__art" size={160} />
+                <span className="tile__title">{tr.title}</span>
+                <span className="tile__artist">{artistsOf(tr)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="rows__empty">{t('historyEmpty')}</p>}
+
+      <p className="view__label">{t('playlists')}</p>
+      <ul className="lib lib--playlists">
+        <li><NewPlaylistTile /></li>
+        {(playlists ?? []).map((p) => <li key={p.kind}><PlaylistTile playlist={p} /></li>)}
+      </ul>
+
       <p className="view__label">{t('likedTracks')} · {likes ? likes.length : '…'}</p>
       <ul className="lib">
         {(likes ?? []).map((tr, i) => (
@@ -55,17 +62,77 @@ export const LibraryView = () => {
           </li>
         ))}
       </ul>
-      <p className="view__label">{t('history')}</p>
-      {history.length ? (
-        <ol className="rows">
-          {history.slice(0, 20).map((tr, i) => (
-            <QueueRow key={tr.id} track={tr} now={tr.id === currentId} onPlay={() => store.getState().playList(history, i, 'history')} />
-          ))}
-        </ol>
-      ) : <p className="rows__empty">{t('historyEmpty')}</p>}
     </section>
   );
 };
+
+/* "New playlist": a + tile that turns into a name field in place */
+const NewPlaylistTile = () => {
+  const { store } = useApp();
+  const t = useT();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const close = () => { setEditing(false); setName(''); };
+  const create = () => {
+    if (name.trim()) void store.getState().createPlaylist(name);
+    close();
+  };
+  if (!editing) {
+    return (
+      <button className="tile" type="button" onClick={() => setEditing(true)}>
+        <span className="tile__art art-new" aria-hidden="true"><PixelGlyph rows={PLUS} /></span>
+        <span className="tile__title">{t('newPlaylist')}</span>
+      </button>
+    );
+  }
+  return (
+    <form className="tile tile--form" onSubmit={(e) => { e.preventDefault(); create(); }}>
+      <span className="tile__art art-new art-new--editing">
+        <input className="new-pl__input" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={80}
+          placeholder={t('playlistName')} aria-label={t('playlistName')}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }}
+          onBlur={() => { if (!name.trim()) close(); }} />
+      </span>
+      <span className="new-pl__actions">
+        <button className="pill pill--accent" type="submit" disabled={!name.trim()}>{t('create')}</button>
+        <button className="pill" type="button" onClick={close}>{t('cancel')}</button>
+      </span>
+    </form>
+  );
+};
+
+/* a playlist tile with a delete button that asks first */
+const PlaylistTile = ({ playlist: p }: { playlist: Playlist }) => {
+  const { store } = useApp();
+  const t = useT();
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="pl-tile">
+      <button className="tile" type="button" aria-label={t('openPlaylist', p.title)} onClick={() => store.getState().openPlaylist(p.kind)}>
+        {p.coverUrl ? <img className="tile__art" src={p.coverUrl} alt="" loading="lazy" draggable={false} /> : <span className="tile__art art-empty" />}
+        <span className="tile__title">{p.title}</span>
+        <span className="tile__artist">{p.trackCount !== null ? t('tracksCount', p.trackCount) : ''}</span>
+      </button>
+      {confirm ? (
+        <div className="pl-tile__confirm" role="group" aria-label={t('deletePlaylist', p.title)}>
+          <p>{t('deleteConfirm')}</p>
+          <button className="pill pill--danger" type="button" autoFocus onClick={() => { setConfirm(false); void store.getState().deletePlaylist(p.kind); }}>{t('remove')}</button>
+          <button className="pill" type="button" onClick={() => setConfirm(false)}>{t('cancel')}</button>
+        </div>
+      ) : (
+        <button className="pl-tile__del" type="button" aria-label={t('deletePlaylist', p.title)} title={t('deletePlaylist', p.title)} onClick={() => setConfirm(true)}>
+          <PixelGlyph rows={CROSS} />
+        </button>
+      )}
+    </div>
+  );
+};
+
+const PLUS = ['.......', '...#...', '...#...', '.#####.', '...#...', '...#...', '.......'];
+const CROSS = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
+export const PixelGlyph = ({ rows }: { rows: string[] }) => (
+  <svg className="px-glyph" viewBox={`0 0 ${rows[0].length} ${rows.length}`} aria-hidden="true" shapeRendering="crispEdges"><path d={iconPath(rows)} /></svg>
+);
 
 export const QueueRow = ({ track, now, onPlay }: { track: Track; now: boolean; onPlay?: () => void }) => {
   const t = useT();

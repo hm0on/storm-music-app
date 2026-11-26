@@ -140,6 +140,21 @@ pub async fn playlist_tracks(state: State<'_, AppState>, kind: String) -> CoreRe
 }
 
 #[tauri::command]
+pub async fn create_playlist(state: State<'_, AppState>, title: String) -> CoreResult<Playlist> {
+    guard(&state, state.source.create_playlist(&title).await).await
+}
+
+#[tauri::command]
+pub async fn delete_playlist(state: State<'_, AppState>, kind: String) -> CoreResult<()> {
+    guard(&state, state.source.delete_playlist(&kind).await).await
+}
+
+#[tauri::command]
+pub async fn add_to_playlist(state: State<'_, AppState>, kind: String, track_id: String, album_id: String) -> CoreResult<()> {
+    guard(&state, state.source.add_to_playlist(&kind, &track_id, &album_id).await).await
+}
+
+#[tauri::command]
 pub async fn album(state: State<'_, AppState>, id: String) -> CoreResult<AlbumPage> {
     guard(&state, state.source.album(&id).await).await
 }

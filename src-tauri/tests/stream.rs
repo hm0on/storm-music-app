@@ -37,6 +37,9 @@ impl Source for FakeSource {
     async fn lyrics(&self, _: &str) -> CoreResult<Option<String>> { unimplemented!() }
     async fn playlists(&self) -> CoreResult<Vec<Playlist>> { unimplemented!() }
     async fn playlist_tracks(&self, _: &str) -> CoreResult<Vec<Track>> { unimplemented!() }
+    async fn create_playlist(&self, _: &str) -> CoreResult<Playlist> { unimplemented!() }
+    async fn delete_playlist(&self, _: &str) -> CoreResult<()> { unimplemented!() }
+    async fn add_to_playlist(&self, _: &str, _: &str, _: &str) -> CoreResult<()> { unimplemented!() }
     async fn album(&self, _: &str) -> CoreResult<AlbumPage> { unimplemented!() }
     async fn wave_settings(&self) -> CoreResult<WaveSettings> { unimplemented!() }
     async fn stream_info(&self, id: &str, _: &str, _: &[String]) -> CoreResult<StreamInfo> {

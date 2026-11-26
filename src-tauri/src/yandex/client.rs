@@ -131,6 +131,26 @@ impl YandexClient {
         Ok(())
     }
 
+    pub async fn create_playlist(&self, uid: u64, title: &str) -> CoreResult<Playlist> {
+        let req = self.request(Method::POST, &format!("/users/{uid}/playlists/create")).form(&[("title", title), ("visibility", "private")]);
+        models::parse_playlist(&self.send(req).await?)
+    }
+
+    pub async fn delete_playlist(&self, uid: u64, kind: &str) -> CoreResult<()> {
+        self.send(self.request(Method::POST, &format!("/users/{uid}/playlists/{kind}/delete"))).await?;
+        Ok(())
+    }
+
+    /// Appends a track. Changes name the revision they apply to, so read it first.
+    pub async fn add_to_playlist(&self, uid: u64, kind: &str, track_id: &str, album_id: &str) -> CoreResult<()> {
+        let (revision, count) = models::parse_playlist_revision(&self.send(self.request(Method::GET, &format!("/users/{uid}/playlists/{kind}"))).await?)?;
+        let diff = json!([{ "op": "insert", "at": count, "tracks": [{ "id": track_id, "albumId": album_id }] }]).to_string();
+        let req = self.request(Method::POST, &format!("/users/{uid}/playlists/{kind}/change-relative"))
+            .form(&[("diff", diff), ("revision", revision.to_string())]);
+        self.send(req).await?;
+        Ok(())
+    }
+
     pub async fn wave_settings(&self) -> CoreResult<WaveSettings> {
         let req = self.request(Method::GET, "/rotor/wave/settings").query(&[("seeds", "user:onyourwave")]);
         models::parse_wave_settings(&self.send(req).await?)

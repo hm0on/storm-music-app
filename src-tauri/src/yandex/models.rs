@@ -196,12 +196,28 @@ pub fn parse_lyrics_url(v: &Value) -> CoreResult<String> {
 
 /// `users/{uid}/playlists/list`.
 pub fn parse_playlists(v: &Value) -> CoreResult<Vec<Playlist>> {
-    Ok(result(v)?.as_array().ok_or_else(|| bad("playlists"))?.iter().filter_map(|p| Some(Playlist {
+    Ok(result(v)?.as_array().ok_or_else(|| bad("playlists"))?.iter().filter_map(playlist_from).collect())
+}
+
+fn playlist_from(p: &Value) -> Option<Playlist> {
+    Some(Playlist {
         kind: id_of(p.get("kind")?)?,
         title: p.get("title")?.as_str()?.to_string(),
         track_count: p.get("trackCount").and_then(Value::as_u64).map(|n| n as u32),
         cover_url: p.pointer("/cover/uri").or_else(|| p.pointer("/cover/itemsUri/0")).and_then(Value::as_str).map(cover_url),
-    })).collect())
+    })
+}
+
+/// One playlist object, e.g. the answer to `playlists/create`.
+pub fn parse_playlist(v: &Value) -> CoreResult<Playlist> {
+    playlist_from(result(v)?).ok_or_else(|| bad("playlist"))
+}
+
+/// A playlist's revision (every change must name the one it applies to) and its length.
+pub fn parse_playlist_revision(v: &Value) -> CoreResult<(u64, u64)> {
+    let r = result(v)?;
+    let revision = r.get("revision").and_then(Value::as_u64).ok_or_else(|| bad("no revision"))?;
+    Ok((revision, r.get("trackCount").and_then(Value::as_u64).unwrap_or(0)))
 }
 
 /// `users/{uid}/playlists/{kind}`: tracks are wrapped as `{ id, track }` items.

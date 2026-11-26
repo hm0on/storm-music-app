@@ -197,3 +197,66 @@ fn tracks_carry_their_mix_points() {
     let f = &with_fade[0];
     assert!(f.out_start > f.in_stop && f.out_stop >= f.out_start);
 }
+
+/// Decodes an x-www-form-urlencoded body (`+` is a space, `%XX` a byte).
+fn form_decode(body: &[u8]) -> String {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < body.len() {
+        match body[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < body.len() => {
+                out.push(u8::from_str_radix(std::str::from_utf8(&body[i + 1..i + 3]).unwrap(), 16).unwrap());
+                i += 2;
+            }
+            b => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// A stand-in API that records every request (method, path, form body) and answers from a table.
+async fn recording_api(answers: Vec<(&'static str, serde_json::Value)>) -> (String, Arc<std::sync::Mutex<Vec<(String, String, String)>>>) {
+    use axum::{body::Bytes, extract::State, http::{Method, Uri}, Json};
+    type Log = Arc<std::sync::Mutex<Vec<(String, String, String)>>>;
+    let log: Log = Default::default();
+    let answers = Arc::new(answers);
+    let app = Router::new()
+        .fallback(any(|State((log, answers)): State<(Log, Arc<Vec<(&'static str, serde_json::Value)>>)>, method: Method, uri: Uri, body: Bytes| async move {
+            let path = uri.path().to_string();
+            let form = form_decode(&body);
+            log.lock().unwrap().push((method.to_string(), path.clone(), form));
+            let v = answers.iter().find(|(p, _)| path.ends_with(p)).map(|(_, v)| v.clone()).unwrap_or(serde_json::json!({ "result": "ok" }));
+            Json(v)
+        }))
+        .with_state((log.clone(), answers));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), log)
+}
+
+#[tokio::test]
+async fn playlists_are_created_deleted_and_filled() {
+    let created = serde_json::json!({ "result": { "kind": 1042, "title": "Night drive", "trackCount": 0, "revision": 1 } });
+    let current = serde_json::json!({ "result": { "kind": 1042, "title": "Night drive", "trackCount": 3, "revision": 7, "tracks": [] } });
+    let (base, log) = recording_api(vec![("/playlists/create", created), ("/playlists/1042", current)]).await;
+    let client = YandexClient::with_base(base, Some("token".into()));
+
+    let p = client.create_playlist(5, "Night drive").await.unwrap();
+    assert_eq!((p.kind.as_str(), p.title.as_str(), p.track_count), ("1042", "Night drive", Some(0)));
+
+    client.add_to_playlist(5, "1042", "777", "888").await.unwrap();
+    client.delete_playlist(5, "1042").await.unwrap();
+
+    let log = log.lock().unwrap();
+    assert_eq!(log[0].1, "/users/5/playlists/create");
+    assert!(log[0].2.contains("title=Night drive") && log[0].2.contains("visibility=private"), "{}", log[0].2);
+    // adding reads the playlist's revision first, then appends after its last track
+    assert_eq!((log[1].0.as_str(), log[1].1.as_str()), ("GET", "/users/5/playlists/1042"));
+    assert_eq!(log[2].1, "/users/5/playlists/1042/change-relative");
+    assert!(log[2].2.contains("revision=7"), "{}", log[2].2);
+    assert!(log[2].2.contains(r#""op":"insert""#) && log[2].2.contains(r#""at":3"#) && log[2].2.contains(r#""id":"777""#) && log[2].2.contains(r#""albumId":"888""#), "{}", log[2].2);
+    assert_eq!((log[3].0.as_str(), log[3].1.as_str()), ("POST", "/users/5/playlists/1042/delete"));
+}
