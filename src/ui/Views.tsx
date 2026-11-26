@@ -8,7 +8,7 @@ import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
 import { isTauri } from '../api';
-import { SC_WAVE, serviceOf, type ServiceName } from '../player/services';
+import { favoritesKind, SC_WAVE, serviceOf, type ServiceName } from '../player/services';
 import { ServicesSettings } from './LoginView';
 import { ServiceBadge } from './ServiceBadge';
 
@@ -26,9 +26,8 @@ export const LibraryView = () => {
   const queue = usePlayer((s) => s.queue);
   const currentId = queue ? current(queue).id : null;
   const services = usePlayer((s) => s.services);
-  const likeGroups: [ServiceName | null, string][] = services.yandex.connected && services.soundcloud.connected
-    ? [['yandex', t('likedOn', t('yandexMusic'))], ['soundcloud', t('likedOn', t('soundcloud'))]]
-    : [[null, t('likedTracks')]];
+  // "Favorites" of each connected service sit with the playlists
+  const favorites = (['yandex', 'soundcloud'] as const).filter((sv) => services[sv].connected);
   useEffect(() => { if (!store.getState().likes) void store.getState().loadLikes(); }, [store, services]);
   useEffect(() => { void store.getState().loadPlaylists(); }, [store, services.yandex.connected, services.soundcloud.connected]);
 
@@ -57,30 +56,12 @@ export const LibraryView = () => {
       <p className="view__label">{t('playlists')}</p>
       <ul className="lib lib--playlists">
         <li><NewPlaylistTile /></li>
+        {favorites.map((sv) => (
+          <li key={sv}><FavoritesTile service={sv} count={likes ? likes.filter((tr) => serviceOf(tr) === sv).length : null} /></li>
+        ))}
         {(playlists ?? []).map((p) => <li key={p.kind}><PlaylistTile playlist={p} /></li>)}
       </ul>
 
-      {/* liked tracks: one section per connected service when both are */}
-      {likeGroups.map(([service, title]) => {
-        const list = (likes ?? []).filter((tr) => service === null || serviceOf(tr) === service);
-        return (
-          <div key={service ?? 'all'}>
-            <p className="view__label view__label--icon"><PixelGlyph rows={PIXEL_ICONS.favorite} className="label-heart" />{title} · {likes ? list.length : '…'}</p>
-            <ul className="lib">
-              {list.map((tr, i) => (
-                <li key={tr.id}>
-                  <button className="tile" type="button" aria-current={tr.id === currentId || undefined}
-                    aria-label={t('playTrack', tr.title, artistsOf(tr))} onClick={() => store.getState().playList(list, i, 'likes')}>
-                    <TrackArt track={tr} className="tile__art" size={192} />
-                    <span className="tile__title">{tr.title}</span>
-                    <span className="tile__artist">{artistsOf(tr)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
     </section>
   );
 };
@@ -127,6 +108,25 @@ const NewPlaylistTile = () => {
         <button className="pill" type="button" onClick={close}>{t('cancel')}</button>
       </span>
     </form>
+  );
+};
+
+/* The cover of a "Favorites" playlist: a pixel heart on the service's colour. */
+export const FavoritesArt = ({ service, className }: { service: ServiceName; className: string }) => (
+  <span className={`${className} fav-art fav-art--${service}`} aria-hidden="true"><PixelGlyph rows={PIXEL_ICONS.favorite} /></span>
+);
+
+/* "Favorites" of one service: liked tracks, opened like a playlist. */
+const FavoritesTile = ({ service, count }: { service: ServiceName; count: number | null }) => {
+  const { store } = useApp();
+  const t = useT();
+  return (
+    <button className="tile" type="button" aria-label={t('openPlaylist', `${t('favorites')} · ${t(service === 'yandex' ? 'yandexMusic' : 'soundcloud')}`)}
+      onClick={() => store.getState().openPlaylist(favoritesKind(service))}>
+      <FavoritesArt service={service} className="tile__art" />
+      <span className="tile__title">{t('favorites')} <ServiceBadge service={service} always /></span>
+      <span className="tile__artist">{count !== null ? t('tracksCount', count) : '…'}</span>
+    </button>
   );
 };
 

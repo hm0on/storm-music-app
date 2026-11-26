@@ -1587,3 +1587,11 @@ svg .fill { fill: currentColor; stroke: none; }
 
 /* new playlist: in which service */
 .new-pl__where { align-self: start; }
+
+/* "Favorites": a pixel heart on the service's colour */
+.fav-art { display: grid; place-items: center; color: rgba(255, 255, 255, 0.92); }
+.fav-art .px-glyph { width: 38%; height: 38%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.18)); }
+.fav-art--yandex { background: linear-gradient(150deg, #ffd84a 0%, #ff8a2b 100%); }
+.fav-art--soundcloud { background: linear-gradient(150deg, #ff9a4a 0%, #ff3d00 100%); }
+.tile__title .svc { margin: 0 0 0 4px; }
+.collection__title .svc { font-size: 11px; height: 18px; min-width: 24px; vertical-align: middle; }
