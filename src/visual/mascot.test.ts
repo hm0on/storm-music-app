@@ -1,19 +1,31 @@
 import { describe, expect, test } from 'vitest';
-import { Dancer, spikyPath } from './mascot';
+import { Dancer, rasterSpiky, REST, SPIKY_GRID } from './mascot';
 
 const noBlink = () => 0.99;
 
-describe('spikyPath', () => {
-  test('is the same every time and stays inside the view', () => {
-    const p = spikyPath();
-    expect(spikyPath()).toBe(p);
-    const nums = p.replace(/[MLZ]/g, ' ').trim().split(/\s+/).map(Number);
-    for (let i = 0; i < nums.length; i += 2) {
-      expect(nums[i]).toBeGreaterThan(0);
-      expect(nums[i]).toBeLessThan(64);
-      expect(nums[i + 1]).toBeGreaterThan(0);
-      expect(nums[i + 1]).toBeLessThanOrEqual(44);
-    }
+describe('rasterSpiky', () => {
+  const { w, h } = SPIKY_GRID;
+  const count = (px: Uint8ClampedArray, pred: (r: number, g: number, b: number) => boolean) => {
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] && pred(px[i], px[i + 1], px[i + 2])) n++;
+    return n;
+  };
+  const ink = (r: number) => r < 0x40;
+
+  test('draws an orange ball with a face, flat at the bottom', () => {
+    const px = rasterSpiky(REST);
+    expect(count(px, (r) => r > 0x80)).toBeGreaterThan(200);
+    expect(count(px, ink)).toBeGreaterThanOrEqual(10);
+    const lastRow = Array.from({ length: w }, (_, x) => px[((h - 1) * w + x) * 4 + 3]);
+    expect(lastRow.every((a) => a === 0)).toBe(true);
+  });
+
+  test('the face turns away with the ball', () => {
+    expect(count(rasterSpiky({ ...REST, yaw: Math.PI }), ink)).toBe(0);
+  });
+
+  test('shut eyes leave less ink than open ones', () => {
+    expect(count(rasterSpiky({ ...REST, blink: 1 }), ink)).toBeLessThan(count(rasterSpiky(REST), ink));
   });
 });
 
@@ -25,7 +37,7 @@ describe('Dancer', () => {
     expect(on.sy).toBeLessThan(0.9);
     expect(on.sx).toBeGreaterThan(1.1);
     const mid = d.step(1 / 30, { playing: true, vt: 10.25, beat });
-    expect(mid.y).toBeLessThan(-2);
+    expect(mid.y).toBeLessThan(-0.12);
     expect(mid.sy).toBeCloseTo(1, 1);
   });
 

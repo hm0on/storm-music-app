@@ -15,7 +15,7 @@ import { createBeatAnalyzer } from '../player/beatAnalysis';
 import { planRings, ringsFromPlan, type RingPlan } from '../visual/rhythm';
 import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
-import { Dancer, SPIKY_EYES, SPIKY_VIEW, type BeatInput } from '../visual/mascot';
+import { Dancer, rasterSpiky, SPIKY_GRID, type BeatInput } from '../visual/mascot';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -399,9 +399,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     /* ── Spiky on the wave button dances to the same beats as the rings ── */
     const dancer = new Dancer();
     let lastPose = '';
+    let mascotCanvas: HTMLCanvasElement | null = null;
+    let mascotCtx: CanvasRenderingContext2D | null = null;
+    let mascotImg: ImageData | null = null;
     const renderMascot = (vt: number, dt: number) => {
-      const svg = hosts.current.waveButton?.querySelector('.spiky');
-      if (!svg) return;
+      const canvas = hosts.current.waveButton?.querySelector<HTMLCanvasElement>('.spiky');
+      if (!canvas) return;
       // the latest beat that has started, and the one before it (births may come in any order)
       const births = field.births ?? periodicBirths(preset, vt); // the same beats the rings use
       let last: Birth | null = null;
@@ -415,22 +418,17 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const beat: BeatInput | null = last ? { ...last, prevT } : null;
       const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches });
-      const { cx, cy, floor } = SPIKY_VIEW;
-      const rig = `translate(${cx} ${(floor + p.y).toFixed(2)}) rotate(${p.tilt.toFixed(2)}) scale(${p.sx.toFixed(3)} ${p.sy.toFixed(3)}) translate(${-cx} ${-floor})`;
-      const body = `translate(${cx} ${cy}) scale(${p.bristle.toFixed(3)}) translate(${-cx} ${-cy})`;
-      const eyes = p.happy ? 'hidden' : `translate(0 ${SPIKY_EYES.y}) scale(1 ${(1 - 0.9 * p.blink).toFixed(3)}) translate(0 ${-SPIKY_EYES.y})`;
-      const key = rig + body + eyes;
-      if (key === lastPose) return;
+      const key = [p.y, p.tilt, p.yaw, p.sx, p.sy, p.bristle, p.blink].map((v) => v.toFixed(3)).join() + p.happy;
+      if (key === lastPose && canvas === mascotCanvas) return;
       lastPose = key;
-      svg.querySelector('.spiky__rig')?.setAttribute('transform', rig);
-      svg.querySelector('.spiky__body')?.setAttribute('transform', body);
-      const eyesEl = svg.querySelector<SVGGElement>('.spiky__eyes');
-      const happyEl = svg.querySelector<SVGGElement>('.spiky__happy');
-      if (eyesEl) {
-        eyesEl.style.visibility = p.happy ? 'hidden' : '';
-        if (!p.happy) eyesEl.setAttribute('transform', eyes);
+      if (canvas !== mascotCanvas) {
+        mascotCanvas = canvas;
+        mascotCtx = canvas.getContext('2d');
+        mascotImg = mascotCtx?.createImageData(SPIKY_GRID.w, SPIKY_GRID.h) ?? null;
       }
-      if (happyEl) happyEl.style.visibility = p.happy ? 'visible' : '';
+      if (!mascotCtx || !mascotImg) return;
+      rasterSpiky(p, mascotImg.data);
+      mascotCtx.putImageData(mascotImg, 0, 0);
     };
 
     /* ── react to state ── */

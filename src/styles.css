@@ -1225,12 +1225,7 @@ svg .fill { fill: currentColor; stroke: none; }
   cursor: pointer;
 }
 .wave-btn > :not(.glass__gl) { position: relative; z-index: 1; }
-.spiky { width: 46px; height: 36px; overflow: visible; }
-.spiky__body { fill: #f0531f; stroke: none; }
-.spiky__eyes, .spiky__mouth, .spiky__happy { fill: #1b0c06; stroke: #1b0c06; }
-.spiky__eyes { stroke: none; }
-.spiky__mouth, .spiky__happy { fill: none; stroke-width: 1.4; stroke-linecap: round; }
-.spiky__happy { visibility: hidden; }
+.spiky { width: 46px; height: 36.5px; image-rendering: pixelated; }
 
 .wave-panel {
   position: relative;
