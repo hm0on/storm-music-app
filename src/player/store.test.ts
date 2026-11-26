@@ -424,6 +424,22 @@ describe('resume after restart', () => {
     expect(source2.wave).not.toHaveBeenCalled();
   });
 
+  test('a long queue is saved as a window around the current track, and restoring tells Yandex nothing', async () => {
+    const storage = memStorage();
+    const many = Array.from({ length: 1000 }, (_, i) => tr(`t${i}`));
+    const first = createPlayerStore({ source: fakeSource([]), engine: fakeEngine(), storage });
+    first.getState().playList(many, 500, 'likes');
+
+    const source = fakeSource([]);
+    const again = createPlayerStore({ source, engine: fakeEngine(), storage });
+    await again.getState().boot();
+    const q = again.getState().queue!;
+    expect(q.tracks.length).toBeLessThanOrEqual(301);
+    expect(q.tracks[q.index].id).toBe('t500');
+    expect(q.tracks[q.index + 1].id).toBe('t501');
+    expect(source.events.some((e) => e.kind === 'trackStarted')).toBe(false);
+  });
+
   test('with nothing saved it starts the wave as before', async () => {
     const source = fakeSource([[tr('w')]]);
     const store = createPlayerStore({ source, engine: fakeEngine(), storage: memStorage() });
@@ -445,6 +461,29 @@ describe('resume after restart', () => {
     await vi.waitFor(() => expect(again.getState().queue!.tracks.map((t) => t.id)).toContain('x'));
     expect(source.wave).toHaveBeenCalled();
     expect(again.getState().toast).toBeNull();
+  });
+});
+
+describe('broken tracks', () => {
+  test('a failing track is skipped without starting playback that was paused', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().playList([tr('a'), tr('b'), tr('c')], 0, 'likes');
+    store.getState().togglePlay(); // pause
+    vi.mocked(engine.play).mockClear();
+    engine.emit('error');
+    expect(store.getState().queue!.index).toBe(1);
+    expect(store.getState().playing).toBe(false);
+    expect(engine.play).not.toHaveBeenCalled();
+  });
+
+  test('several failures in a row stop instead of running through the whole queue', () => {
+    const engine = fakeEngine();
+    const store = createPlayerStore({ source: fakeSource([]), engine });
+    store.getState().playList(Array.from({ length: 10 }, (_, i) => tr(`t${i}`)), 0, 'likes');
+    for (let i = 0; i < 8; i++) engine.emit('error');
+    expect(store.getState().queue!.index).toBeLessThanOrEqual(3);
+    expect(store.getState().playing).toBe(false);
   });
 });
 

@@ -90,3 +90,21 @@ test('one press that arrives both ways skips only one track', () => {
   expect(store.getState().playing).toBe(false);
   vi.useRealTimers();
 });
+
+test('a fast double press on the same route skips twice; a seek keeps the metadata', () => {
+  const e = engine();
+  const store = createPlayerStore({ source: source(), engine: e });
+  const session = fakeSession();
+  let fire: (a: MediaAction) => void = () => {};
+  connectMedia(store, e, vi.fn(), (cb) => { fire = cb; }, { session, metadata: (m) => ({ ...m }) });
+  store.getState().playList([tr('1'), tr('2'), tr('3')], 0, 'likes');
+
+  fire({ action: 'next', position: null });
+  fire({ action: 'next', position: null });
+  expect(store.getState().queue!.index).toBe(2);
+
+  const meta = session.metadata;
+  session.handlers.get('seekto')!({ seekTime: 20 });
+  expect(session.metadata).toBe(meta);
+  expect(session.setPositionState).toHaveBeenLastCalledWith(expect.objectContaining({ position: 12 }));
+});

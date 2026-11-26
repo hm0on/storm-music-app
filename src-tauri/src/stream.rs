@@ -29,8 +29,9 @@ use crate::source::Source;
 pub const PORTS: std::ops::RangeInclusive<u16> = 9100..=9109;
 const INFO_TTL: Duration = Duration::from_secs(600);
 const DEFAULT_CODECS: &str = "aac-mp4,aac,he-aac-mp4,he-aac,mp3";
-/// Tracks kept in memory (current, previous, next).
-const KEEP_TRACKS: usize = 3;
+/// Downloads kept in memory: the current and next track, each in playback and analysis
+/// quality, plus the previous one. Finished downloads are dropped first.
+const KEEP_TRACKS: usize = 6;
 /// A request this close past the downloaded part waits for it instead of opening a new CDN request.
 const LOOKAHEAD: u64 = 512 * 1024;
 const CHUNK: u64 = 64 * 1024;
@@ -57,7 +58,10 @@ impl Download {
     }
 }
 
-/// Origins of the Tauri webview (macOS/Linux, Windows) and the Vite dev server.
+/// Origins of the Tauri webview (macOS/Linux, Windows), plus the Vite dev server in debug builds.
+#[cfg(not(debug_assertions))]
+const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"];
+#[cfg(debug_assertions)]
 const ALLOWED_ORIGINS: &[&str] = &["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost", "http://localhost:1420"];
 
 #[derive(Clone)]
@@ -149,6 +153,11 @@ fn info_key(id: &str, q: &StreamQuery) -> String {
     format!("{id}|{}|{}", q.quality.as_deref().unwrap_or("hq"), q.codecs.as_deref().unwrap_or(DEFAULT_CODECS))
 }
 
+/// Which download to drop when there are too many: the oldest finished one, else the oldest.
+fn evict_index(finished: &[bool]) -> usize {
+    finished.iter().position(|&f| f).unwrap_or(0)
+}
+
 /// The track's download, started on first use. Old ones beyond KEEP_TRACKS are dropped.
 async fn download(st: &StreamState, key: &str, info: &StreamInfo) -> Arc<Download> {
     let mut all = st.downloads.lock().await;
@@ -158,8 +167,11 @@ async fn download(st: &StreamState, key: &str, info: &StreamInfo) -> Arc<Downloa
     all.retain(|(k, _)| k != key);
     let dl = Arc::new(Download::default());
     all.push_back((key.to_string(), dl.clone()));
+    // drop the oldest finished downloads first: cancelling one that is still arriving would
+    // cut off a track that may be playing from it right now
     while all.len() > KEEP_TRACKS {
-        if let Some((_, old)) = all.pop_front() {
+        let finished: Vec<bool> = all.iter().map(|(_, d)| d.finished()).collect();
+        if let Some((_, old)) = all.remove(evict_index(&finished)) {
             old.cancelled.store(true, Ordering::SeqCst);
         }
     }
@@ -366,4 +378,16 @@ async fn proxy(st: &StreamState, id: &str, info: &StreamInfo, headers: &HeaderMa
     });
     *res.body_mut() = Body::from_stream(body);
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::evict_index;
+
+    #[test]
+    fn eviction_spares_downloads_still_arriving() {
+        // oldest first: the two unfinished ones (maybe playing) are kept, the finished one goes
+        assert_eq!(evict_index(&[false, false, true, false]), 2);
+        assert_eq!(evict_index(&[false, false]), 0);
+    }
 }

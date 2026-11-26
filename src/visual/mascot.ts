@@ -128,6 +128,11 @@ const BODY: [number, number, number][] = [[0x8f, 0x26, 0x0a], [0xc9, 0x3d, 0x14]
 const INK: [number, number, number] = [0x1b, 0x0c, 0x06];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
+/* per-frame scratch, allocated once: pixel material (0 empty, 1 body, 2 ink), shade, turned spikes */
+const MAT = new Uint8Array(SPIKY_GRID.w * SPIKY_GRID.h);
+const SHADE = new Float32Array(SPIKY_GRID.w * SPIKY_GRID.h);
+const ROTATED: { d: V3; len: number }[] = SPIKES.map((s) => ({ d: s.d, len: s.len }));
+
 /** Draws Spiky in `pose` into an RGBA pixel buffer of SPIKY_GRID size (transparent background). */
 export const rasterSpiky = (pose: Pose, out = new Uint8ClampedArray(SPIKY_GRID.w * SPIKY_GRID.h * 4)) => {
   const { w, h } = SPIKY_GRID;
@@ -135,8 +140,8 @@ export const rasterSpiky = (pose: Pose, out = new Uint8ClampedArray(SPIKY_GRID.w
   const cx = w / 2;
   const floor = h - 3;
   const cy = floor - 0.72 * R + pose.y * R; // the ball sits sunk into the floor
-  const mat = new Uint8Array(w * h); // 0 empty, 1 body, 2 ink
-  const shade = new Float32Array(w * h);
+  const mat = MAT.fill(0);
+  const shade = SHADE;
 
   // model → screen: turn (yaw), look from above (pitch), lean (roll), squash about the floor
   const cyaw = Math.cos(pose.yaw);
@@ -191,7 +196,8 @@ export const rasterSpiky = (pose: Pose, out = new Uint8ClampedArray(SPIKY_GRID.w
     tri([base[0] - uy * half, base[1] + ux * half], [base[0] + uy * half, base[1] - ux * half], tip, (0.45 + 0.45 * lit) * (back ? 0.8 : 1));
   };
 
-  const spikes = SPIKES.map((s) => ({ d: rot(s.d), len: s.len })).sort((a, b) => a.d[2] - b.d[2]);
+  SPIKES.forEach((s, i) => { ROTATED[i].d = rot(s.d); ROTATED[i].len = s.len; });
+  const spikes = ROTATED.sort((a, b) => a.d[2] - b.d[2]);
   for (const s of spikes) if (s.d[2] < 0) spike(s.d, s.len, true);
   // the ball: lit like a sphere
   const [bx, by] = toScreen([0, 0, 0]);

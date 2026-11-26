@@ -111,14 +111,17 @@ export const isUnauthorized = (e: unknown) => (e as { kind?: string } | null)?.k
 const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
 const POSITION_SAVE_S = 5; // how often the playhead is written down
-const WAVE_KEEP_BEHIND = 20; // a saved wave keeps only this many played tracks
+const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
+const SAVE_AHEAD = 280; // …and this many coming up, in play order
+const MAX_ERRORS_IN_A_ROW = 3; // then stop instead of running through the queue
 
-/* The queue as it is written down: a long wave keeps only its recent past. */
+/* The queue as it is written down: a window around the current track, in play order. */
 const queueToSave = (q: QueueState): QueueState => {
-  if (q.context.kind !== 'wave' || q.index <= WAVE_KEEP_BEHIND) return q;
-  const from = q.index - WAVE_KEEP_BEHIND;
-  const tracks = q.tracks.slice(from);
-  return { ...q, tracks, order: tracks.map((_, i) => i), index: q.index - from };
+  const pos = q.order.indexOf(q.index);
+  if (pos < 0 || (pos <= SAVE_BEHIND && q.order.length - pos <= SAVE_AHEAD + 1)) return q;
+  const from = Math.max(0, pos - SAVE_BEHIND);
+  const tracks = q.order.slice(from, pos + SAVE_AHEAD + 1).map((i) => q.tracks[i]);
+  return { ...q, tracks, order: tracks.map((_, i) => i), index: pos - from };
 };
 
 const isQueue = (v: unknown): v is QueueState => {
@@ -211,10 +214,12 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       put(KEYS.history, JSON.stringify(history));
     };
 
-    const enter = (q: QueueState, { autoplay = true, mix, startAt }: { autoplay?: boolean; mix?: { crossfade: number; startAt: number }; startAt?: number } = {}) => {
+    type EnterOptions = { autoplay?: boolean; mix?: { crossfade: number; startAt: number }; startAt?: number; restore?: boolean };
+    const enter = (q: QueueState, { autoplay = true, mix, startAt, restore = false }: EnterOptions = {}) => {
       set({ queue: q, elapsed: startAt ?? 0, playing: autoplay ? true : getState().playing });
       remember(current(q));
-      if (q.context.kind === 'wave') {
+      // a restored session is only shown paused: Yandex hears about it once it really plays
+      if (q.context.kind === 'wave' && !restore) {
         source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
       }
       if (mix) engine.load(current(q), mix);
@@ -233,7 +238,11 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       set({ queue: { ...q, tracks } });
     };
 
-    engine.on('playing', () => set({ playing: true }));
+    let errorsInARow = 0;
+    engine.on('playing', () => {
+      errorsInARow = 0;
+      set({ playing: true });
+    });
     engine.on('paused', () => set({ playing: false }));
     // DJ mix: when the playing track reaches its fade-out, start the next one under it
     let mixArmed = true;
@@ -271,7 +280,9 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
       if (!q) return;
       getState().showToast('errorTrack');
       const n = next(q);
-      if (n) enter(n);
+      // skip a broken track, keeping play/pause as it was; offline, everything fails: stop
+      // (the count resets only once a track really plays)
+      if (n && ++errorsInARow < MAX_ERRORS_IN_A_ROW) enter(n, { autoplay: getState().playing });
       else {
         set({ playing: false });
         engine.pause();
@@ -581,7 +592,7 @@ export const createPlayerStore = ({ source, engine, auth, storage = null }: Deps
           .catch((e) => getState().fail(e));
         // pick up where the last launch stopped: same queue, same track, same second, paused
         if (savedSession) {
-          enter(savedSession.queue, { autoplay: false, startAt: savedSession.at });
+          enter(savedSession.queue, { autoplay: false, startAt: savedSession.at, restore: true });
           return;
         }
         try {

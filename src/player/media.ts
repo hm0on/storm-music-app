@@ -34,7 +34,9 @@ export const connectMedia = (
   web?: { session: WebMediaSession; metadata: (m: SessionMetadata) => unknown },
 ) => {
   let last = '';
-  const report = () => {
+  let lastTrack = '';
+  /** Tell the OS: on track or play-state changes, or (`force`) after a seek. */
+  const report = (force = false) => {
     const { queue, playing } = store.getState();
     if (!queue) {
       if (last) update(null);
@@ -43,13 +45,15 @@ export const connectMedia = (
         web.session.playbackState = 'none';
       }
       last = '';
+      lastTrack = '';
       return;
     }
     const t = current(queue);
     const key = `${t.id}|${playing}`;
-    if (key === last) return; // only on track or play-state changes
-    const trackChanged = !last.startsWith(`${t.id}|`);
+    if (key === last && !force) return;
+    const trackChanged = t.id !== lastTrack;
     last = key;
+    lastTrack = t.id;
     const positionMs = Math.round(engine.currentTime() * 1000);
     update({
       title: t.title, artist: t.artists.join(', '), album: null, coverUrl: t.coverUrl,
@@ -68,30 +72,32 @@ export const connectMedia = (
     } catch { /* a position past the end during a track switch */ }
   };
 
-  // play, pause and toggle are one kind of press: one route may say "pause", the other "toggle"
+  // play, pause and toggle are one kind of press: one route may say "pause", the other "toggle".
+  // Only a copy from the OTHER route is a duplicate: two fast presses on one route are two presses.
   const kind = (a: MediaAction['action']) => (a === 'next' || a === 'previous' || a === 'seek' ? a : 'playback');
   let lastKind = '';
+  let lastRoute = '';
   let lastAt = -Infinity;
-  const act = ({ action, position }: MediaAction) => {
+  const act = (route: 'native' | 'web', { action, position }: MediaAction) => {
     const now = Date.now();
-    if (action !== 'seek' && kind(action) === lastKind && now - lastAt < REPEAT_MS) return;
+    if (action !== 'seek' && kind(action) === lastKind && route !== lastRoute && now - lastAt < REPEAT_MS) return;
     lastKind = kind(action);
+    lastRoute = route;
     lastAt = now;
     const s = store.getState();
     if (action === 'next') s.nextTrack();
     else if (action === 'previous') s.prevTrack();
     else if (action === 'seek' && position !== null) {
       s.seekTo(position);
-      last = ''; // re-report the position
-      report();
+      report(true); // the new position, without re-sending the track
     } else if (action === 'toggle' || (action === 'play' && !s.playing) || (action === 'pause' && s.playing)) s.togglePlay();
   };
 
-  store.subscribe(report);
-  listen(act);
+  store.subscribe(() => report());
+  listen((a) => act('native', a));
   if (web) {
     const on = (a: SessionAction, action: MediaAction['action']) =>
-      web.session.setActionHandler(a, (d) => act({ action, position: d?.seekTime ?? null }));
+      web.session.setActionHandler(a, (d) => act('web', { action, position: d?.seekTime ?? null }));
     on('play', 'play');
     on('pause', 'pause');
     on('stop', 'pause');
