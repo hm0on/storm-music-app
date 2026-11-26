@@ -1,37 +1,34 @@
 import type { ServiceName } from '../player/services';
 
-/* The services' marks, drawn small: Yandex Music's burst (yellow to red) and SoundCloud's
+/* The services' marks, drawn small: Yandex Music's yellow burst on black and SoundCloud's
    orange cloud with its bars. Only to tell the services apart in the app. */
 
-/** Yandex Music's "impulse" (2023): a burst of narrow rays, long and short in turn, of uneven
-    length; drawn with a round join so the tips come out softened. */
-const burst = (cx: number, cy: number, radius: number) => {
-  const lengths = [1, 0.55, 0.82, 0.62, 0.95, 0.5, 0.86, 0.66, 0.98, 0.54, 0.8, 0.6, 0.92, 0.5, 0.84, 0.64];
-  const n = lengths.length;
-  const core = radius * 0.22;
-  const half = (Math.PI / n) * 0.55; // how wide a ray is at its base
-  const f = (v: number) => v.toFixed(2);
-  const at = (r: number, a: number) => `${f(cx + r * Math.cos(a))} ${f(cy + r * Math.sin(a))}`;
-  let d = '';
-  lengths.forEach((len, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n + (i % 3 === 1 ? 0.05 : i % 3 === 2 ? -0.04 : 0);
-    d += `${i ? 'L' : 'M'}${at(core, a - half)}L${at(radius * len, a)}L${at(core, a + half)}`;
-  });
-  return `${d}Z`;
+/** Yandex Music's app mark: a flat yellow burst on a black rounded square. Its centre sits up
+    and to the right; sharp rays of very uneven length, the long ones reaching left and down,
+    the right ones cut off by the square's edge. Rays: [angle in degrees (0 = right, 90 = down),
+    length in units of the 34-wide square]. */
+const RAYS: [number, number][] = [
+  [0, 14], [22, 15], [63, 19], [80, 22], [100, 22], [140, 23],
+  [180, 21], [207, 18], [236, 15.5], [270, 14], [302, 13], [334, 14],
+];
+const burst = (cx: number, cy: number, core: number, halfWidth: number) => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const at = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  return `${RAYS.map(([deg, len], i) => {
+    const a = rad(deg);
+    return `${i ? 'L' : 'M'}${at(core, a - halfWidth)}L${at(len, a)}L${at(core, a + halfWidth)}`;
+  }).join('')}Z`;
 };
 
-const BURST = burst(12, 12, 11.2);
+const BURST = burst(20.5, 13.6, 4.3, 0.16);
 
 export const YandexMusicLogo = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+  <svg className={className} viewBox="0 0 34 34" aria-hidden="true">
     <defs>
-      <linearGradient id="ym-grad" x1="0.1" y1="0" x2="0.9" y2="1">
-        <stop offset="0" stopColor="#ffdf3d" />
-        <stop offset="0.5" stopColor="#ff9a1f" />
-        <stop offset="1" stopColor="#ff3d2e" />
-      </linearGradient>
+      <clipPath id="ym-square"><rect width="34" height="34" rx="7" /></clipPath>
     </defs>
-    <path d={BURST} fill="url(#ym-grad)" stroke="url(#ym-grad)" strokeWidth="0.8" strokeLinejoin="round" />
+    <rect width="34" height="34" rx="7" fill="#000" />
+    <path d={BURST} fill="#f3ce52" clipPath="url(#ym-square)" />
   </svg>
 );
 
