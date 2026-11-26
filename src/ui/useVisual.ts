@@ -452,7 +452,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const range = document.createRange();
       range.selectNodeContents(el);
       const r = range.getBoundingClientRect();
-      return { open: true, line: { key: el.dataset.i ?? '', left: r.left, right: r.right, top: r.top + 2 } };
+      // only a line that is really on screen, and not under the open sidebar, counts
+      const sidebar = state().sidebar ? document.querySelector('.sidebar')?.getBoundingClientRect().right ?? 0 : 0;
+      const left = Math.max(r.left, sidebar + 8);
+      const right = Math.min(r.right, window.innerWidth - 8);
+      if (r.height <= 0 || right - left < 20 || r.top < 20 || r.top > window.innerHeight - 20) return { open: true, line: null };
+      return { open: true, line: { key: el.dataset.i ?? '', left, right, top: r.top + 2 } };
     };
     const renderMascot = (vt: number, dt: number, nowMs: number) => {
       const canvas = hosts.current.waveButton?.querySelector<HTMLCanvasElement>('.spiky');
@@ -520,12 +525,16 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       };
       const w = actor.offsetWidth;
       const h = actor.offsetHeight;
-      actor.style.transform = `translate(${(hop.x - w / 2).toFixed(1)}px, ${(hop.y - h * SPIKY_FEET).toFixed(1)}px)`;
+      // it lives in the stage: screen → stage coordinates, never outside it whatever the layout does
+      const sr = stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      const ax = Math.min(sr.width - w, Math.max(0, hop.x - sr.left - w / 2));
+      const ay = Math.min(sr.height - h, Math.max(0, hop.y - sr.top - h * SPIKY_FEET));
+      actor.style.transform = `translate(${ax.toFixed(1)}px, ${ay.toFixed(1)}px)`;
       paint(actor, pose, colors);
       const shadow = hosts.current.shadow;
       if (shadow) {
         const k = 1 - Math.min(0.65, Math.max(0, hop.ground - hop.y) / 110); // smaller and fainter the higher it is
-        shadow.style.transform = `translate(${(hop.x - shadow.offsetWidth / 2).toFixed(1)}px, ${(hop.ground - shadow.offsetHeight / 2).toFixed(1)}px) scale(${k.toFixed(3)})`;
+        shadow.style.transform = `translate(${(ax + w / 2 - shadow.offsetWidth / 2).toFixed(1)}px, ${(hop.ground - sr.top - shadow.offsetHeight / 2).toFixed(1)}px) scale(${k.toFixed(3)})`;
         shadow.style.opacity = (0.55 * k).toFixed(3);
       }
     };

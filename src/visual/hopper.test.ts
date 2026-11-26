@@ -76,6 +76,18 @@ describe('Hopper', () => {
     expect(out).toMatchObject({ x: home.x, y: home.y });
   });
 
+  test('goes home when the line it stood on is gone for a while, and comes back with the next one', () => {
+    const h = new Hopper();
+    run(h, 0, 1.5, { lyrics: true, home, line: line('a'), beat: null });
+    let out = run(h, 1.5, 2.5, { lyrics: true, home, line: null, beat: null });
+    expect(out.home).toBe(false); // a short gap: it waits on the spot
+    out = run(h, 2.5, 6, { lyrics: true, home, line: null, beat: null });
+    expect(out.home).toBe(true);
+    out = run(h, 6, 7.5, { lyrics: true, home, line: line('b'), beat: null });
+    expect(out.home).toBe(false);
+    expect(out.y).toBeCloseTo(400);
+  });
+
   test('waits on its button until a line is being sung', () => {
     const h = new Hopper();
     const out = run(h, 0, 2, { lyrics: true, home, line: null, beat: beat(1) });

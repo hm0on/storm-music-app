@@ -1515,17 +1515,17 @@ svg .fill { fill: currentColor; stroke: none; }
 .label-heart { width: 13px; height: 13px; color: #ff5c8a; }
 
 /* Spiky out on the lyrics: drawn above everything, placed by the visual loop */
-.spiky--actor { position: absolute; left: 0; top: 0; z-index: 45; pointer-events: none; visibility: hidden; will-change: transform; }
+/* inside the stage: over the lyrics (3), under the transport (20), search, wave panel and menus (40) */
+.spiky--actor { position: absolute; left: 0; top: 0; z-index: 15; pointer-events: none; visibility: hidden; }
 .spiky-shadow {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 44;
+  z-index: 14;
   width: 30px;
   height: 6px;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
   pointer-events: none;
   visibility: hidden;
-  will-change: transform, opacity;
 }

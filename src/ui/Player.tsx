@@ -130,6 +130,9 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
       <main className="stage" ref={stage} data-view={view} data-lyrics={lyricsOpen && view === 'now' ? 'on' : undefined} aria-label={t('player')} data-tauri-drag-region>
         <NowPlaying ref={now} />
         {view === 'now' && lyricsOpen && track && <Lyrics />}
+        {/* Spiky when it leaves its button to hop along the lyrics: above the lyrics, under every panel */}
+        <div className="spiky-shadow" ref={shadow} aria-hidden="true" />
+        <canvas className="spiky spiky--actor" ref={actor} width={SPIKY_GRID.w} height={SPIKY_GRID.h} aria-hidden="true" />
         {view === 'library' && <LibraryView />}
         {view === 'queue' && <QueueView />}
         {view === 'settings' && <SettingsView account={account} />}
@@ -142,9 +145,6 @@ export const Player = ({ account }: { account?: React.ReactNode }) => {
         <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
           onSeekDrag={(on) => { seekDragging.current = on; }} />
       </main>
-      {/* Spiky when it leaves its button to hop along the lyrics */}
-      <div className="spiky-shadow" ref={shadow} aria-hidden="true" />
-      <canvas className="spiky spiky--actor" ref={actor} width={SPIKY_GRID.w} height={SPIKY_GRID.h} aria-hidden="true" />
       <p className="toast" role="status" aria-live="polite" data-show={String(Boolean(toast))}>
         {toast && isStringKey(toast) ? t(toast) : toast}
       </p>

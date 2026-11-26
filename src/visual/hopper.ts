@@ -38,6 +38,7 @@ const DROP_S = 0.75;
 const BACK_S = 0.75;
 const CROUCH = 0.2; // share of a beat hop spent crouching before take-off
 const LINE_SWITCH_WAIT_S = 0.7; // without a beat, move to a new line after this long anyway
+const LOST_LINE_S = 3; // no line to stand on for this long: go home and wait there
 
 const easeInOut = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
 /** A landing: a squash that springs back with a little overshoot, gone in ~0.35 s. */
@@ -51,6 +52,7 @@ export class Hopper {
   private pendingKey = ''; // a line the singing moved to, and since when
   private pendingSince = 0;
   private lastBeat = Number.NaN;
+  private lineSince = 0; // when it last had a line under it
   private dir = 1;
   private landedAt = -Infinity;
 
@@ -64,6 +66,9 @@ export class Hopper {
       else if (this.mode === 'out') this.mode = 'lyrics';
     }
     if (this.mode === 'home') this.pos = { ...home };
+    if (line || this.mode !== 'lyrics') this.lineSince = now;
+    // the line it stood on is gone (an instrumental part, the lyrics scrolled away): go home
+    const lost = this.mode === 'lyrics' && !line && now - this.lineSince > LOST_LINE_S;
 
     const spot = (l: HopLine, x: number): Pt => ({ x: Math.min(l.right - EDGE, Math.max(l.left + EDGE, x)), y: l.top });
     const jump = (to: Pt, dur: number, height: number, lineKey: string | null, { crouch = 0, fall = false } = {}) => {
@@ -78,7 +83,7 @@ export class Hopper {
         this.lineKey = line.key;
         this.dir = line.left + (line.right - line.left) / 2 >= home.x ? 1 : -1;
         jump(spot(line, line.left + (line.right - line.left) * 0.25), DROP_S, 34, line.key, { fall: true });
-      } else if ((this.mode === 'lyrics' || this.mode === 'out') && !lyrics) {
+      } else if ((this.mode === 'lyrics' || this.mode === 'out') && (!lyrics || lost)) {
         this.mode = 'back';
         jump({ ...home }, BACK_S, 90, null, { crouch: 0.15 });
       } else if (this.mode === 'lyrics' && line) {
