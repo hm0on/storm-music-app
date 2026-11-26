@@ -88,3 +88,10 @@ describe('ringsFromGrid', () => {
     expect(ringsFromGrid(fast, 1.25, 2, 0.4).map((b) => b.t)).toEqual([0, 0.6, 1.2]);
   });
 });
+
+describe('ringsFromGrid start', () => {
+  test('rings only begin at `from`: no full-grown rings appear at once', () => {
+    const grid = { times: [0.5, 1, 1.5, 2, 2.5, 3], strengths: [1, 1, 1, 1, 1, 1] };
+    expect(ringsFromGrid(grid, 2.2, 3, 0, 1.8).map((b) => b.t)).toEqual([2]);
+  });
+});

@@ -194,14 +194,16 @@ export const analyseBeats = (mono: Float32Array, sampleRate: number, priorBpm?: 
 };
 
 /** Births for the ripple at playback time `t`: the beats of the last `life` seconds. Stateless,
-    so seeking and pausing need no bookkeeping. Beats closer than `minGap` keep every other one. */
-export const ringsFromGrid = (grid: Grid, t: number, life: number, minGap: number) => {
+    so seeking and pausing need no bookkeeping. Beats closer than `minGap` keep every other one.
+    Beats before `from` are skipped, so rings start from the centre when the grid arrives or
+    after a seek instead of popping in already grown. */
+export const ringsFromGrid = (grid: Grid, t: number, life: number, minGap: number, from = -Infinity) => {
   const { times, strengths } = grid;
   let lo = 0;
   let hi = times.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (times[mid] < t - life) lo = mid + 1;
+    if (times[mid] < Math.max(t - life, from)) lo = mid + 1;
     else hi = mid;
   }
   const spacing = times.length > 1 ? (times[times.length - 1] - times[0]) / (times.length - 1) : Infinity;

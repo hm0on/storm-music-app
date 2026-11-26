@@ -299,6 +299,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     // the whole-track grid replaces the live tracker as soon as it is ready
     const analyzer = engine.analysisUrl && typeof Worker !== 'undefined' ? createBeatAnalyzer() : null;
     let grid: Grid | null = null;
+    let gridFrom = 0; // rings start from beats after this moment (grid ready, or a seek)
+    let lastGridT = 0;
     const requestGrid = (t: Track | null) => {
       grid = null;
       if (!analyzer || !t || !engine.analysisUrl) return;
@@ -307,6 +309,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         .then((g) => {
           if (alive && track()?.id === t.id && g.times.length) {
             grid = g;
+            gridFrom = clock.now(performance.now());
             frameDirty = true;
           }
         })
@@ -340,7 +343,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const life = preset.life * (60 / preset.bpm);
       if (grid) {
-        field.births = ringsFromGrid(grid, vt, life, RING_GAP_S);
+        if (Math.abs(vt - lastGridT) > 1) gridFrom = vt; // a seek: let rings grow from here
+        lastGridT = vt;
+        field.births = ringsFromGrid(grid, vt, life, RING_GAP_S, gridFrom);
         return;
       }
       if (births.length && vt - births[0].t > life) births = births.filter((b) => vt - b.t <= life);
