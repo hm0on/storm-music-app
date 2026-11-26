@@ -3,7 +3,7 @@ import { api, isTauri } from './api';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { createAudioEngine } from './player/audioEngine';
-import { connectMedia, type MediaAction } from './player/media';
+import { connectMedia, type MediaAction, type WebMediaSession } from './player/media';
 import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
@@ -37,7 +37,10 @@ export const App = () => {
       // media keys and the system "Now Playing" widget
       connectMedia(store, engine,
         (now) => { void invoke('media_update', { now }).catch(() => {}); },
-        (cb) => { void listen<MediaAction>('media-control', (e) => cb(e.payload)); });
+        (cb) => { void listen<MediaAction>('media-control', (e) => cb(e.payload)); },
+        'mediaSession' in navigator && typeof MediaMetadata !== 'undefined'
+          ? { session: navigator.mediaSession as unknown as WebMediaSession, metadata: (m) => new MediaMetadata(m) }
+          : undefined);
     }
     return { fake, source, engine, store };
   }, []);

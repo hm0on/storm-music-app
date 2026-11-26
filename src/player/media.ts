@@ -1,4 +1,7 @@
-/* Bridge to the OS media controls (media keys, "Now Playing"): report what plays, obey the keys. */
+/* Bridge to the OS media controls: report what plays, obey the keys.
+   Two routes reach the same player: the native one (media keys, the macOS "Now Playing"
+   widget, Windows SMTC — via Rust) and the web media session of the webview, which is where
+   macOS sends headset presses (AirPods double/triple press) for audio played by the page. */
 import { current } from './queue';
 import type { Engine, PlayerStore } from './store';
 
@@ -9,31 +12,71 @@ export type NowPlaying = {
   durationMs: number; positionMs: number; playing: boolean;
 };
 
+type SessionAction = 'play' | 'pause' | 'stop' | 'nexttrack' | 'previoustrack' | 'seekto';
+type SessionMetadata = { title: string; artist: string; album: string; artwork: { src: string; sizes: string; type: string }[] };
+
+/** The part of `navigator.mediaSession` we use. */
+export type WebMediaSession = {
+  metadata: unknown;
+  playbackState: string;
+  setActionHandler(action: SessionAction, handler: ((details?: { seekTime?: number }) => void) | null): void;
+  setPositionState?(state: { duration: number; position: number; playbackRate: number }): void;
+};
+
+/** The same press can arrive by both routes: the second copy within this window is dropped. */
+const REPEAT_MS = 400;
+
 export const connectMedia = (
   store: PlayerStore,
   engine: Engine,
   update: (now: NowPlaying | null) => void,
   listen: (cb: (a: MediaAction) => void) => void,
+  web?: { session: WebMediaSession; metadata: (m: SessionMetadata) => unknown },
 ) => {
   let last = '';
   const report = () => {
     const { queue, playing } = store.getState();
     if (!queue) {
       if (last) update(null);
+      if (web) {
+        web.session.metadata = null;
+        web.session.playbackState = 'none';
+      }
       last = '';
       return;
     }
     const t = current(queue);
     const key = `${t.id}|${playing}`;
     if (key === last) return; // only on track or play-state changes
+    const trackChanged = !last.startsWith(`${t.id}|`);
     last = key;
+    const positionMs = Math.round(engine.currentTime() * 1000);
     update({
       title: t.title, artist: t.artists.join(', '), album: null, coverUrl: t.coverUrl,
-      durationMs: t.durationMs, positionMs: Math.round(engine.currentTime() * 1000), playing,
+      durationMs: t.durationMs, positionMs, playing,
     });
+    if (!web) return;
+    if (trackChanged) {
+      web.session.metadata = web.metadata({
+        title: t.title, artist: t.artists.join(', '), album: '',
+        artwork: t.coverUrl ? [{ src: t.coverUrl, sizes: '400x400', type: 'image/jpeg' }] : [],
+      });
+    }
+    web.session.playbackState = playing ? 'playing' : 'paused';
+    try {
+      web.session.setPositionState?.({ duration: t.durationMs / 1000, position: Math.min(positionMs, t.durationMs) / 1000, playbackRate: 1 });
+    } catch { /* a position past the end during a track switch */ }
   };
-  store.subscribe(report);
-  listen(({ action, position }) => {
+
+  // play, pause and toggle are one kind of press: one route may say "pause", the other "toggle"
+  const kind = (a: MediaAction['action']) => (a === 'next' || a === 'previous' || a === 'seek' ? a : 'playback');
+  let lastKind = '';
+  let lastAt = -Infinity;
+  const act = ({ action, position }: MediaAction) => {
+    const now = Date.now();
+    if (action !== 'seek' && kind(action) === lastKind && now - lastAt < REPEAT_MS) return;
+    lastKind = kind(action);
+    lastAt = now;
     const s = store.getState();
     if (action === 'next') s.nextTrack();
     else if (action === 'previous') s.prevTrack();
@@ -42,5 +85,18 @@ export const connectMedia = (
       last = ''; // re-report the position
       report();
     } else if (action === 'toggle' || (action === 'play' && !s.playing) || (action === 'pause' && s.playing)) s.togglePlay();
-  });
+  };
+
+  store.subscribe(report);
+  listen(act);
+  if (web) {
+    const on = (a: SessionAction, action: MediaAction['action']) =>
+      web.session.setActionHandler(a, (d) => act({ action, position: d?.seekTime ?? null }));
+    on('play', 'play');
+    on('pause', 'pause');
+    on('stop', 'pause');
+    on('nexttrack', 'next');
+    on('previoustrack', 'previous');
+    on('seekto', 'seek');
+  }
 };

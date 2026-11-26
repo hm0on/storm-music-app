@@ -34,3 +34,59 @@ test('tells the OS what is playing and follows media keys', () => {
   fire({ action: 'seek', position: 42 });
   expect(e.seek).toHaveBeenCalledWith(42);
 });
+
+/* a stand-in for navigator.mediaSession */
+const fakeSession = () => {
+  const handlers = new Map<string, ((d?: { seekTime?: number }) => void) | null>();
+  return {
+    handlers,
+    metadata: null as unknown,
+    playbackState: 'none' as string,
+    setActionHandler: (a: string, h: ((d?: { seekTime?: number }) => void) | null) => { handlers.set(a, h); },
+    setPositionState: vi.fn(),
+  };
+};
+
+test('AirPods and headset buttons reach the player through the web media session', () => {
+  const e = engine();
+  const store = createPlayerStore({ source: source(), engine: e });
+  const session = fakeSession();
+  connectMedia(store, e, vi.fn(), () => {}, { session, metadata: (m) => m });
+
+  store.getState().playList([tr('1'), tr('2'), tr('3')], 0, 'likes');
+  expect(session.metadata).toMatchObject({ title: 'Song 1', artist: 'A, B', artwork: [{ src: 'https://c/x.jpg' }] });
+  expect(session.playbackState).toBe('playing');
+
+  session.handlers.get('nexttrack')!();
+  expect(store.getState().queue!.index).toBe(1);
+  expect(session.metadata).toMatchObject({ title: 'Song 2' });
+  session.handlers.get('pause')!();
+  expect(store.getState().playing).toBe(false);
+  expect(session.playbackState).toBe('paused');
+  session.handlers.get('seekto')!({ seekTime: 30 });
+  expect(e.seek).toHaveBeenCalledWith(30);
+});
+
+test('one press that arrives both ways skips only one track', () => {
+  vi.useFakeTimers();
+  const e = engine();
+  const store = createPlayerStore({ source: source(), engine: e });
+  const session = fakeSession();
+  let fire: (a: MediaAction) => void = () => {};
+  connectMedia(store, e, vi.fn(), (cb) => { fire = cb; }, { session, metadata: (m) => m });
+  store.getState().playList([tr('1'), tr('2'), tr('3')], 0, 'likes');
+
+  session.handlers.get('nexttrack')!();
+  fire({ action: 'next', position: null });
+  expect(store.getState().queue!.index).toBe(1);
+  vi.advanceTimersByTime(600);
+  fire({ action: 'next', position: null });
+  expect(store.getState().queue!.index).toBe(2);
+
+  // a single press may come as "pause" one way and "toggle" the other: it must not resume
+  vi.advanceTimersByTime(600);
+  session.handlers.get('pause')!();
+  fire({ action: 'toggle', position: null });
+  expect(store.getState().playing).toBe(false);
+  vi.useRealTimers();
+});
