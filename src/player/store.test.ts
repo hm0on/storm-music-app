@@ -87,6 +87,12 @@ describe('player store', () => {
   });
 });
 
+test('five taps on Spiky cue a jump', () => {
+  const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+  store.getState().poke();
+  expect(store.getState().cue?.kind).toBe('jump');
+});
+
 describe('boot and auth', () => {
   const auth = (signedIn: boolean, hasPlus = true) => ({
     status: vi.fn(async () => signedIn),

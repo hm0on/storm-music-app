@@ -65,8 +65,8 @@ export type PlayerState = {
   spikyColor: SpikyColor;
   /** On the lyrics it follows the words being sung, or hops left and right on the beat. */
   spikyFollow: SpikyFollow;
-  /** Something Spiky reacts to (a like, a dislike); `id` grows with each new one. */
-  cue: { kind: 'like' | 'dislike'; id: number } | null;
+  /** Something Spiky reacts to (a like, a dislike, five taps); `id` grows with each new one. */
+  cue: { kind: 'like' | 'dislike' | 'jump'; id: number } | null;
 
   startWave(seeds?: string[], opts?: { autoplay?: boolean }): Promise<void>;
   /** Play this track now; the queue then becomes a wave from it (it first, similar ones after). */
@@ -110,6 +110,8 @@ export type PlayerState = {
   setSpikyHop(on: boolean): void;
   setSpikyColor(c: SpikyColor): void;
   setSpikyFollow(f: SpikyFollow): void;
+  /** Five quick taps on Spiky: it jumps. */
+  poke(): void;
   loadLikes(): Promise<void>;
   loadPlaylists(): Promise<void>;
   /** Creates an empty private playlist; resolves to it (null if nothing was created). */
@@ -334,7 +336,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       }
     };
 
-    const cue = (kind: 'like' | 'dislike') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
+    const cue = (kind: 'like' | 'dislike' | 'jump') => set({ cue: { kind, id: (getState().cue?.id ?? 0) + 1 } });
 
     const replaceCurrent = (fn: (t: Track) => Track) => {
       const q = getState().queue;
@@ -755,6 +757,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         set({ spikyFollow });
         put(KEYS.spikyFollow, spikyFollow);
       },
+      poke() { cue('jump'); },
       setSpikyColor(spikyColor) {
         set({ spikyColor });
         put(KEYS.spikyColor, spikyColor);
