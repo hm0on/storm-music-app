@@ -69,6 +69,7 @@ pub fn run() {
             sc_commands::sc_login,
             sc_commands::sc_login_cancel,
             sc_commands::sc_logout,
+            sc_commands::sc_adopt,
             sc_commands::sc_search,
             sc_commands::sc_likes,
             sc_commands::sc_set_liked,

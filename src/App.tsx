@@ -42,6 +42,14 @@ const servicesPort: ServicesPort = {
   cancelSoundcloud: () => { void api.scLoginCancel(); },
 };
 
+/* The phone's SoundCloud sign-in comes back to the player as `#sc-token=…`: keep it, then start. */
+const adoptScToken = async () => {
+  const m = /^#sc-token=(.+)$/.exec(window.location.hash);
+  if (!m || !isTauri()) return;
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  await api.scAdopt(decodeURIComponent(m[1])).catch(() => false);
+};
+
 /* Inside Tauri the app plays Yandex Music; in a plain browser (or with ?fake) it runs offline. */
 export const App = () => {
   const deps = useMemo(() => {
@@ -81,7 +89,10 @@ export const App = () => {
     return { fake, source, engine, store };
   }, []);
 
-  useEffect(() => { void deps.store.getState().boot(); void restoreWallpaper(); }, [deps]);
+  useEffect(() => {
+    void adoptScToken().finally(() => deps.store.getState().boot());
+    void restoreWallpaper();
+  }, [deps]);
 
   return (
     <AppContext.Provider value={deps}>

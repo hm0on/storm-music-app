@@ -56,6 +56,7 @@ export const api = {
   },
   scLoginCancel: () => invoke<void>('sc_login_cancel'),
   scLogout: () => invoke<void>('sc_logout'),
+  scAdopt: (token: string) => invoke<boolean>('sc_adopt', { token }),
   scSearch: (q: string) => invoke<{ tracks: Track[]; artists: Artist[] }>('sc_search', { q }),
   scLikes: () => invoke<Track[]>('sc_likes'),
   scSetLiked: (id: string, on: boolean) => invoke<void>('sc_set_liked', { id, on }),

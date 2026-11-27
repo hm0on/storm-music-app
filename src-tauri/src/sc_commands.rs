@@ -86,58 +86,45 @@ mod phone {
 
     use crate::commands::AppState;
     use crate::error::{CoreError, CoreResult};
-    use crate::soundcloud::{token_from_cookies, ScTokenStore};
 
     const LOGIN_URL: &str = "https://soundcloud.com/signin";
     const TIMEOUT_S: u64 = 600;
 
-    pub fn login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<()> {
+    pub fn login(app: AppHandle, _state: State<'_, AppState>) -> CoreResult<()> {
         let w = app.get_webview_window("main").ok_or_else(|| CoreError::Api("no window".into()))?;
-        let home = w.url().map_err(|e| CoreError::Api(e.to_string()))?;
+        let mut home = w.url().map_err(|e| CoreError::Api(e.to_string()))?;
+        home.set_fragment(None);
         w.navigate(LOGIN_URL.parse().expect("url")).map_err(|e| CoreError::Api(e.to_string()))?;
-        let sc = state.sc.clone();
+        // Reading the cookie store from here spins the main run loop, which the iOS event loop
+        // does not survive; the page reads its own cookie instead and carries the token home in
+        // the address (`#sc-token=…`), where the player picks it up as it starts.
+        let script = format!(
+            r#"(() => {{
+              const home = {home:?};
+              const m = document.cookie.match(/(?:^|;\s*)oauth_token=([^;]{{11,}})/);
+              if (m && /(^|\.)soundcloud\.com$/.test(location.hostname)) {{ location.replace(home + '#sc-token=' + m[1]); return; }}
+              if (document.getElementById('storm-back')) return;
+              const b = document.createElement('button'); b.id = 'storm-back'; b.textContent = '← Storm';
+              b.style.cssText = 'position:fixed;z-index:2147483647;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);padding:12px 22px;border:0;border-radius:999px;background:rgba(20,20,20,.82);color:#ece6da;font:600 15px -apple-system,system-ui;box-shadow:0 6px 20px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px)';
+              b.onclick = () => {{ location.href = home; }};
+              (document.body || document.documentElement).appendChild(b);
+            }})()"#,
+            home = home.as_str()
+        );
         tauri::async_runtime::spawn(async move {
-            let site: tauri::Url = "https://soundcloud.com".parse().expect("url");
-            let back = format!(
-                r#"(() => {{ if (document.getElementById('storm-back')) return;
-                  const b = document.createElement('button'); b.id = 'storm-back'; b.textContent = '← Storm';
-                  b.style.cssText = 'position:fixed;z-index:2147483647;left:12px;top:calc(env(safe-area-inset-top) + 8px);padding:9px 16px;border:0;border-radius:999px;background:rgba(20,20,20,.82);color:#ece6da;font:600 15px -apple-system,system-ui;box-shadow:0 6px 20px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(12px)';
-                  b.onclick = () => {{ location.href = {home:?}; }};
-                  (document.body || document.documentElement).appendChild(b); }})()"#,
-                home = home.as_str()
-            );
             for _ in 0..TIMEOUT_S {
-                tokio::time::sleep(Duration::from_secs(1)).await;
-                // back home already (the button, or a link): the sign-in was given up
+                tokio::time::sleep(Duration::from_millis(800)).await;
+                // back home (signed in, the button, or a link): this sign-in is over
                 match w.url() {
                     Ok(u) if u.scheme() == home.scheme() && u.host_str() == home.host_str() => return,
                     Err(_) => return,
                     _ => {}
                 }
-                let _ = w.eval(&back);
-                let cookies = w.cookies_for_url(site.clone()).unwrap_or_default();
-                let Some(token) = token_from_cookies(cookies.iter().map(|c| (c.name(), c.value()))) else { continue };
-                sc.set_token(Some(token.clone()));
-                if sc.account().await.is_ok() {
-                    let _ = ScTokenStore::save(&token);
-                    let _ = w.navigate(home);
-                    return;
-                }
-                sc.set_token(None);
+                let _ = w.eval(&script);
             }
             let _ = w.navigate(home);
         });
         Ok(())
-    }
-
-    /// Signing out forgets the SoundCloud session in the player's web view too, so the next
-    /// sign-in asks again.
-    pub fn forget(app: &AppHandle) {
-        let Some(w) = app.get_webview_window("main") else { return };
-        let site: tauri::Url = "https://soundcloud.com".parse().expect("url");
-        for c in w.cookies_for_url(site).unwrap_or_default() {
-            let _ = w.delete_cookie(c);
-        }
     }
 }
 
@@ -209,13 +196,22 @@ pub fn sc_login_cancel(app: AppHandle) {
 
 #[tauri::command]
 pub async fn sc_logout(app: AppHandle, state: State<'_, AppState>) -> CoreResult<()> {
-    #[cfg(mobile)]
-    phone::forget(&app);
-    #[cfg(desktop)]
     let _ = app;
     ScTokenStore::clear();
     state.sc.set_token(None);
     Ok(())
+}
+
+/// A token the sign-in page carried back (the phone's sign-in): kept if SoundCloud accepts it.
+#[tauri::command]
+pub async fn sc_adopt(state: State<'_, AppState>, token: String) -> CoreResult<bool> {
+    state.sc.set_token(Some(token.clone()));
+    if state.sc.account().await.is_ok() {
+        let _ = ScTokenStore::save(&token);
+        return Ok(true);
+    }
+    state.sc.set_token(None);
+    Ok(false)
 }
 
 #[tauri::command]
