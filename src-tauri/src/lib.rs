@@ -6,6 +6,8 @@ mod occlusion;
 pub mod mcp;
 pub mod media;
 pub mod model;
+#[cfg(target_os = "ios")]
+mod popup;
 pub mod sc_commands;
 pub mod soundcloud;
 pub mod source;

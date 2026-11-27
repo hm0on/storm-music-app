@@ -43,6 +43,11 @@ keyring = { version = "3", features = ["apple-native", "windows-native", "linux-
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 souvlaki = "0.9.3"
 
+# SoundCloud's Google / Apple sign-in pop-ups on the phone (src/popup.rs)
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = "0.3"

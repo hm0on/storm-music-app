@@ -94,6 +94,8 @@ mod phone {
         let w = app.get_webview_window("main").ok_or_else(|| CoreError::Api("no window".into()))?;
         let mut home = w.url().map_err(|e| CoreError::Api(e.to_string()))?;
         home.set_fragment(None);
+        #[cfg(target_os = "ios")]
+        crate::popup::allow_popups(&w, true);
         w.navigate(LOGIN_URL.parse().expect("url")).map_err(|e| CoreError::Api(e.to_string()))?;
         // Reading the cookie store from here spins the main run loop, which the iOS event loop
         // does not survive; the page reads its own cookie instead and carries the token home in
@@ -116,13 +118,17 @@ mod phone {
                 tokio::time::sleep(Duration::from_millis(800)).await;
                 // back home (signed in, the button, or a link): this sign-in is over
                 match w.url() {
-                    Ok(u) if u.scheme() == home.scheme() && u.host_str() == home.host_str() => return,
-                    Err(_) => return,
+                    Ok(u) if u.scheme() == home.scheme() && u.host_str() == home.host_str() => break,
+                    Err(_) => break,
                     _ => {}
                 }
                 let _ = w.eval(&script);
             }
-            let _ = w.navigate(home);
+            #[cfg(target_os = "ios")]
+            crate::popup::allow_popups(&w, false);
+            if !w.url().is_ok_and(|u| u.scheme() == home.scheme() && u.host_str() == home.host_str()) {
+                let _ = w.navigate(home);
+            }
         });
         Ok(())
     }
