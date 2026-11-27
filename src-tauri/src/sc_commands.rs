@@ -1,24 +1,36 @@
 //! Tauri commands for SoundCloud (typed on the TS side in `src/api.ts`, `sc*`).
+#[cfg(desktop)]
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager, State};
+#[cfg(desktop)]
+use tauri::{Emitter, Manager};
+use tauri::{AppHandle, State};
 
 use crate::commands::AppState;
 use crate::error::{CoreError, CoreResult};
 use crate::model::{AlbumPage, ArtistPage, Playlist, SearchResult, Track};
 use crate::soundcloud::client::ScAccount;
-use crate::soundcloud::{token_from_cookies, ScTokenStore};
+use crate::soundcloud::ScTokenStore;
+#[cfg(desktop)]
+use crate::soundcloud::token_from_cookies;
 
+#[cfg(desktop)]
 const LOGIN_WINDOW: &str = "sc-login";
+#[cfg(desktop)]
 const LOGIN_URL: &str = "https://soundcloud.com/signin";
+#[cfg(desktop)]
 const LOGIN_TIMEOUT_S: u64 = 600;
 /// "Continue with Apple / Google" open a pop-up: these windows carry this prefix.
+#[cfg(desktop)]
 const POPUP_PREFIX: &str = "sc-login-popup-";
 /// Sign-in pages (Apple, Google) can refuse embedded browsers: present the login as Safari.
+#[cfg(desktop)]
 const SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+#[cfg(desktop)]
 static POPUPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// The login window and its sign-in pop-ups.
+#[cfg(desktop)]
 fn close_login_windows(app: &AppHandle) {
     for (label, w) in app.webview_windows() {
         if label == LOGIN_WINDOW || label.starts_with(POPUP_PREFIX) {
@@ -57,6 +69,17 @@ pub async fn sc_account(state: State<'_, AppState>) -> CoreResult<ScAccount> {
 /// Emits `sc-login` with true once signed in, false if the window was closed or timed out.
 #[tauri::command]
 pub async fn sc_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<()> {
+    #[cfg(mobile)]
+    {
+        let _ = (app, state);
+        return Err(CoreError::Api("SoundCloud sign-in is not available on the phone yet".into()));
+    }
+    #[cfg(desktop)]
+    desktop_login(app, state).await
+}
+
+#[cfg(desktop)]
+async fn desktop_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<()> {
     if let Some(w) = app.get_webview_window(LOGIN_WINDOW) {
         let _ = w.set_focus();
         return Ok(());
@@ -110,11 +133,15 @@ pub async fn sc_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<
     Ok(())
 }
 
+#[cfg(desktop)]
 type Url = tauri::Url;
 
 #[tauri::command]
 pub fn sc_login_cancel(app: AppHandle) {
+    #[cfg(desktop)]
     close_login_windows(&app);
+    #[cfg(mobile)]
+    let _ = app;
 }
 
 #[tauri::command]

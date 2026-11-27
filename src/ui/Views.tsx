@@ -373,12 +373,16 @@ export const SettingsView = () => {
         </div>
       </div>
 
-      <div className="group">
-        <p className="view__label">{t('playback')}</p>
-        <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
-          options={[['off', t('off')], ['on', t('on')]]} />
-        {!fakeMode && !IS_IOS && <OutputPicker />}
-      </div>
+      {/* a mix needs Web Audio to fade the tracks into each other, and iOS plays without it;
+          the speaker is chosen in Control Center there */}
+      {!IS_IOS && (
+        <div className="group">
+          <p className="view__label">{t('playback')}</p>
+          <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
+            options={[['off', t('off')], ['on', t('on')]]} />
+          {!fakeMode && <OutputPicker />}
+        </div>
+      )}
 
       <div className="group">
         <p className="view__label">{t('quality')}</p>

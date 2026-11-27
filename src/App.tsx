@@ -10,7 +10,7 @@ import { connectMedia, type MediaAction, type WebMediaSession } from './player/m
 import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
-import { AppContext, usePlayer } from './ui/context';
+import { AppContext, IS_IOS, usePlayer } from './ui/context';
 import { ConnectView, YandexLoginOverlay } from './ui/LoginView';
 import { MultiSource } from './player/multiSource';
 import { ScSource } from './player/scSource';
@@ -56,7 +56,9 @@ export const App = () => {
     );
     const engine = fake
       ? new FakeEngine()
-      : createAudioEngine({ base: api.streamBase(), quality: () => store?.getState().quality ?? 'hq' });
+      // on iOS the <audio> plays straight out: sound routed through Web Audio stops when the
+      // app goes to the background (and the volume is the phone's own buttons anyway)
+      : createAudioEngine({ base: api.streamBase(), quality: () => store?.getState().quality ?? 'hq', useWebAudio: !IS_IOS });
     store = createPlayerStore({
       source,
       engine,

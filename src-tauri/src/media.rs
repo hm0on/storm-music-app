@@ -1,13 +1,9 @@
 //! System media controls: media keys, the macOS "Now Playing" widget, Windows SMTC, MPRIS.
 //! OS events become `media-control` events for the UI; the UI reports what is playing back.
-use std::sync::Mutex;
-use std::time::Duration;
-
+//! On iOS the web view itself owns the lock screen and Control Center (through the page's
+//! Media Session), so nothing is registered here: two owners would both answer each button.
 use serde::{Deserialize, Serialize};
-use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
-use tauri::{AppHandle, Emitter, State};
-#[cfg(windows)]
-use tauri::Manager;
+use tauri::{AppHandle, State};
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MediaAction {
@@ -16,44 +12,9 @@ pub struct MediaAction {
     pub position: Option<f64>,
 }
 
-/// What the player should do for an OS media event (None: ignore it).
-pub fn action_for(event: &MediaControlEvent) -> Option<MediaAction> {
-    let simple = |action| Some(MediaAction { action, position: None });
-    match event {
-        MediaControlEvent::Play => simple("play"),
-        MediaControlEvent::Pause => simple("pause"),
-        MediaControlEvent::Toggle => simple("toggle"),
-        MediaControlEvent::Next => simple("next"),
-        MediaControlEvent::Previous => simple("previous"),
-        MediaControlEvent::Stop => simple("pause"),
-        MediaControlEvent::SetPosition(MediaPosition(d)) => Some(MediaAction { action: "seek", position: Some(d.as_secs_f64()) }),
-        _ => None,
-    }
-}
-
-pub struct MediaState(pub Mutex<Option<MediaControls>>);
-
-/// Create the controls on the main thread (Windows needs the window handle).
-pub fn init(app: &AppHandle) -> Option<MediaControls> {
-    #[cfg(windows)]
-    let hwnd = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void);
-    #[cfg(not(windows))]
-    let hwnd = None;
-    let config = PlatformConfig { display_name: "Storm", dbus_name: "storm_player", hwnd };
-    let mut controls = MediaControls::new(config).ok()?;
-    let handle = app.clone();
-    controls
-        .attach(move |event| {
-            if let Some(a) = action_for(&event) {
-                let _ = handle.emit("media-control", a);
-            }
-        })
-        .ok()?;
-    Some(controls)
-}
-
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)] // read on the desktop only
 pub struct NowPlaying {
     pub title: String,
     pub artist: String,
@@ -64,28 +25,101 @@ pub struct NowPlaying {
     pub playing: bool,
 }
 
+#[cfg(desktop)]
+mod os {
+    use std::time::Duration;
+
+    use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig};
+    use tauri::{AppHandle, Emitter};
+    #[cfg(windows)]
+    use tauri::Manager;
+
+    use super::{MediaAction, NowPlaying};
+
+    pub type Controls = MediaControls;
+
+    /// What the player should do for an OS media event (None: ignore it).
+    pub fn action_for(event: &MediaControlEvent) -> Option<MediaAction> {
+        let simple = |action| Some(MediaAction { action, position: None });
+        match event {
+            MediaControlEvent::Play => simple("play"),
+            MediaControlEvent::Pause => simple("pause"),
+            MediaControlEvent::Toggle => simple("toggle"),
+            MediaControlEvent::Next => simple("next"),
+            MediaControlEvent::Previous => simple("previous"),
+            MediaControlEvent::Stop => simple("pause"),
+            MediaControlEvent::SetPosition(MediaPosition(d)) => Some(MediaAction { action: "seek", position: Some(d.as_secs_f64()) }),
+            _ => None,
+        }
+    }
+
+    /// Create the controls on the main thread (Windows needs the window handle).
+    pub fn init(app: &AppHandle) -> Option<MediaControls> {
+        #[cfg(windows)]
+        let hwnd = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void);
+        #[cfg(not(windows))]
+        let hwnd = None;
+        let config = PlatformConfig { display_name: "Storm", dbus_name: "storm_player", hwnd };
+        let mut controls = MediaControls::new(config).ok()?;
+        let handle = app.clone();
+        controls
+            .attach(move |event| {
+                if let Some(a) = action_for(&event) {
+                    let _ = handle.emit("media-control", a);
+                }
+            })
+            .ok()?;
+        Some(controls)
+    }
+
+    pub fn update(controls: &mut MediaControls, now: Option<NowPlaying>) {
+        let Some(n) = now else {
+            let _ = controls.set_playback(MediaPlayback::Stopped);
+            return;
+        };
+        let _ = controls.set_metadata(MediaMetadata {
+            title: Some(&n.title),
+            artist: Some(&n.artist),
+            album: n.album.as_deref(),
+            cover_url: n.cover_url.as_deref(),
+            duration: Some(Duration::from_millis(n.duration_ms)),
+        });
+        let progress = Some(MediaPosition(Duration::from_millis(n.position_ms)));
+        let _ = controls.set_playback(if n.playing { MediaPlayback::Playing { progress } } else { MediaPlayback::Paused { progress } });
+    }
+}
+
+#[cfg(mobile)]
+mod os {
+    use super::NowPlaying;
+    pub struct Controls;
+    pub fn init(_: &tauri::AppHandle) -> Option<Controls> {
+        None
+    }
+    pub fn update(_: &mut Controls, _: Option<NowPlaying>) {}
+}
+
+pub struct MediaState(pub std::sync::Mutex<Option<os::Controls>>);
+
+pub fn init(app: &AppHandle) -> Option<os::Controls> {
+    os::init(app)
+}
+
 #[tauri::command]
 pub fn media_update(state: State<'_, MediaState>, now: Option<NowPlaying>) {
     let mut guard = state.0.lock().unwrap();
-    let Some(controls) = guard.as_mut() else { return };
-    let Some(n) = now else {
-        let _ = controls.set_playback(MediaPlayback::Stopped);
-        return;
-    };
-    let _ = controls.set_metadata(MediaMetadata {
-        title: Some(&n.title),
-        artist: Some(&n.artist),
-        album: n.album.as_deref(),
-        cover_url: n.cover_url.as_deref(),
-        duration: Some(Duration::from_millis(n.duration_ms)),
-    });
-    let progress = Some(MediaPosition(Duration::from_millis(n.position_ms)));
-    let _ = controls.set_playback(if n.playing { MediaPlayback::Playing { progress } } else { MediaPlayback::Paused { progress } });
+    if let Some(controls) = guard.as_mut() {
+        os::update(controls, now);
+    }
 }
 
-#[cfg(test)]
+#[cfg(all(test, desktop))]
 mod tests {
-    use super::*;
+    use std::time::Duration;
+
+    use souvlaki::{MediaControlEvent, MediaPosition};
+
+    use super::os::action_for;
 
     #[test]
     fn media_keys_map_to_player_actions() {
