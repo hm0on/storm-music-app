@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { api, type DeviceCode } from '../api';
 import type { ServiceName } from '../player/services';
 import { fmt, useApp, usePlayer, useT } from './context';
+import { ServiceLogo } from './ServiceLogo';
+import { Logo } from './Sidebar';
 
 /* Yandex device flow: show a short code, the user confirms it on ya.ru/device, we poll for the token. */
 export const YandexLogin = () => {
@@ -48,37 +50,60 @@ export const YandexLogin = () => {
     return () => { alive = false; window.clearTimeout(timer); };
   }, [round, store]);
 
+  const [copied, setCopied] = useState(false);
+  const open = async () => {
+    if (!code) return;
+    // on a phone the code is typed on another screen: carry it there in the clipboard
+    try { await navigator.clipboard.writeText(code.userCode); setCopied(true); } catch { /* opened anyway */ }
+    void openUrl(code.verificationUrl);
+  };
+
   return (
-    <div className="login__yandex">
-      <p className="login__hint">{t('loginHint')}</p>
-      <p className="login__code" aria-live="polite">{code ? code.userCode : '········'}</p>
-      <button className="login__open" type="button" disabled={!code}
-        onClick={() => code && void openUrl(code.verificationUrl)}>{t('loginOpen')}</button>
-      <p className="login__note" role="status">{t(note)}</p>
-      {code && <p className="login__note">{t('loginExpires', fmt(left))}</p>}
+    <div className="signin">
+      <p className="signin__hint">{t('loginHint')}</p>
+      <p className="signin__code" aria-live="polite">
+        {(code ? code.userCode : '········').split('').map((c, i) => <span key={i}>{c}</span>)}
+      </p>
+      <button className="signin__go" type="button" disabled={!code} onClick={() => void open()}>
+        {code ? t('loginCopyOpen') : t('loginWaiting')}
+      </button>
+      <p className="signin__note" role="status">
+        {copied ? t('codeCopied') : t(note)}
+        {code && <> · {t('loginExpires', fmt(left))}</>}
+      </p>
     </div>
   );
 };
 
 const NAME = { yandex: 'yandexMusic', soundcloud: 'soundcloud' } as const;
+const SUB = { yandex: 'connectYandexSub', soundcloud: 'connectScSub' } as const;
 
-/* One service on the connect screen: a button, then its sign-in (the Yandex code, or a note
-   about the SoundCloud window). */
+/* One service on the connect screen: its mark, name and how it signs in, a button; while
+   connecting, the Yandex code (or a note about the SoundCloud page) opens up under it. */
 const ServiceCard = ({ service }: { service: ServiceName }) => {
   const { store } = useApp();
   const t = useT();
   const connecting = usePlayer((s) => s.connecting);
+  const connected = usePlayer((s) => s.services[service].connected);
   const busy = connecting === service;
   return (
-    <section className={`login__card login__card--${service}`} aria-labelledby={`lc-${service}`}>
-      <h2 className="login__name" id={`lc-${service}`}>{t(NAME[service])}</h2>
+    <section className={`svc-card lg svc-card--${service}`} data-busy={busy || undefined} aria-labelledby={`lc-${service}`}>
+      <div className="svc-card__row">
+        <span className="svc-card__mark"><ServiceLogo service={service} className="svc-card__logo" /></span>
+        <span className="svc-card__text">
+          <h2 className="svc-card__name" id={`lc-${service}`}>{t(NAME[service])}</h2>
+          <span className="svc-card__sub">{connected ? t('connectedMark') : t(SUB[service])}</span>
+        </span>
+        {busy ? (
+          <button className="svc-card__btn svc-card__btn--quiet" type="button" onClick={() => store.getState().cancelConnect()}>{t('cancel')}</button>
+        ) : connected ? (
+          <span className="svc-card__done" aria-hidden="true">✓</span>
+        ) : (
+          <button className="svc-card__btn" type="button" disabled={connecting !== null} onClick={() => void store.getState().connect(service)}>{t('connect')}</button>
+        )}
+      </div>
       {busy && service === 'yandex' && <YandexLogin />}
-      {busy && service === 'soundcloud' && <p className="login__note" role="status">{t('scWaiting')}</p>}
-      {busy ? (
-        <button className="login__cancel" type="button" onClick={() => store.getState().cancelConnect()}>{t('cancel')}</button>
-      ) : (
-        <button className="login__open" type="button" disabled={connecting !== null} onClick={() => void store.getState().connect(service)}>{t('connect')}</button>
-      )}
+      {busy && service === 'soundcloud' && <p className="signin__note" role="status">{t('scWaiting')}</p>}
     </section>
   );
 };
@@ -87,11 +112,12 @@ const ServiceCard = ({ service }: { service: ServiceName }) => {
 export const ConnectView = () => {
   const t = useT();
   return (
-    <div className="login" data-tauri-drag-region>
-      <div className="login__panel login__panel--wide">
-        <h1 className="login__title">{t('connectTitle')}</h1>
-        <p className="login__hint">{t('connectHint')}</p>
-        <div className="login__cards">
+    <div className="login connect" data-tauri-drag-region>
+      <div className="connect__panel">
+        <Logo />
+        <h1 className="connect__title">{t('connectTitle')}</h1>
+        <p className="connect__hint">{t('connectHint')}</p>
+        <div className="connect__cards">
           <ServiceCard service="yandex" />
           <ServiceCard service="soundcloud" />
         </div>
@@ -107,10 +133,10 @@ export const YandexLoginOverlay = () => {
   return (
     <div className="login login--overlay" role="dialog" aria-modal="true" aria-label={t('loginTitle')}
       onKeyDown={(e) => { if (e.key === 'Escape') store.getState().cancelConnect(); }}>
-      <div className="login__panel">
-        <h1 className="login__title">{t('loginTitle')}</h1>
+      <div className="connect__sheet lg">
+        <h1 className="connect__title connect__title--sm">{t('loginTitle')}</h1>
         <YandexLogin />
-        <button className="login__cancel" type="button" autoFocus onClick={() => store.getState().cancelConnect()}>{t('cancel')}</button>
+        <button className="svc-card__btn svc-card__btn--quiet" type="button" autoFocus onClick={() => store.getState().cancelConnect()}>{t('cancel')}</button>
       </div>
     </div>
   );

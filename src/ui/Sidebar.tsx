@@ -18,7 +18,7 @@ const PX = 0.8;
 const pixels = (rows: string[], ox: number, oy: number) =>
   rows.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? <rect key={`${x}-${y}`} x={ox + x} y={oy + y} width={PX} height={PX} /> : null)));
 
-const Logo = () => {
+export const Logo = () => {
   const width = 9 + 'STORM'.length * 6 - 1;
   return (
     <svg className="logo" role="img" aria-label="Storm" viewBox={`0 0 ${width} 9`} style={{ width: width * 2.5, height: 9 * 2.5 }}>

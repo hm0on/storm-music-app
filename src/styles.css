@@ -1991,3 +1991,112 @@ svg .fill { fill: currentColor; stroke: none; }
   .login { padding: max(env(safe-area-inset-top), 20px) 0 max(env(safe-area-inset-bottom), 20px); overflow-y: auto; }
   .login__cards { grid-template-columns: 1fr; }
 }
+
+/* ───────────────────────── Connect a service (in the app's own look) ───────────────────────── */
+
+.connect {
+  background:
+    radial-gradient(70% 45% at 50% 0%, rgba(240, 149, 42, 0.16), transparent 70%),
+    radial-gradient(50% 35% at 50% 100%, rgba(240, 149, 42, 0.06), transparent 70%),
+    var(--bg);
+  overflow-y: auto;
+}
+.connect__panel {
+  display: grid;
+  justify-items: center;
+  width: min(440px, calc(100vw - 32px));
+  padding: 32px 0;
+  text-align: center;
+}
+.connect__panel > .logo { transform: scale(1.35); margin-bottom: 30px; }
+.connect__title { margin: 0; font: 700 34px/1.05 var(--font-display); letter-spacing: -0.035em; }
+.connect__title--sm { font-size: 24px; text-align: center; }
+.connect__hint { margin: 12px 0 0; max-width: 30em; color: var(--text-dim); font: 450 15px/1.45 var(--font-ui); }
+.connect__cards { display: grid; gap: 12px; width: 100%; margin-top: 30px; text-align: left; }
+
+.svc-card { padding: 14px; border-radius: 26px; transition: box-shadow 260ms var(--ease); }
+.svc-card[data-busy] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 55%, transparent), 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 50px -18px var(--amber); }
+.svc-card__row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.svc-card__mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.18), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+.svc-card--yandex .svc-card__mark { background: linear-gradient(160deg, #1d1d1f, #0b0b0c); }
+.svc-card--soundcloud .svc-card__mark { background: linear-gradient(160deg, rgba(255, 85, 0, 0.26), rgba(255, 85, 0, 0.1)); }
+.svc-card__logo { width: 30px; height: 30px; }
+.svc-card--soundcloud .svc-card__logo { width: 34px; height: 20px; }
+.svc-card__logo path, .svc-card__logo rect { stroke: none; }
+.svc-card--yandex .svc-card__logo path { fill: #FED42B; }
+.svc-card--soundcloud .svc-card__logo :is(path, rect) { fill: #ff5500 !important; stroke: none !important; }
+.svc-card__text { display: grid; gap: 4px; min-width: 0; }
+.svc-card__name { margin: 0; font: 650 16px/1.15 var(--font-ui); letter-spacing: -0.01em; }
+.svc-card__sub { color: var(--muted); font: 500 13px/1.25 var(--font-ui); text-wrap: pretty; }
+.svc-card__btn {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, var(--amber), var(--amber-hot));
+  box-shadow: 0 8px 22px -10px var(--amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #0b0b0b;
+  font: 650 14px/1 var(--font-ui);
+  cursor: pointer;
+  transition: transform 160ms var(--ease), filter 160ms var(--ease), opacity 160ms var(--ease);
+}
+.svc-card__btn:hover { filter: brightness(1.06); }
+.svc-card__btn:active { transform: scale(0.96); }
+.svc-card__btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+.svc-card__btn--quiet { background: rgba(236, 230, 218, 0.09); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14); color: var(--text); }
+.svc-card__done {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--amber-soft);
+  color: var(--amber-hot);
+  font: 700 15px/1 var(--font-ui);
+}
+
+/* the Yandex code: one tile per character, then one big button to carry it to the browser */
+.signin { display: grid; gap: 14px; margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--line); animation: view-in 300ms var(--ease) both; }
+.signin__hint { margin: 0; color: var(--text-dim); font: 450 14px/1.4 var(--font-ui); text-align: center; }
+.signin__code { display: flex; justify-content: center; gap: 6px; margin: 0; }
+.signin__code span {
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  max-width: 42px;
+  aspect-ratio: 0.8;
+  border-radius: 11px;
+  background: rgba(236, 230, 218, 0.06);
+  box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--amber-hot);
+  font: 650 clamp(18px, 5.6vw, 26px)/1 var(--font-mono);
+  text-shadow: 0 0 18px rgba(240, 149, 42, 0.45);
+}
+.signin__go {
+  height: 52px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--amber), var(--amber-hot));
+  box-shadow: 0 12px 30px -14px var(--amber), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #0b0b0b;
+  font: 700 15.5px/1 var(--font-ui);
+  cursor: pointer;
+  transition: transform 160ms var(--ease), opacity 160ms var(--ease);
+}
+.signin__go:active { transform: scale(0.98); }
+.signin__go:disabled { opacity: 0.4; cursor: default; }
+.signin__note { margin: 0; color: var(--muted); font: 500 12.5px/1.4 var(--font-ui); text-align: center; }
+.svc-card > .signin__note { margin-top: 12px; }
+
+/* Yandex sign-in over the player (from Settings) */
+.connect__sheet { display: grid; gap: 6px; width: min(420px, calc(100vw - 32px)); padding: 24px 18px 18px; border-radius: 30px; }
+.connect__sheet > .svc-card__btn { justify-self: center; margin-top: 8px; }
+.connect__sheet .signin { border-top: 0; margin-top: 4px; padding-top: 4px; }
