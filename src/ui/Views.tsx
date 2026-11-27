@@ -4,7 +4,8 @@ import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
 import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, VisualStyle } from '../player/store';
-import { fmt, IS_MAC, useApp, usePlayer, useT } from './context';
+import { fmt, IS_IOS, IS_MAC, useApp, usePlayer, useT } from './context';
+import { usePhone } from './phone';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
 import { api, isTauri, type AudioOutput } from '../api';
@@ -333,6 +334,7 @@ export const SettingsView = () => {
   const spikyColor = usePlayer((s) => s.spikyColor);
   const spikyFollow = usePlayer((s) => s.spikyFollow);
   const s = store.getState;
+  const phone = usePhone();
   const mod = IS_MAC ? '⌘' : 'Ctrl';
   const keys: [string[], StringKey][] = [
     [[t('kSpace')], 'kPlay'], [['←', '→'], 'kSeek'], [['M'], 'kMute'], [['L'], 'kLike'], [['D'], 'kDislike'], [['T'], 'kLyrics'],
@@ -375,7 +377,7 @@ export const SettingsView = () => {
         <p className="view__label">{t('playback')}</p>
         <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
           options={[['off', t('off')], ['on', t('on')]]} />
-        {!fakeMode && <OutputPicker />}
+        {!fakeMode && !IS_IOS && <OutputPicker />}
       </div>
 
       <div className="group">
@@ -391,16 +393,17 @@ export const SettingsView = () => {
       </div>
 
       {!fakeMode && <ServicesSettings />}
-      {!fakeMode && <AgentsSettings />}
+      {/* on the iPhone no agent runs next to the player, and there is no keyboard */}
+      {!fakeMode && !IS_IOS && <AgentsSettings />}
 
-      <div className="group">
+      {!phone && <div className="group">
         <p className="view__label">{t('shortcuts')}</p>
         <dl className="keys">
           {keys.map(([k, d]) => (
             <div key={d}><dt>{k.map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{t(d)}</dd></div>
           ))}
         </dl>
-      </div>
+      </div>}
     </section>
   );
 };

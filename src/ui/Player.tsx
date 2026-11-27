@@ -14,6 +14,9 @@ import { useVisual, type LensHosts } from './useVisual';
 import { ArtistView } from './ArtistView';
 import { CollectionView } from './CollectionView';
 import { LibraryView, QueueView, SettingsView } from './Views';
+import { usePhone } from './phone';
+import { TabBar } from './TabBar';
+import { MiniPlayer } from './MiniPlayer';
 
 const IDLE_MS = 3000;
 const TOAST_MS = 4200;
@@ -32,6 +35,7 @@ export const Player = () => {
   const track = queue ? current(queue) : null;
   const wall = useWallpaper();
   const wallDim = useWallDim();
+  const phone = usePhone();
 
   const art = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -124,14 +128,14 @@ export const Player = () => {
     document.title = track ? `${track.title} — ${track.artists.join(', ')}` : 'Storm';
   }, [track]);
 
-  const active = !idle || searchOpen || view !== 'now';
+  const active = phone || !idle || searchOpen || view !== 'now';
   return (
-    <div className="player" data-idle={String(!active)} data-sidebar={sidebar ? 'open' : 'closed'} data-mac-overlay={MAC_OVERLAY || undefined}
+    <div className="player" data-idle={String(!active)} data-sidebar={sidebar && !phone ? 'open' : 'closed'} data-phone={phone || undefined} data-mac-overlay={MAC_OVERLAY || undefined}
       data-wall={wall ? 'on' : undefined} style={wall ? ({ '--wall-dim': WALL_DIM[wallDim] } as React.CSSProperties) : undefined}>
       {wall && <div className="wallpaper" style={{ backgroundImage: `url("${wall.url}")` }} aria-hidden="true" />}
       <canvas className="art" ref={art} aria-hidden="true" data-tauri-drag-region />
-      <Sidebar />
-      <MenuButton ref={menu} />
+      {!phone && <Sidebar />}
+      {!phone && <MenuButton ref={menu} />}
       <main className="stage" ref={stage} data-view={view} data-lyrics={lyricsOpen && view === 'now' ? 'on' : undefined} aria-label={t('player')} data-tauri-drag-region>
         <NowPlaying ref={now} />
         {view === 'now' && lyricsOpen && track && <Lyrics />}
@@ -147,9 +151,11 @@ export const Player = () => {
         <p className="sr-only" aria-live="polite">{track ? t('announce', track.title, track.artists.join(', ')) : ''}</p>
         <Search ref={searchRefs} onOpenChange={setSearchOpen} />
         {view === 'now' && <WaveControl ref={waveRefs} />}
-        <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
-          onSeekDrag={(on) => { seekDragging.current = on; }} />
+        {(!phone || view === 'now') && <Transport ref={transport} visible={shown} lensRefs={lensRefs.current}
+          onSeekDrag={(on) => { seekDragging.current = on; }} />}
       </main>
+      {phone && view !== 'now' && <MiniPlayer />}
+      {phone && <TabBar />}
       <p className="toast" role="status" aria-live="polite" data-show={String(Boolean(toast))}>
         {toast && isStringKey(toast) ? t(toast) : toast}
       </p>

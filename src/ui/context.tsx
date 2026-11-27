@@ -22,8 +22,12 @@ export const useT = () => {
   return (key: StringKey, ...args: unknown[]) => (translate as (l: typeof lang, k: StringKey, ...a: unknown[]) => string)(lang, key, ...args);
 };
 
-export const IS_MAC = typeof navigator !== 'undefined'
-  && /Mac|iPhone|iPad/i.test((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || navigator.userAgent);
+const platform = typeof navigator === 'undefined' ? '' : (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || navigator.userAgent;
+/** iPhone / iPad (an iPad may say "MacIntel" but has touch points). */
+export const IS_IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(platform) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1));
+export const IS_MAC = !IS_IOS && /Mac/i.test(platform);
+/** Running as the app (Tauri), not the browser demo. */
+export const IS_APP = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 export const fmt = (s: number) => {
   const total = Math.max(0, Math.floor(s));
@@ -31,4 +35,4 @@ export const fmt = (s: number) => {
 };
 
 /** macOS window with the overlay title bar: the traffic lights sit over the top-left corner. */
-export const MAC_OVERLAY = IS_MAC && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+export const MAC_OVERLAY = IS_MAC && IS_APP;

@@ -1655,3 +1655,339 @@ svg .fill { fill: currentColor; stroke: none; }
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ───────────────────────── Phone (iPhone) ───────────────────────── */
+
+/* touch: no tap flash, no long-press callouts or text selection on controls, no rubber band */
+@media (hover: none) {
+  html, body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }
+  button, .tabbar, .miniplayer { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  [data-tip]::after { display: none; }
+}
+
+.player[data-phone] {
+  --st: max(env(safe-area-inset-top), 14px);
+  --sb: max(env(safe-area-inset-bottom), 10px);
+  --side: 0px;
+  --inset: 20px;
+  --tabbar-h: 62px;
+  --tabbar-y: calc(var(--sb) + 2px);  /* the bar's bottom edge */
+  --dock-y: calc(var(--tabbar-y) + var(--tabbar-h) + 14px); /* the transport's bottom edge */
+  --transport-h: 172px;
+}
+
+/* ── liquid glass (iOS 26): a clear, saturated body that blurs what passes under it,
+      a bright rim that catches the light on top, a softer one below, and a deep soft shadow ── */
+.lg {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 46%, rgba(255, 255, 255, 0.05)),
+    rgba(22, 22, 24, 0.34);
+  -webkit-backdrop-filter: blur(12px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(12px) saturate(1.9) brightness(1.06);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.14),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.10),
+    inset -1px 0 0.5px rgba(255, 255, 255, 0.10),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 18px rgba(255, 255, 255, 0.04),
+    0 10px 34px rgba(0, 0, 0, 0.42),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+}
+/* the specular sheen: light from the top left, a faint bounce at the bottom right */
+.lg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(90% 120% at 18% -30%, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0) 58%),
+    radial-gradient(70% 90% at 92% 135%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 60%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ── tab bar ── */
+.tabbar {
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  bottom: var(--tabbar-y);
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  width: min(calc(100vw - 32px), 420px);
+  height: var(--tabbar-h);
+  padding: 4px;
+  border-radius: 999px;
+  touch-action: none;
+}
+.tabbar__drop {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 4);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)),
+    rgba(255, 255, 255, 0.04);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
+    inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 2px 10px rgba(0, 0, 0, 0.25);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 520ms cubic-bezier(0.3, 1.35, 0.45, 1), scale 320ms cubic-bezier(0.3, 1.35, 0.45, 1), background-color 200ms var(--ease);
+  pointer-events: none;
+  z-index: 0;
+}
+/* pressed: the droplet swells past the bar, clears up, and tracks the finger */
+.tabbar[data-pressed] .tabbar__drop {
+  transform: translateX(var(--dx));
+  scale: 1.14 1.22;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)),
+    rgba(255, 255, 255, 0.06);
+  transition: transform 90ms linear, scale 320ms cubic-bezier(0.3, 1.35, 0.45, 1);
+}
+.tabbar__tab {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(236, 230, 218, 0.78);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color 200ms var(--ease), scale 260ms var(--ease);
+}
+.tabbar__tab svg { width: 24px; height: 24px; }
+.tabbar__tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabbar__tab[data-lit] { color: var(--amber-hot); }
+.tabbar[data-pressed] .tabbar__tab[data-lit] { scale: 1.06; }
+.tabbar__tab:focus-visible { outline-offset: -2px; }
+
+/* ── mini player: above the tabs, away from Now playing ── */
+.miniplayer {
+  position: absolute;
+  z-index: 49;
+  left: 50%;
+  bottom: calc(var(--tabbar-y) + var(--tabbar-h) + 10px);
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 2px;
+  width: min(calc(100vw - 32px), 420px);
+  height: 58px;
+  padding: 0 8px 0 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  animation: mini-in 360ms cubic-bezier(0.3, 1.25, 0.45, 1) both;
+}
+@keyframes mini-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+.miniplayer__open {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.miniplayer__art { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.15); }
+.miniplayer__text { display: grid; gap: 3px; min-width: 0; }
+.miniplayer__title, .miniplayer__artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miniplayer__title { font: 600 14.5px/1.15 var(--font-ui); }
+.miniplayer__artist { font: 500 12.5px/1.15 var(--font-ui); color: rgba(236, 230, 218, 0.66); }
+.miniplayer__btn { width: 42px; height: 42px; border-radius: 50%; color: var(--text); }
+.miniplayer__btn svg { width: 22px; height: 22px; filter: none; }
+.miniplayer__btn:active { background: rgba(255, 255, 255, 0.12); }
+.miniplayer__progress {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--amber);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+  opacity: 0.9;
+}
+
+/* ── top: search on the left, Spiky (My Wave) on the right ── */
+.player[data-phone] .search {
+  top: calc(var(--st) + 6px);
+  left: 16px;
+  right: 16px;
+  transform: none;
+  align-items: stretch;
+}
+.player[data-phone] .stage[data-view="now"] .search { right: calc(16px + 86px); }
+.player[data-phone] .search[data-open="true"] { right: 16px; z-index: 45; }
+.player[data-phone] .search__field,
+.player[data-phone] .search[data-open="true"] .search__field { width: 100%; height: 44px; padding: 0 14px 0 16px; opacity: 1; }
+.player[data-phone] .search__input { font-size: 16px; } /* under 16px iOS zooms into the field */
+.player[data-phone] .search__kbd { display: none; }
+.player[data-phone] .search__panel { width: 100%; }
+.player[data-phone] .search__scroll { max-height: calc(100dvh - var(--st) - var(--sb) - 150px); }
+.player[data-phone] .result { padding: 8px 12px 8px 6px; }
+
+.player[data-phone] .wave-ctl { top: calc(var(--st) + 6px); right: 16px; }
+.player[data-phone] .wave-btn { height: 44px; padding: 0 10px; }
+.player[data-phone] .wave-btn .spiky { width: 51.5px; height: 40.7px; }
+.player[data-phone] .wave-panel { width: calc(100vw - 32px); max-height: calc(100dvh - var(--st) - var(--sb) - 170px); }
+
+/* ── Now playing: cover on top, title, then the controls above the tabs ── */
+.player[data-phone] .cover {
+  /* as big as the room between the top bar and the title allows, centred in it */
+  --room: calc(100dvh - var(--st) - 66px - var(--dock-y) - var(--transport-h) - 96px);
+  --size: max(150px, min(calc(100vw - 56px), calc(var(--room) - 24px)));
+  top: calc(var(--st) + 66px + (var(--room) - var(--size)) / 2);
+  margin-top: 0;
+  border-radius: 16px;
+}
+.player[data-phone] .meta {
+  left: 24px;
+  right: 24px;
+  width: auto;
+  max-width: none;
+  bottom: calc(var(--dock-y) + var(--transport-h) + 6px);
+}
+.player[data-phone] .meta__title { font-size: 30px; line-height: 1.02; letter-spacing: -0.035em; max-width: none; }
+.player[data-phone] .meta__artist { margin-top: 8px; font-size: 17px; }
+/* a long title scrolls by itself: there is no hover on a phone */
+.player[data-phone] .meta__title[data-overflow="true"] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+.player[data-phone] .meta__title[data-overflow="true"] .marquee__text { animation: marquee var(--marquee-dur, 6s) linear 1.2s infinite alternate; }
+
+.player[data-phone] .transport { bottom: var(--dock-y); height: var(--transport-h); }
+.player[data-phone] .transport::before { inset: -40px 0 calc(-1 * var(--dock-y)); }
+.player[data-phone] .seekrow {
+  top: 4px;
+  bottom: auto;
+  left: 24px;
+  right: 24px;
+  width: auto;
+  translate: none;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "seek seek" "el total";
+  gap: 2px 0;
+}
+.player[data-phone] .seek { grid-area: seek; height: 26px; }
+.player[data-phone] .seek .slider__track { height: 4px; margin-top: -2px; }
+.player[data-phone] .seek[data-dragging] .slider__track { height: 8px; margin-top: -4px; }
+.player[data-phone] .seek .slider__thumb { opacity: 0; }
+.player[data-phone] .time { font-size: 11.5px; }
+.player[data-phone] .time--elapsed { grid-area: el; text-align: left; }
+.player[data-phone] .time--total { grid-area: total; text-align: right; }
+
+/* two rows: dislike · prev · PLAY · next · like, then lyrics · shuffle · … · repeat · add */
+.player[data-phone] .transport__row {
+  top: 52px;
+  bottom: auto;
+  left: 16px;
+  right: 16px;
+  translate: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-areas: "dis prev play next like" "lyr shuf . rep add";
+  justify-items: center;
+  align-items: center;
+  gap: 10px 0;
+}
+.player[data-phone] .transport__row > * { position: relative; left: auto; right: auto; margin: 0; }
+.player[data-phone] .dislike-btn { grid-area: dis; }
+.player[data-phone] .prev-btn { grid-area: prev; }
+.player[data-phone] .play-btn { grid-area: play; width: 68px; height: 68px; }
+.player[data-phone] .play-btn svg { width: 26px; height: 26px; }
+.player[data-phone] .next-btn { grid-area: next; }
+.player[data-phone] .like-btn { grid-area: like; }
+.player[data-phone] .shuffle-btn { grid-area: shuf; }
+.player[data-phone] #repeatBtn { grid-area: rep; }
+.player[data-phone] .lyrics-btn { grid-area: lyr; }
+.player[data-phone] .add-pl { grid-area: add; }
+.player[data-phone] .icon-btn--lg { width: 52px; height: 52px; }
+.player[data-phone] .icon-btn--lg svg { width: 30px; height: 30px; }
+.player[data-phone] .icon-btn--mode { width: 44px; height: 44px; }
+.player[data-phone] .icon-btn--mode svg { width: 22px; height: 22px; }
+.player[data-phone] .icon-btn:hover { background: transparent; }
+.player[data-phone] .icon-btn:active { background: rgba(236, 230, 218, 0.1); }
+.player[data-phone] .volume { display: none; } /* the phone's own buttons set the volume */
+.player[data-phone] .add-pl__menu { right: -8px; width: min(280px, calc(100vw - 32px)); }
+
+/* lyrics: they take the cover's place */
+.player[data-phone] .stage[data-lyrics="on"] .cover { left: 50%; opacity: 0; visibility: hidden; transition: opacity 280ms var(--ease), visibility 0s linear 280ms; }
+.player[data-phone] .lyrics {
+  left: 24px;
+  right: 24px;
+  top: calc(var(--st) + 64px);
+  bottom: calc(var(--dock-y) + var(--transport-h) + 80px);
+}
+.player[data-phone] .lyrics__line { font-size: 25px; }
+
+/* ── the other views scroll under the glass ── */
+.player[data-phone] .view {
+  top: calc(var(--st) + 58px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 18px calc(var(--tabbar-y) + var(--tabbar-h) + 86px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16px);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.player[data-phone] .view::-webkit-scrollbar { display: none; }
+.player[data-phone] .view__head { margin: 4px 0 16px; flex-wrap: wrap; row-gap: 8px; }
+.player[data-phone] .view__title { font-size: 34px; }
+.player[data-phone] .lib { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
+.player[data-phone] .lib--playlists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.player[data-phone] .tile { padding: 4px; }
+.player[data-phone] .tile:hover { background: transparent; }
+.player[data-phone] .row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; padding: 6px 8px 6px 4px; }
+.player[data-phone] .row__art { width: 48px; height: 48px; }
+.player[data-phone] .row:hover { background: transparent; }
+.player[data-phone] .row:active, .player[data-phone] .tile:active { background: var(--bg-hover); }
+.player[data-phone] .pl-tile__del { opacity: 1; }
+
+/* settings: a control that does not fit goes under its name */
+.player[data-phone] .setting { flex-wrap: wrap; row-gap: 8px; padding: 10px 2px; }
+.player[data-phone] .setting > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.player[data-phone] .seg__btn { height: 32px; padding: 0 13px; }
+
+/* artist, album and playlist pages: stacked */
+.player[data-phone] .artist__head { flex-direction: column; align-items: flex-start; gap: 16px; }
+.player[data-phone] .artist__avatar, .player[data-phone] .collection__cover { width: 148px; height: 148px; }
+.player[data-phone] .artist__name { font-size: 38px; }
+.player[data-phone] .collection__title { font-size: 30px; }
+.player[data-phone] .artist__sources { position: static; }
+.player[data-phone] .artist__actions { flex-wrap: wrap; }
+.player[data-phone] .artist__similar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.player[data-phone] .similar__avatar { width: 84px; height: 84px; }
+
+.player[data-phone] .toast { bottom: calc(var(--tabbar-y) + var(--tabbar-h) + 84px); max-width: calc(100vw - 40px); text-align: center; }
+
+/* connect screen on a phone */
+@media (max-width: 700px) {
+  .login { padding: max(env(safe-area-inset-top), 20px) 0 max(env(safe-area-inset-bottom), 20px); overflow-y: auto; }
+  .login__cards { grid-template-columns: 1fr; }
+}

@@ -50,11 +50,11 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
             aria-label={t('dislike')} data-tip={t('dislikeTip')} onClick={() => void s().dislike()}>
             <DislikeIcon />
           </button>
-          <button className="icon-btn icon-btn--mode" type="button" aria-pressed={queue?.shuffle ?? false}
+          <button className="icon-btn icon-btn--mode shuffle-btn" type="button" aria-pressed={queue?.shuffle ?? false}
             aria-label={t('shuffle')} data-tip={t('shuffle')} data-hidden={isWave || undefined} onClick={() => s().toggleShuffle()}>
             <ShuffleIcon />
           </button>
-          <button className="icon-btn icon-btn--lg" type="button" aria-label={t('prev')} data-tip={t('prev')} onClick={() => s().prevTrack()}>
+          <button className="icon-btn icon-btn--lg prev-btn" type="button" aria-label={t('prev')} data-tip={t('prev')} onClick={() => s().prevTrack()}>
             <PrevIcon />
           </button>
           <button className="play-btn glass" type="button" ref={(n) => { lensRefs.play = n; }}
@@ -63,7 +63,7 @@ export const Transport = forwardRef<HTMLDivElement, { visible: boolean; onSeekDr
             <PlayIcon />
             <PauseIcon />
           </button>
-          <button className="icon-btn icon-btn--lg" type="button" aria-label={t('next')} data-tip={t('next')} onClick={() => s().nextTrack()}>
+          <button className="icon-btn icon-btn--lg next-btn" type="button" aria-label={t('next')} data-tip={t('next')} onClick={() => s().nextTrack()}>
             <NextIcon />
           </button>
           <button className="icon-btn icon-btn--mode" id="repeatBtn" type="button" data-mode={repeat}
