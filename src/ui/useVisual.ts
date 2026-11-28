@@ -173,11 +173,14 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     };
     const seaWorld = (): SwimWorld => {
       const f = seaFrame;
+      // the app's stage, not the screen: beside the sidebar, inside the window
+      const sr = stage.current?.getBoundingClientRect();
       return {
         surfaceY: (x) => pxOfRow(f ? surfaceAt(colOf(x), f) : seaLayout.surface),
         crests: (f?.crests ?? []).map((c) => ({ x: pxOfCol(c.x), half: (c.half * field.csd) / field.dpr, height: (c.height * (1 - c.brk) * field.csd) / field.dpr })),
-        left: pxOfCol(seaLayout.shore),
-        right: window.innerWidth,
+        left: Math.max(pxOfCol(seaLayout.shore), sr?.left ?? 0),
+        right: sr?.right ?? window.innerWidth,
+        top: sr?.top ?? 0,
       };
     };
 
@@ -548,7 +551,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       pointer = { x: e.clientX, y: e.clientY };
       if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > PICK_PX) pickUp(e.clientX, e.clientY);
       if (swimmer.mode === 'held') {
-        swimmer.drag(e.clientX, e.clientY);
+        swimmer.drag(e.clientX, e.clientY, seaWorld());
         markDrop(true);
       }
     };
@@ -718,6 +721,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       wakeColor: () => ocean.waveColors?.lace,
       draw: (c, pose) => paint(c, pose, bodyColors()),
       grid: SPIKY_GRID,
+      bounds: () => stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight },
     });
 
     /* the line being sung, if the lyrics are open and not over yet */

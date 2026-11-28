@@ -119,6 +119,24 @@ describe('Spiky surfs', () => {
     expect(s.mode).toBe('paddle');
   });
 
+  test('it never leaves the app: paddling, riding, flying or after the window shrinks', () => {
+    const s = new Swimmer();
+    s.grab(1100, 300);
+    s.release(flat(), false);
+    for (let i = 0; i < 300; i++) s.step(1 / 30, flat());
+    expect(s.x).toBeLessThanOrEqual(1200 - 30); // paddled to the right edge and stopped there
+    // the app got narrower (window resized, sidebar opened)
+    const narrow: SwimWorld = { surfaceY: () => 500, crests: [], left: 260, right: 700, top: 0 };
+    s.step(1 / 30, narrow);
+    expect(s.x).toBeLessThanOrEqual(700 - 30);
+    expect(s.x).toBeGreaterThanOrEqual(260);
+    // dragged far outside, it stays inside the stage's right edge and below its top
+    s.grab(s.x, s.y);
+    s.drag(5000, -400, narrow);
+    expect(s.x).toBeLessThanOrEqual(700 - 30);
+    expect(s.y).toBeGreaterThanOrEqual(30);
+  });
+
   test('let go over its home it goes home', () => {
     const s = new Swimmer();
     s.grab(600, 300);

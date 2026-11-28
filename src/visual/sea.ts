@@ -148,10 +148,14 @@ export type SwimWorld = {
   /** The water's surface (CSS px, y down) at x. */
   surfaceY: (x: number) => number;
   crests: CrestPx[];
-  /** The water between the beach and the right edge, CSS px. */
+  /** The water between the beach and the right edge of the app's stage, CSS px. */
   left: number;
   right: number;
+  /** The top of the app's stage: it never flies above it. */
+  top?: number;
 };
+/** Spiky's centre keeps this far from the edges of the app, px (about half its width). */
+export const EDGE = 30;
 /** plop: it hit the water; stir: foam on the surface; spray: water thrown up (0…1 how much). */
 export type SwimEvent = { kind: 'plop' | 'stir' | 'spray'; x: number; strength?: number };
 
@@ -196,11 +200,17 @@ export class Swimmer {
     this.lean = 0;
   }
 
-  drag(x: number, y: number) {
+  drag(x: number, y: number, world?: SwimWorld) {
     if (this.mode === 'held') {
-      this.x = x;
-      this.y = y;
+      this.x = world ? Math.min(world.right - EDGE, Math.max(world.left - 200, x)) : x;
+      this.y = world?.top !== undefined ? Math.max(world.top + EDGE, y) : y;
     }
+  }
+
+  /** Inside the app, whatever moved it (a resize, a throw, a wave). */
+  private keepIn(world: SwimWorld) {
+    this.x = Math.min(world.right - EDGE, Math.max(world.left + EDGE * 0.6, this.x));
+    if (world.top !== undefined) this.y = Math.max(world.top + EDGE, this.y);
   }
 
   /** Let go: over the water it falls in; `home` puts it back on its button. */
@@ -210,7 +220,7 @@ export class Swimmer {
       this.mode = 'out';
       return;
     }
-    this.x = Math.min(world.right - 24, Math.max(world.left + 18, this.x));
+    this.x = Math.min(world.right - EDGE, Math.max(world.left + EDGE * 0.6, this.x));
     this.vy = -120; // a little hop out of the hand
     this.mode = 'falling';
   }
@@ -257,6 +267,7 @@ export class Swimmer {
     if (this.mode === 'falling') {
       this.vy += GRAVITY * dt;
       this.y += this.vy * dt;
+      this.keepIn(world);
       if (this.y >= world.surfaceY(this.x)) this.land(world, events);
       return events;
     }
@@ -264,8 +275,9 @@ export class Swimmer {
       // launched off the top, back over the crest
       this.airTime += dt;
       this.vy += GRAVITY * 0.55 * dt;
-      this.x = Math.min(world.right - 24, this.x + this.vx * dt);
+      this.x += this.vx * dt;
       this.y += this.vy * dt;
+      this.keepIn(world);
       this.flight = Math.min(1, this.airTime / 0.7);
       this.lean += dt * 520; // a full turn in the air
       if (this.vy > 0 && this.y >= world.surfaceY(this.x)) this.land(world, events);
@@ -310,7 +322,7 @@ export class Swimmer {
       this.paddle = (this.paddle + dt * 1.7) % 1;
       this.x += PADDLE_SPEED * dt * this.dir;
     }
-    this.x = Math.min(world.right - 24, Math.max(world.left + 18, this.x));
+    this.keepIn(world);
     this.y = world.surfaceY(this.x);
     // the board lies along the water
     const slope = (world.surfaceY(this.x + 6) - world.surfaceY(this.x - 6)) / 12;
