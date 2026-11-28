@@ -1,0 +1,76 @@
+# Builds Storm for Windows on GitHub's own Windows machines.
+# - every push to the `windows` branch (or a manual run from the Actions tab): the installers
+#   and the plain exe are attached to the run as an artifact, kept for 14 days;
+# - a tag like `v0.2.0` on that branch also makes a draft release with the same files.
+name: Windows build
+
+on:
+  push:
+    branches: [windows]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true # a newer push replaces a build still running
+
+permissions:
+  contents: write # only used to create the draft release on a tag
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # compiled Rust dependencies are reused between runs: the first build is slow, later ones fast
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm tauri build
+
+      - name: Collect the files
+        shell: pwsh
+        run: |
+          $out = "dist-windows"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $bundle = "src-tauri/target/release/bundle"
+          Copy-Item "$bundle/nsis/*.exe" $out
+          Copy-Item "$bundle/msi/*.msi" $out
+          # the portable exe: runs without installing (WebView2 is part of Windows 10/11)
+          $exe = Get-ChildItem "src-tauri/target/release/*.exe" | Select-Object -First 1
+          Copy-Item $exe.FullName "$out/Storm-portable.exe"
+          Get-ChildItem $out | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Storm-Windows-${{ github.sha }}
+          path: dist-windows/*
+          retention-days: 14
+
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: dist-windows/*
