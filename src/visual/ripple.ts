@@ -6,7 +6,7 @@
    drawn as crisp squares. Ring bands are solid so each wave reads as one unbroken line; only the
    soft afterglow behind a ring is ordered-dithered. */
 import type { Palette } from './palette';
-import type { SeaFrame } from './sea';
+import type { SeaFrame, ShoreFrame } from './sea';
 
 export type RipplePreset = {
   seed: number;
@@ -96,7 +96,7 @@ const smoothstep = (e0: number, e1: number, x: number) => {
 /** One frame of the visual: the rings (pixel style), plus time, beat pulse and energy (gradient style). */
 export type FrameState = { rings: Ring[]; maxR: number; coreR: number; pulse: number; gain: number; t: number; energy: number };
 
-export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo' | 'waves';
+export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo' | 'waves' | 'shore';
 
 /** Everything about the ripple except how it is drawn. */
 export class RippleModel {
@@ -112,7 +112,9 @@ export class RippleModel {
   /** The cover image, for the echo style. */
   cover: HTMLImageElement | null = null;
   /** The sea, for the waves style (it runs on the wall clock, so it is set from outside). */
-  sea: SeaFrame | null = null;
+  sea: SeaFrame | ShoreFrame | null = null;
+  /** Colours of the beach seen from above: deep water, shallow water, sand, foam. */
+  shoreColors: Palette | null = null;
 
   dpr = 1; cw = 0; ch = 0; csd = 0; gapd = 0; cols = 0; rows = 0; oxd = 0; oyd = 0; ccx = 0; ccy = 0; R = 0;
   /** Per-cell brightness multiplier (1 = free, low near text). */
