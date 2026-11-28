@@ -16,6 +16,7 @@ import { MultiSource } from './player/multiSource';
 import { ScSource } from './player/scSource';
 import type { ServicesPort } from './player/store';
 import { Player } from './ui/Player';
+import { WIN_CHROME, WindowControls } from './ui/WindowControls';
 
 const Shell = () => {
   const status = usePlayer((s) => s.status);
@@ -84,6 +85,7 @@ export const App = () => {
   return (
     <AppContext.Provider value={deps}>
       <Shell />
+      {WIN_CHROME && <WindowControls />}
     </AppContext.Provider>
   );
 };

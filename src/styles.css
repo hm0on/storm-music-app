@@ -1674,3 +1674,33 @@ svg .fill { fill: currentColor; stroke: none; }
 }
 @keyframes drop-here { to { outline-offset: 9px; outline-color: color-mix(in srgb, var(--amber) 30%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .wave-btn[data-drop] { animation: none; } }
+
+/* ── Windows: the window's own minimise / maximise / close (the system frame is off) ── */
+.winctl {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+}
+.winctl__btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(236, 230, 218, 0.72);
+  cursor: default;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+.winctl__btn svg { width: 10px; height: 10px; overflow: visible; }
+.winctl__btn svg path, .winctl__btn svg .winctl__box { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; shape-rendering: crispEdges; }
+.winctl__btn:hover { background: rgba(236, 230, 218, 0.09); color: var(--text); }
+.winctl__btn:active { background: rgba(236, 230, 218, 0.05); color: rgba(236, 230, 218, 0.8); }
+.winctl__btn--close:hover { background: #c42b1c; color: #fff; }
+.winctl__btn--close:active { background: #b22a1c; color: rgba(255, 255, 255, 0.85); }
+.winctl__btn:focus-visible { outline-offset: -2px; }
+/* Spiky's button moves out of the corner the controls take */
+:root[data-win-chrome] .wave-ctl { right: 150px; }
