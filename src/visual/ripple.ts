@@ -6,7 +6,7 @@
    drawn as crisp squares. Ring bands are solid so each wave reads as one unbroken line; only the
    soft afterglow behind a ring is ordered-dithered. */
 import type { Palette } from './palette';
-import type { SeaFrame, ShoreFrame } from './sea';
+import type { SeaFrame } from './sea';
 
 export type RipplePreset = {
   seed: number;
@@ -112,9 +112,7 @@ export class RippleModel {
   /** The cover image, for the echo style. */
   cover: HTMLImageElement | null = null;
   /** The sea, for the waves style (it runs on the wall clock, so it is set from outside). */
-  sea: SeaFrame | ShoreFrame | null = null;
-  /** Colours of the beach seen from above: deep water, shallow water, sand, foam. */
-  shoreColors: Palette | null = null;
+  sea: SeaFrame | null = null;
 
   dpr = 1; cw = 0; ch = 0; csd = 0; gapd = 0; cols = 0; rows = 0; oxd = 0; oyd = 0; ccx = 0; ccy = 0; R = 0;
   /** Per-cell brightness multiplier (1 = free, low near text). */

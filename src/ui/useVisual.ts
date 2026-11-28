@@ -19,7 +19,9 @@ import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import { Dancer, ORANGE, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type BodyColors, type Pose } from '../visual/mascot';
 import { Hopper, type HopLine } from '../visual/hopper';
-import { BEACH_SHARE, crestLineAt, SHORE_SHARE, DIVE_DEPTH, Sea, SEA_K, shoreLineAt, SURFACE_AT, surfaceAt, Swimmer, type SeaFrame, type ShoreFrame, type SwimWorld } from '../visual/sea';
+import { BEACH_SHARE, DIVE_DEPTH, Sea, SEA_K, SURFACE_AT, surfaceAt, Swimmer, type SeaFrame, type SwimWorld } from '../visual/sea';
+import { OceanView } from '../visual/ocean';
+import { ShoreSwim } from '../visual/shoreSwim';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -134,13 +136,14 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let raf = 0;
     let alive = true;
 
-    /* ── the sea (Waves: from the side; Shore: from above): crests on the beats, on the wall clock ── */
+    /* ── Shore: the beach from above, drawn into its own canvas next to the ripple's ── */
+    const ocean = new OceanView(canvas);
+
+    /* ── the sea (Waves, from the side): crests on the beats, on the wall clock ── */
     const sea = new Sea();
     let seaLayout = { cols: 1, rows: 1, surface: 0, shore: 0 };
     let seaFrame: SeaFrame | null = null;
-    let shoreFrame: ShoreFrame | null = null;
-    let swimRow = 0; // from above, Spiky swims along the row where it was dropped (CSS px)
-    const isSea = (st: string) => st === 'waves' || st === 'shore';
+    const isSea = (st: string) => st === 'waves';
     let seaBeatT = -Infinity; // the last beat that raised a crest (track time)
     const colOf = (px: number) => (px * field.dpr - field.oxd) / field.csd;
     const pxOfCol = (col: number) => (field.oxd + col * field.csd) / field.dpr;
@@ -158,68 +161,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       seaBeatT = latest;
     };
-    /* The beach's colours: with your wallpaper, its own tones (sand from the left of what shows
-       on screen, water from the right); without one, a quiet sand and a deep sea. */
-    const shoreColors = (): Palette => {
-      type Rgb = [number, number, number];
-      let sand: Rgb = [128, 118, 98];
-      let water: Rgb = [22, 52, 70];
-      const wall = getWallpaper();
-      if (wall) {
-        try {
-          const W = 48;
-          const H = Math.max(1, Math.round((W * window.innerHeight) / Math.max(1, window.innerWidth)));
-          const c = document.createElement('canvas');
-          c.width = W;
-          c.height = H;
-          const ctx = c.getContext('2d', { willReadFrequently: true })!;
-          const r = coverRect(wall.width, wall.height, window.innerWidth, window.innerHeight);
-          const k = W / window.innerWidth;
-          ctx.drawImage(wall.image as CanvasImageSource, r.x * k, r.y * k, r.w * k, r.h * k);
-          const d = ctx.getImageData(0, 0, W, H).data;
-          const avg = (x0: number, x1: number): Rgb => {
-            const sum = [0, 0, 0];
-            let n = 0;
-            for (let y = 0; y < H; y++) for (let x = Math.floor(x0 * W); x < Math.ceil(x1 * W); x++) {
-              const o = (y * W + x) * 4;
-              sum[0] += d[o]; sum[1] += d[o + 1]; sum[2] += d[o + 2];
-              n++;
-            }
-            return sum.map((v) => v / Math.max(1, n)) as Rgb;
-          };
-          sand = avg(0, 0.25);
-          water = avg(0.6, 1);
-        } catch { /* keep the defaults */ }
-      }
-      const mix = (a: Rgb, b: Rgb, t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)) as Rgb;
-      const lift = (c: Rgb, min: number) => {
-        const l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
-        return l >= min ? c : mix(c, [255, 255, 255], (min - l) / (255 - l));
-      };
-      const deep = mix(water, [4, 10, 16], 0.45);
-      const shallow = lift(mix(water, [255, 255, 255], 0.06), 46);
-      const dry = lift(sand, 80);
-      const foam = mix([236, 242, 244], shallow, 0.12);
-      const hex = (c: Rgb) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-      return {
-        levels: ['', hex(deep), hex(shallow), hex(dry), hex(foam)],
-        rgb: [null, deep, shallow, dry, foam],
-        glow: [null, null, null, null, [...foam, 70] as [number, number, number, number]],
-      };
-    };
     const seaWorld = (): SwimWorld => {
-      if (field.style === 'shore') {
-        // from above there is no surface to ride: it stays on its row; a crest is where its line crosses that row
-        const row = rowOf(swimRow);
-        return {
-          surfaceY: () => swimRow,
-          crests: (shoreFrame?.crests ?? []).filter((c) => c.fade > 0.3).map((c) => ({
-            x: pxOfCol(crestLineAt(row, c, seaLayout.shore)), half: (c.width * field.csd) / field.dpr + 8, height: 12 * c.foam,
-          })),
-          left: pxOfCol(shoreLineAt(row, seaLayout.shore)) + 6,
-          right: window.innerWidth,
-        };
-      }
       const f = seaFrame;
       return {
         surfaceY: (x) => pxOfRow(f ? surfaceAt(colOf(x), f) : seaLayout.surface),
@@ -304,7 +246,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       field.configure({ width: W, height: H, dpr, cell, gap: 1, centerX: cx, centerY: cy, coreRadius: core });
       const sr = stage.current?.getBoundingClientRect();
-      const beach = (sr?.left ?? 0) + (sr?.width ?? W) * (state().visualStyle === 'shore' ? SHORE_SHARE : BEACH_SHARE);
+      const beach = (sr?.left ?? 0) + (sr?.width ?? W) * BEACH_SHARE;
       seaLayout = { cols: field.cols, rows: field.rows, surface: field.rows * SURFACE_AT, shore: (beach * field.dpr - field.oxd) / field.csd };
       updateMask();
     };
@@ -603,7 +545,6 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     const onSeaUp = (e: PointerEvent) => {
       pending = null;
       if (swimmer.mode !== 'held') return;
-      swimRow = Math.min(window.innerHeight - 30, Math.max(60, e.clientY));
       swimmer.release(seaWorld(), overHome(e.clientX, e.clientY));
       delete document.documentElement.dataset.carrying;
       markDrop(false);
@@ -632,8 +573,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const world = seaWorld();
       for (const ev of swimmer.step(dt, world)) {
-        if (ev.kind === 'plop') sea.plop(nowS, colOf(ev.x), 1, rowOf(swimmer.y));
-        else sea.stir(nowS, colOf(ev.x), rowOf(swimmer.y));
+        if (ev.kind === 'plop') sea.plop(nowS, colOf(ev.x), 1);
+        else sea.stir(nowS, colOf(ev.x));
       }
       const held = swimmer.mode === 'held';
       const wet = swimmer.mode === 'swim' || swimmer.mode === 'dive';
@@ -646,16 +587,12 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const w = actor.offsetWidth;
       const h = actor.offsetHeight;
       const sr = stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-      const above = field.style === 'shore';
-      // in the hand it hangs from the pointer; in the water (seen from the side) the waterline cuts
-      // it at WATERLINE; seen from above it just sinks out of sight and shrinks a little
-      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - h * (above ? 0.5 : WATERLINE) : swimmer.y - h * SPIKY_FEET;
+      // in the hand it hangs from the pointer; in the water the waterline cuts it at WATERLINE
+      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - h * WATERLINE : swimmer.y - h * SPIKY_FEET;
       const left = swimmer.x - w / 2;
-      const shrink = above && wet ? 1 - 0.25 * swimmer.under : 1;
-      actor.style.transform = `translate(${(left - sr.left).toFixed(1)}px, ${(top - sr.top).toFixed(1)}px) scale(${shrink.toFixed(3)})`;
-      const cut = wet && !above ? Math.max(0, top + h - world.surfaceY(swimmer.x)) : 0;
+      actor.style.transform = `translate(${(left - sr.left).toFixed(1)}px, ${(top - sr.top).toFixed(1)}px)`;
+      const cut = wet ? Math.max(0, top + h - world.surfaceY(swimmer.x)) : 0;
       actor.style.clipPath = cut > 0 ? `inset(0 0 ${Math.min(h, cut).toFixed(1)}px 0)` : '';
-      actor.style.opacity = above && wet ? (1 - 0.75 * swimmer.under).toFixed(3) : '';
       paint(actor, pose, bodyColors());
     };
     const leaveSea = (canvas: HTMLCanvasElement | null) => {
@@ -666,13 +603,24 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       if (actor) {
         actor.style.visibility = 'hidden';
         actor.style.clipPath = '';
-        actor.style.opacity = '';
         delete actor.dataset.sea;
       }
       lastPose = '';
       wasHome = true;
       hopper = new Hopper();
     };
+
+    /* Spiky at the beach (Shore style): its own toss, paddling and wake (see shoreSwim.ts) */
+    const shoreSwim = new ShoreSwim(canvas.parentElement ?? document.body, {
+      actor: () => hosts.current.actor,
+      cover: () => now.current.cover?.getBoundingClientRect(),
+      reduced: () => reduced.matches,
+      shore: (y) => ocean.shoreAt(y),
+      crests: (x, y) => ocean.crestsAt(x, y),
+      wakeColor: () => ocean.waveColors?.lace,
+      draw: (c, pose) => paint(c, pose, bodyColors()),
+      grid: SPIKY_GRID,
+    });
 
     /* the line being sung, if the lyrics are open and not over yet */
     const lyricsLine = (vt: number): { open: boolean; line: HopLine | null } => {
@@ -827,10 +775,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         targetPalette();
       }
       touchLenses();
-      if (s.visualStyle !== field.style) {
-        frameDirty = true;
-        requestAnimationFrame(() => layout()); // the beach is wider seen from above
-      }
+      if (s.visualStyle !== field.style) frameDirty = true;
       if (s.lyricsOpen !== lastLyrics) {
         lastLyrics = s.lyricsOpen;
         relayoutUntil = performance.now() + 650;
@@ -861,17 +806,25 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       // full rate while music plays on the Now screen; a calmer rate when paused or elsewhere
       const st = state();
       if (st.playing) playingAt = nowMs;
-      const quiet = st.view !== 'now' || (nowMs - playingAt > QUIET_AFTER_MS && !(isSea(st.visualStyle) && (sea.busy(nowMs / 1000) || swimmer.mode !== 'out')));
+      const shoreOn = st.visualStyle === 'shore' && st.view === 'now';
+      const lively = (isSea(st.visualStyle) && (sea.busy(nowMs / 1000) || swimmer.mode !== 'out')) || (shoreOn && nowMs - playingAt < QUIET_AFTER_MS + 3400);
+      const quiet = st.view !== 'now' || (nowMs - playingAt > QUIET_AFTER_MS && !lively);
       if (nowMs - lastNow < 1000 / (quiet ? QUIET_FPS : FPS) - 2) return;
       if (nowMs < relayoutUntil) layout();
       const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
       lastNow = nowMs;
       if (stepPalette(nowMs)) frameDirty = true;
       const s = state();
-      field.style = gpuField ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
+      // Shore draws into its own canvas; the ripple is hidden (and faded out for the lenses)
+      const shoreMode = s.visualStyle === 'shore';
+      ocean.show(shoreOn);
+      shoreSwim.setEnabled(shoreOn);
+      const artDisplay = shoreMode ? 'none' : '';
+      if (canvas.style.display !== artDisplay) canvas.style.display = artDisplay;
+      field.style = gpuField && !shoreMode ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
       field.wall = nowMs / 1000;
       field.cover = now.current.img;
-      const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
+      const gainTarget = shoreMode ? 0 : GAIN[s.intensity] * VIEW_GAIN[s.view];
       // they never stand still, but only while they can be seen
       if ((field.style === 'blob' || field.style === 'liquid' || isSea(field.style)) && (gainTarget > 0 || field.gain > 0)) frameDirty = true;
       if (Math.abs(field.gain - gainTarget) > 0.002) {
@@ -887,25 +840,22 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const vt = reduced.matches ? staticTime(preset) : track() ? clock.now(nowMs) - shift : nowMs / 1000;
       const sway = reduced.matches ? 0 : nextSway(dt);
       stepBeats(vt);
+      if (shoreOn) {
+        const w = getWallpaper();
+        ocean.render(nowMs / 1000, vt, s.playing, reduced.matches, field.births ?? periodicBirths(preset, vt), GAIN[s.intensity],
+          { theme: (pal.to.rgb[3] as [number, number, number] | null) ?? null, wallpaper: w ? { image: w.image } : null, dim: WALL_DIM[getWallDim()] },
+          track()?.id ?? null);
+      }
       if (isSea(field.style)) {
         const nowS = nowMs / 1000;
         raiseCrests(vt, nowS);
         const under = swimmer.mode === 'dive' || swimmer.under > 0.2;
         const diver = under ? { x: colOf(swimmer.x), y: rowOf(swimmer.y), depth: (swimmer.under * DIVE_DEPTH * field.dpr) / field.csd } : null;
-        if (field.style === 'waves') {
-          shoreFrame = null;
-          seaFrame = sea.frame(nowS, seaLayout, s.playing, dt, diver);
-          field.sea = seaFrame;
-        } else {
-          seaFrame = null;
-          shoreFrame = sea.shoreFrame(nowS, seaLayout, s.playing, dt, diver);
-          field.sea = shoreFrame;
-          if (!field.shoreColors) field.shoreColors = shoreColors();
-        }
+        seaFrame = sea.frame(nowS, seaLayout, s.playing, dt, diver);
+        field.sea = seaFrame;
       } else if (field.sea) {
         field.sea = null;
         seaFrame = null;
-        shoreFrame = null;
         sea.clear();
       }
       // behind Library/Queue/Settings the ripple is faded out: nothing to draw once it is gone
@@ -982,7 +932,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     };
     const unsubShown = onShownChange((shown) => (shown ? startLoop() : stopLoop()));
     // a new wallpaper or veil: the lenses show it at once
-    const unsubWall = subscribeWall(() => { frameDirty = true; field.shoreColors = null; touchLenses(); });
+    const unsubWall = subscribeWall(() => { frameDirty = true; touchLenses(); });
     if (isShown()) startLoop();
 
     return () => {
@@ -1003,6 +953,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       window.removeEventListener('resize', onResize);
       ro.disconnect();
       for (const lens of lenses.values()) lens.destroy();
+      shoreSwim.dispose();
+      ocean.dispose();
+      canvas.style.display = '';
     };
   }, [store, engine, art, stage, now, hosts, transport, seekDragging]);
 

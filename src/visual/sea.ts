@@ -1,8 +1,5 @@
-/* Two pixel seas driven by the beats. "Waves" (below) is seen from the side; "Shore" (further
-   down) is seen from above: sand on the left, water on the right, curved crests of foam running
-   in to the beach and taking on its outline as they come.
-
-   The "Waves" visual: a pixel sea seen from the side. Every beat raises a crest at the right
+/* The "Waves" visual: a pixel sea seen from the side. (The beach seen from above, "Shore", is
+   ocean.ts.) Every beat raises a crest at the right
    edge; it runs to the beach on the left in TRAVEL_S and breaks there in a wash of foam. A hard
    beat and a higher Intensity make a wider crest with more foam. Crests run on the wall clock,
    not the track: on pause the ones already up finish their run, then the sea calms down.
@@ -18,8 +15,6 @@ export const MAX_WAKE = 10;
 export const SURFACE_AT = 0.68;
 /** The beach takes this share of the stage's width, on its left. */
 export const BEACH_SHARE = 0.07;
-/** Seen from above the beach is wider. */
-export const SHORE_SHARE = 0.24;
 /** Intensity setting → how big the crests get. */
 export const SEA_K = { calm: 0.72, normal: 1, vivid: 1.35 } as const;
 
@@ -108,12 +103,6 @@ export class Sea {
     };
   }
 
-  /** The beach seen from above at `now`. */
-  shoreFrame(now: number, layout: SeaLayout, playing: boolean, dt: number, diver: ShoreFrame['diver'] = null): ShoreFrame {
-    this.age(now, playing, dt);
-    return { shore: layout.shore, time: now, crests: this.crests.map((c) => shoreCrestAt(c, now, layout)), ...this.marks(now), diver };
-  }
-
   /** The sea at `now` (seconds of wall time). `playing` sets how lively the idle swell is. */
   frame(now: number, layout: SeaLayout, playing: boolean, dt: number, diver: SeaFrame['diver'] = null): SeaFrame {
     this.age(now, playing, dt);
@@ -144,61 +133,6 @@ export const crestAt = (c: Crest, now: number, { cols, rows, shore }: SeaLayout)
   const x = from + (shore - from) * p;
   const brk = age > TRAVEL_S ? Math.min(1, (age - TRAVEL_S) / BREAK_S) : 0;
   return { x, height, half, foam, brk };
-};
-
-/* ───────────── "Shore": the beach seen from above ─────────────
-   The waterline wanders down the screen; each crest is a line of foam with its own bends that
-   runs from the right edge to the beach, its front taking on the waterline's shape the closer it
-   gets, with flecks of foam showing ahead of it; on the sand it thins out and is gone. The same
-   formulas run in the shader (CELL_FRAG, style 2). */
-
-export type ShoreCrest = {
-  /** Where it is, as a distance from the waterline's mean column. */
-  x: number;
-  /** Foam band width, cells. */
-  width: number;
-  foam: number;
-  /** 0 just born … 1 at the beach. */
-  p: number;
-  seed: number;
-  /** 1 … 0 as it dissolves on the sand. */
-  fade: number;
-};
-export type ShoreFrame = {
-  shore: number;
-  time: number;
-  crests: ShoreCrest[];
-  wake: WakeDot[];
-  splash: Splash | null;
-  diver: { x: number; y: number; depth: number } | null;
-};
-
-/** The waterline's column at row y: a few slow bends down the screen. */
-export const shoreLineAt = (y: number, shore: number) =>
-  shore + 3 * Math.sin(y * 0.045 + 1.3) + 2 * Math.sin(y * 0.11 + 0.4) + 1.2 * Math.sin(y * 0.23 + 2.0);
-
-/** A crest's column at row y: its own bends far out, the waterline's outline near the beach. */
-export const crestLineAt = (y: number, c: ShoreCrest, shore: number) => {
-  const s = c.seed * 6.2832;
-  const bend = 6 * Math.sin(y * 0.05 + s) + 3.5 * Math.sin(y * 0.13 + s * 2.7) + 1.8 * Math.sin(y * 0.27 + s * 4.9);
-  const t = Math.min(1, Math.max(0, (c.p - 0.2) / 0.8));
-  const k = t * t * (3 - 2 * t);
-  return shore + c.x + bend * (1 - k) + (shoreLineAt(y, shore) - shore) * k;
-};
-
-export const shoreCrestAt = (c: Crest, now: number, { cols, rows, shore }: SeaLayout): ShoreCrest => {
-  const age = now - c.born;
-  const scale = Math.max(0.6, rows / 200);
-  const width = (3 + 4 * c.strength) * c.k * scale;
-  const run = Math.min(1, age / TRAVEL_S);
-  const p = run * run * (3 - 2 * run) * 0.35 + run * 0.65;
-  const from = cols - shore + 14; // just past the right edge
-  const over = age > TRAVEL_S ? (age - TRAVEL_S) / BREAK_S : 0;
-  // at the beach it runs a few cells up the sand while it dissolves
-  const x = from * (1 - p) - Math.min(1, over) * (3 + 3 * c.strength);
-  // it gets foamier on the way in, and fades out on the sand
-  const foam = Math.min(1, (0.3 + 0.7 * c.strength) * c.k) * (0.55 + 0.45 * p);
-  return { x, width, foam, p, seed: c.seed, fade: 1 - Math.min(1, over) };
 };
 
 /* ───────────── Spiky at sea ───────────── */
