@@ -35,12 +35,18 @@ const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
 const QUIET_AFTER_MS = 2500;
 /** The surfboard's deck sits this far above the water, px. */
 const BOARD_LIFT = 3;
-/** A pixel surfboard: a cream deck with a stripe in the interface colour, darker rails. */
-const BOARD_SVG = '<svg viewBox="0 0 24 4" width="48" height="8" shape-rendering="crispEdges" aria-hidden="true">'
-  + '<path class="surfboard__rail" d="M2 1h19v1h2v1h-2v1H2v-1H1V2h1z"/>'
-  + '<path class="surfboard__deck" d="M3 1h17v1h2v1H3z"/>'
-  + '<path class="surfboard__stripe" d="M11 1h2v2h-2z"/></svg>';
-/** A press on Spiky's button held this long (or moved this far) picks it up. */
+/** The board's nose rides up off the water, degrees: paddling, riding. */
+const NOSE_PADDLE = 7;
+const NOSE_RIDE = 13;
+/** A pixel surfboard, nose to the right: cream deck, a stripe in the interface colour, a darker
+   rail along the bottom and a fin under the tail. */
+const BOARD_SVG = '<svg viewBox="0 0 26 7" width="52" height="14" shape-rendering="crispEdges" aria-hidden="true">'
+  + '<path class="surfboard__deck" d="M3 1h17v1h3v1h1v1H2V2h1z"/>'
+  + '<path class="surfboard__rail" d="M2 4h20v1h-1v1H3V5H2z"/>'
+  + '<path class="surfboard__stripe" d="M11 1h1v3h-1zM13 1h1v3h-1z"/>'
+  + '<path class="surfboard__fin" d="M4 6h2v1H4z"/></svg>';
+/** Spray in the air: pixel droplets. */
+type Drop = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number };
 const PICK_MS = 380;
 const PICK_PX = 8;
 const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
@@ -577,6 +583,58 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       return board;
     };
+    /* spray: pixel droplets thrown off the board, falling back into the sea (half-resolution canvas) */
+    let sprayCanvas: HTMLCanvasElement | null = null;
+    let drops: Drop[] = [];
+    let lastStroke = 0;
+    const sprayFor = (actor: HTMLElement) => {
+      if (!sprayCanvas) {
+        sprayCanvas = document.createElement('canvas');
+        sprayCanvas.className = 'surf-spray';
+        actor.parentElement?.insertBefore(sprayCanvas, actor);
+      }
+      return sprayCanvas;
+    };
+    const throwSpray = (x: number, y: number, dir: number, strength: number, both = false) => {
+      const n = Math.round(3 + 15 * strength);
+      for (let i = 0; i < n && drops.length < 220; i++) {
+        const back = both ? (i % 2 ? 1 : -1) : -dir; // off the tail, opposite the way it goes
+        const life = 0.35 + Math.random() * 0.45;
+        drops.push({
+          x: x + back * (10 + Math.random() * 10), y: y - 2 - Math.random() * 3,
+          vx: back * (40 + Math.random() * 130) * (0.5 + strength), vy: -(90 + Math.random() * 230) * (0.45 + strength),
+          life, max: life, size: Math.random() < 0.3 ? 2 : 1,
+        });
+      }
+    };
+    const drawSpray = (dt: number, world: SwimWorld, actor: HTMLElement, sr: { left: number; top: number; width: number; height: number }) => {
+      const c = sprayFor(actor);
+      const W = Math.ceil(sr.width / 2);
+      const H = Math.ceil(sr.height / 2);
+      if (c.width !== W || c.height !== H) {
+        c.width = W;
+        c.height = H;
+      }
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+      if (!drops.length) return;
+      const [r, g, b] = pal.current.rgb[4] ?? [255, 255, 255];
+      const foam = `rgb(${Math.round(r + (255 - r) * 0.6)} ${Math.round(g + (255 - g) * 0.6)} ${Math.round(b + (255 - b) * 0.6)})`;
+      ctx.fillStyle = foam;
+      drops = drops.filter((d) => {
+        d.vy += 900 * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.life -= dt;
+        // gone when spent, or back in the water
+        if (d.life <= 0 || (d.vy > 0 && d.y > world.surfaceY(d.x) + 1)) return false;
+        ctx.globalAlpha = Math.min(1, (d.life / d.max) * 1.6);
+        ctx.fillRect(Math.round((d.x - sr.left) / 2), Math.round((d.y - sr.top) / 2), d.size, d.size);
+        return true;
+      });
+      ctx.globalAlpha = 1;
+    };
     const renderSwimmer = (p: Pose, canvas: HTMLCanvasElement, actor: HTMLCanvasElement, dt: number, nowS: number) => {
       if (!atSea) {
         atSea = true;
@@ -587,38 +645,50 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       }
       const world = seaWorld();
       for (const ev of swimmer.step(dt, world)) {
-        if (ev.kind === 'plop') sea.plop(nowS, colOf(ev.x), 1);
+        if (ev.kind === 'plop') {
+          sea.plop(nowS, colOf(ev.x), 1);
+          throwSpray(ev.x, world.surfaceY(ev.x), swimmer.dir, 1, true);
+        } else if (ev.kind === 'spray') throwSpray(ev.x, world.surfaceY(ev.x), swimmer.dir, ev.strength ?? 0.5);
         else sea.stir(nowS, colOf(ev.x));
       }
       const held = swimmer.mode === 'held';
       const wet = swimmer.wet;
+      const air = swimmer.mode === 'air';
       const stroke = Math.sin(swimmer.stroke * Math.PI * 2);
+      // each paddle stroke flicks a few drops
+      if (swimmer.mode === 'paddle' && Math.sign(stroke) !== Math.sign(lastStroke)) throwSpray(swimmer.x, swimmer.y, swimmer.dir, 0.08, true);
+      lastStroke = stroke;
       const up = swimmer.stand; // 0 lying and paddling … 1 standing and riding
-      const carve = Math.sin(nowS * 3.1) * 4 * up;
+      const carve = Math.sin(swimmer.carve) * up;
+      // the board: along the water, its nose lifted, rocking with the carve; spinning in the air
+      const boardAngle = air ? swimmer.lean : swimmer.lean - swimmer.dir * (NOSE_PADDLE + (NOSE_RIDE - NOSE_PADDLE) * up) + carve * 9;
       const pose: Pose = held
         ? { ...p, y: 0, tilt: 8 * Math.sin(nowS * 9), yaw: 0, sx: 0.94, sy: 1.1, bristle: 1.25, wide: true, happy: false, zzz: -1 }
         : swimmer.mode === 'falling'
           ? { ...p, y: 0, tilt: 0, yaw: 0, sx: 0.9, sy: 1.15, bristle: 1.3, wide: true, zzz: -1 }
-          : {
-            ...p, y: 0,
-            // lying it paddles, rocking; standing it leans into the wave, spikes in the wind
-            tilt: swimmer.lean * (0.6 + 0.35 * up) + 7 * stroke * (1 - up) + carve,
-            yaw: swimmer.dir * (0.45 + 0.1 * up),
-            sx: 1.12 - 0.14 * up, sy: 0.8 + 0.22 * up + 0.03 * stroke * (1 - up),
-            bristle: 1 + 0.3 * up, happy: up > 0.6, wide: false, zzz: -1,
-          };
+          : air
+            ? { ...p, y: 0, tilt: boardAngle, yaw: 0.5, sx: 0.96, sy: 1.08, bristle: 1.4, happy: true, wide: false, zzz: -1 }
+            : {
+              ...p, y: 0,
+              // lying it paddles, rocking; standing it crouches and leans into the ride, spikes in the wind
+              tilt: boardAngle * (0.55 + 0.3 * up) + swimmer.dir * 9 * up + carve * 7 + 6 * stroke * (1 - up),
+              yaw: swimmer.dir * (0.45 + 0.15 * up),
+              sx: 1.14 - 0.06 * up + 0.04 * Math.abs(carve), sy: 0.78 + 0.12 * up - 0.05 * Math.abs(carve) + 0.03 * stroke * (1 - up),
+              bristle: 1 + 0.35 * up, happy: up > 0.6, wide: false, zzz: -1,
+            };
       const w = actor.offsetWidth;
       const h = actor.offsetHeight;
       const sr = stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
       // in the hand it hangs from the pointer; at sea its feet are on the board's deck
-      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - BOARD_LIFT - h * SPIKY_FEET + (1 - up) * h * 0.12 : swimmer.y - h * SPIKY_FEET;
+      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - BOARD_LIFT - 3 - h * SPIKY_FEET + (1 - up) * h * 0.14 : swimmer.y - h * SPIKY_FEET;
       const left = swimmer.x - w / 2;
       actor.style.transform = `translate(${(left - sr.left).toFixed(1)}px, ${(top - sr.top).toFixed(1)}px)`;
       const b = boardFor(actor);
       b.hidden = !wet;
       if (wet) {
-        b.style.transform = `translate(${(swimmer.x - sr.left - 24).toFixed(1)}px, ${(swimmer.y - BOARD_LIFT - sr.top - 2).toFixed(1)}px) rotate(${swimmer.lean.toFixed(1)}deg) scaleX(${swimmer.dir})`;
+        b.style.transform = `translate(${(swimmer.x - sr.left - 26).toFixed(1)}px, ${(swimmer.y - BOARD_LIFT - sr.top - 6).toFixed(1)}px) rotate(${boardAngle.toFixed(1)}deg) scaleX(${swimmer.dir})`;
       }
+      drawSpray(dt, world, actor, sr);
       paint(actor, pose, bodyColors());
     };
     const leaveSea = (canvas: HTMLCanvasElement | null) => {
@@ -631,6 +701,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         delete actor.dataset.sea;
       }
       if (board) board.hidden = true;
+      drops = [];
+      sprayCanvas?.getContext('2d')?.clearRect(0, 0, sprayCanvas.width, sprayCanvas.height);
       lastPose = '';
       wasHome = true;
       hopper = new Hopper();
@@ -979,6 +1051,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       for (const lens of lenses.values()) lens.destroy();
       shoreSwim.dispose();
       board?.remove();
+      sprayCanvas?.remove();
       ocean.dispose();
       canvas.style.display = '';
     };
