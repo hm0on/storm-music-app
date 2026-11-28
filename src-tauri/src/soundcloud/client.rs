@@ -18,7 +18,9 @@ const IDS_PER_CALL: usize = 50;
 /// A refused client id is read again from soundcloud.com at most this often: refusals that are
 /// not about the id (a bad login, a block) would otherwise fetch the whole site on every call,
 /// and SoundCloud answers a burst like that by suspending the account for a while.
-const RESCRAPE_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+const RESCRAPE_EVERY: std::time::Duration = std::time::Duration::from_secs(20);
+/// Before deciding a login is gone, the client id is read afresh at most this often.
+const CONFIRM_EVERY: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// The signed-in user.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -36,6 +38,8 @@ pub struct SoundCloud {
     client_id: tokio::sync::Mutex<Option<String>>,
     /// When a refused client id was last read again.
     rescraped: std::sync::Mutex<Option<std::time::Instant>>,
+    /// When a refused login was last checked against a fresh client id.
+    confirmed: std::sync::Mutex<Option<std::time::Instant>>,
     token: RwLock<Option<String>>,
     me: RwLock<Option<ScAccount>>,
     liked: RwLock<HashSet<String>>,
@@ -59,6 +63,7 @@ impl SoundCloud {
             site,
             client_id: Default::default(),
             rescraped: Default::default(),
+            confirmed: Default::default(),
             token: RwLock::new(token),
             me: Default::default(),
             liked: Default::default(),
@@ -116,7 +121,39 @@ impl SoundCloud {
         req
     }
 
-    /// A call to the API. A refused client id is re-read once; a refused login is ScUnauthorized.
+    /// Is the login itself what SoundCloud refuses? Only its own profile (`/me`) answering 401,
+    /// with a freshly read client id, says so. A like, a playlist or a stream can be refused for
+    /// other reasons (a rule of that track, a short block, a client id that just changed), and
+    /// signing out for those dropped working logins every few minutes.
+    async fn login_rejected(&self) -> bool {
+        let due = {
+            let mut last = self.confirmed.lock().unwrap();
+            let due = last.is_none_or(|t| t.elapsed() >= CONFIRM_EVERY);
+            if due {
+                *last = Some(std::time::Instant::now());
+            }
+            due
+        };
+        let cid = if due {
+            match self.scrape_client_id().await {
+                Ok(id) => {
+                    *self.client_id.lock().await = Some(id.clone());
+                    id
+                }
+                Err(_) => return false, // cannot tell: keep the login
+            }
+        } else {
+            match self.client_id.lock().await.clone() {
+                Some(id) => id,
+                None => return false,
+            }
+        };
+        let url = format!("{}/me", self.api);
+        matches!(self.request(Method::GET, &url, &cid).send().await, Ok(res) if res.status() == StatusCode::UNAUTHORIZED)
+    }
+
+    /// A call to the API. A refused client id is re-read once; the login counts as gone
+    /// (ScUnauthorized) only when SoundCloud refuses the login itself (see login_rejected).
     async fn call(&self, method: Method, path: &str, query: &[(&str, String)], body: Option<Value>) -> CoreResult<Value> {
         let url = if path.starts_with("http") { path.to_string() } else { format!("{}{path}", self.api) };
         for attempt in 0..2 {
@@ -128,13 +165,13 @@ impl SoundCloud {
             let res = req.send().await?;
             let status = res.status();
             if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
-                if self.has_token() && status == StatusCode::UNAUTHORIZED && attempt > 0 {
-                    return Err(CoreError::ScUnauthorized);
-                }
                 if attempt == 0 {
                     continue; // perhaps the client id changed: read it again and retry
                 }
-                return Err(if self.has_token() { CoreError::ScUnauthorized } else { CoreError::Api(format!("soundcloud: {status}")) });
+                if self.has_token() && self.login_rejected().await {
+                    return Err(CoreError::ScUnauthorized);
+                }
+                return Err(CoreError::Api(format!("soundcloud {status}: {method} {}", path.split('?').next().unwrap_or(path))));
             }
             let text = res.text().await?;
             if !status.is_success() {
