@@ -15,7 +15,7 @@ const PAGES: View[] = ['artist', 'album', 'playlist'];
 export type Lang = 'en' | 'ru';
 export type Intensity = 'calm' | 'normal' | 'vivid';
 export type ColorMode = 'cover' | 'amber';
-export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo';
+export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo' | 'waves';
 export type Quality = 'lossless' | 'hq' | 'nq';
 export type Status = 'boot' | 'login' | 'ready';
 
@@ -423,7 +423,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       lang: pick(get(KEYS.lang), ['en', 'ru'], 'ru'),
       intensity: pick(get(KEYS.intensity), ['calm', 'normal', 'vivid'], 'normal'),
       colorMode: pick(get(KEYS.color), ['cover', 'amber'], 'cover'),
-      visualStyle: pick(get(KEYS.style), ['pixels', 'blob', 'liquid', 'echo'], 'pixels'),
+      visualStyle: pick(get(KEYS.style), ['pixels', 'blob', 'liquid', 'echo', 'waves'], 'pixels'),
       quality: pick(get(KEYS.quality), ['lossless', 'hq', 'nq'], 'lossless'),
       visualOffsetMs: clamp(Number(get(KEYS.offset)) || 0, -300, 500),
       volume: Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.72,

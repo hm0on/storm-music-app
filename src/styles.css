@@ -1655,3 +1655,22 @@ svg .fill { fill: currentColor; stroke: none; }
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ── Waves: Spiky at sea ── */
+/* in the water it can be caught: the actor takes the pointer */
+.spiky--actor[data-sea] { pointer-events: auto; cursor: grab; touch-action: none; }
+:root[data-carrying], :root[data-carrying] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+/* while it is carried, its home lights up as the place to drop it */
+.wave-btn[data-drop] {
+  outline: 2px dashed color-mix(in srgb, var(--amber) 75%, transparent);
+  outline-offset: 5px;
+  animation: drop-here 1.1s var(--ease) infinite alternate;
+}
+.wave-btn[data-drop="over"] {
+  outline-style: solid;
+  outline-color: var(--amber-hot);
+  box-shadow: 0 0 0 6px var(--amber-soft), 0 0 32px -4px var(--amber-glow, transparent);
+  animation: none;
+}
+@keyframes drop-here { to { outline-offset: 9px; outline-color: color-mix(in srgb, var(--amber) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .wave-btn[data-drop] { animation: none; } }

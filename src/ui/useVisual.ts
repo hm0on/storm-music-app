@@ -19,6 +19,7 @@ import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import { Dancer, ORANGE, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type BodyColors, type Pose } from '../visual/mascot';
 import { Hopper, type HopLine } from '../visual/hopper';
+import { BEACH_SHARE, DIVE_DEPTH, Sea, SEA_K, SURFACE_AT, surfaceAt, Swimmer, type SeaFrame, type SwimWorld } from '../visual/sea';
 import type { NowRefs } from './NowPlaying';
 
 const PALETTE_FADE_MS = 650;
@@ -30,6 +31,11 @@ const RING_GAP_S = 0.4;
 const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
 const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
 const QUIET_AFTER_MS = 2500;
+/** Floating, this share of Spiky's height is above the water. */
+const WATERLINE = 0.6;
+/** A press on Spiky's button held this long (or moved this far) picks it up. */
+const PICK_MS = 380;
+const PICK_PX = 8;
 const SAMPLE_MS = 10; // rhythm analysis runs at 100 Hz, independent of the frame rate
 const FLUX_BAND_HZ: [number, number] = [30, 8000];
 const IDLE_PRESET: RipplePreset = { seed: 11, bpm: 84, life: 5, speed: 1.7, reach: 1, thick: [3, 1, 2, 1], amp: [1, 0.55, 0.82, 0.5], segs: [9, 16], gap: 0.3, tail: 9, offbeat: 0 };
@@ -128,6 +134,36 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let raf = 0;
     let alive = true;
 
+    /* ── the sea (Waves style): crests on the beats, on the wall clock ── */
+    const sea = new Sea();
+    let seaLayout = { cols: 1, rows: 1, surface: 0, shore: 0 };
+    let seaFrame: SeaFrame | null = null;
+    let seaBeatT = -Infinity; // the last beat that raised a crest (track time)
+    const colOf = (px: number) => (px * field.dpr - field.oxd) / field.csd;
+    const pxOfCol = (col: number) => (field.oxd + col * field.csd) / field.dpr;
+    const pxOfRow = (row: number) => (field.oyd + row * field.csd) / field.dpr;
+    const raiseCrests = (vt: number, nowS: number) => {
+      const births = field.births ?? periodicBirths(preset, vt);
+      if (vt < seaBeatT - 0.5) seaBeatT = vt; // a seek back
+      let latest = seaBeatT;
+      for (const b of births) {
+        if (b.t > vt || b.t <= seaBeatT) continue;
+        // only beats that just happened: a seek forward or a resume raises no backlog
+        if (state().playing && vt - b.t < 0.3) sea.spawn(nowS - (vt - b.t), b.amp, SEA_K[state().intensity]);
+        latest = Math.max(latest, b.t);
+      }
+      seaBeatT = latest;
+    };
+    const seaWorld = (): SwimWorld => {
+      const f = seaFrame;
+      return {
+        surfaceY: (x) => pxOfRow(f ? surfaceAt(colOf(x), f) : seaLayout.surface),
+        crests: (f?.crests ?? []).map((c) => ({ x: pxOfCol(c.x), half: (c.half * field.csd) / field.dpr, height: (c.height * (1 - c.brk) * field.csd) / field.dpr })),
+        left: pxOfCol(seaLayout.shore),
+        right: window.innerWidth,
+      };
+    };
+
     /* ── palette cross-fade ── */
     const pal = { from: AMBER, to: AMBER, current: AMBER, start: 0 };
     const coverPalette = new Map<string, Palette>();
@@ -202,6 +238,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         core = c.width / 2;
       }
       field.configure({ width: W, height: H, dpr, cell, gap: 1, centerX: cx, centerY: cy, coreRadius: core });
+      const sr = stage.current?.getBoundingClientRect();
+      const beach = (sr?.left ?? 0) + (sr?.width ?? W) * BEACH_SHARE;
+      seaLayout = { cols: field.cols, rows: field.rows, surface: field.rows * SURFACE_AT, shore: (beach * field.dpr - field.oxd) / field.csd };
       updateMask();
     };
     relayout.current = layout;
@@ -452,6 +491,118 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       rasterSpiky(p, pt.img.data, colors);
       pt.ctx.putImageData(pt.img, 0, 0);
     };
+    /* ── Spiky at sea (Waves style): press and hold it, let go over the water; it paddles right
+       and ducks under the crests; catch it and drop it on its button to bring it home ── */
+    const swimmer = new Swimmer();
+    let pending: { x: number; y: number; at: number } | null = null; // a press on its button, not yet a pick-up
+    let pointer = { x: 0, y: 0 };
+    let swallowClick = false;
+    let atSea = false;
+    const seaOn = () => field.style === 'waves' && state().view === 'now' && !reduced.matches;
+    const waveButton = () => hosts.current.waveButton;
+    const overHome = (x: number, y: number) => {
+      const r = waveButton()?.getBoundingClientRect();
+      return !!r && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+    };
+    const markDrop = (on: boolean) => {
+      const b = waveButton();
+      if (!b) return;
+      if (!on) delete b.dataset.drop;
+      else b.dataset.drop = overHome(pointer.x, pointer.y) ? 'over' : 'on';
+    };
+    const pickUp = (x: number, y: number) => {
+      swimmer.grab(x, y);
+      pending = null;
+      swallowClick = true; // the button must not open its panel for this press
+      document.documentElement.dataset.carrying = '';
+      markDrop(true);
+    };
+    const onSeaDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !seaOn()) return;
+      pointer = { x: e.clientX, y: e.clientY };
+      const target = e.target as Element | null;
+      if (swimmer.mode === 'out' && target?.closest?.('.wave-btn')) pending = { x: e.clientX, y: e.clientY, at: performance.now() };
+      else if (swimmer.mode !== 'out' && target === hosts.current.actor) {
+        e.preventDefault();
+        pickUp(e.clientX, e.clientY); // caught in the water
+      }
+    };
+    const onSeaMove = (e: PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
+      if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > PICK_PX) pickUp(e.clientX, e.clientY);
+      if (swimmer.mode === 'held') {
+        swimmer.drag(e.clientX, e.clientY);
+        markDrop(true);
+      }
+    };
+    const onSeaUp = (e: PointerEvent) => {
+      pending = null;
+      if (swimmer.mode !== 'held') return;
+      swimmer.release(seaWorld(), overHome(e.clientX, e.clientY));
+      delete document.documentElement.dataset.carrying;
+      markDrop(false);
+    };
+    const onSeaClick = (e: MouseEvent) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('pointerdown', onSeaDown, true);
+    document.addEventListener('pointermove', onSeaMove, { passive: true });
+    document.addEventListener('pointerup', onSeaUp, true);
+    document.addEventListener('pointercancel', onSeaUp, true);
+    document.addEventListener('click', onSeaClick, true);
+
+    /* Spiky out of its button, in the hand or in the water: drawn on the actor canvas, the part
+       under water cut off at the surface */
+    const renderSwimmer = (p: Pose, canvas: HTMLCanvasElement, actor: HTMLCanvasElement, dt: number, nowS: number) => {
+      if (!atSea) {
+        atSea = true;
+        canvas.style.visibility = 'hidden';
+        actor.style.visibility = 'visible';
+        actor.dataset.sea = '';
+        if (hosts.current.shadow) hosts.current.shadow.style.visibility = 'hidden';
+      }
+      const world = seaWorld();
+      for (const ev of swimmer.step(dt, world)) {
+        if (ev.kind === 'plop') sea.plop(nowS, colOf(ev.x), 1);
+        else sea.stir(nowS, colOf(ev.x));
+      }
+      const held = swimmer.mode === 'held';
+      const wet = swimmer.mode === 'swim' || swimmer.mode === 'dive';
+      const stroke = Math.sin(swimmer.stroke * Math.PI * 2);
+      const pose: Pose = held
+        ? { ...p, y: 0, tilt: 8 * Math.sin(nowS * 9), yaw: 0, sx: 0.94, sy: 1.1, bristle: 1.25, wide: true, happy: false, zzz: -1 }
+        : swimmer.mode === 'falling'
+          ? { ...p, y: 0, tilt: 0, yaw: 0, sx: 0.9, sy: 1.15, bristle: 1.3, wide: true, zzz: -1 }
+          : { ...p, y: 0, tilt: 9 * stroke * (1 - swimmer.under), yaw: swimmer.dir * 0.45, sx: 1, sy: 1 + 0.04 * stroke, bristle: 1 + 0.2 * swimmer.under, wide: swimmer.under > 0.3, zzz: -1 };
+      const w = actor.offsetWidth;
+      const h = actor.offsetHeight;
+      const sr = stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      // in the hand it hangs from the pointer; in the water the waterline cuts it at WATERLINE
+      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - h * WATERLINE : swimmer.y - h * SPIKY_FEET;
+      const left = swimmer.x - w / 2;
+      actor.style.transform = `translate(${(left - sr.left).toFixed(1)}px, ${(top - sr.top).toFixed(1)}px)`;
+      const cut = wet ? Math.max(0, top + h - world.surfaceY(swimmer.x)) : 0;
+      actor.style.clipPath = cut > 0 ? `inset(0 0 ${Math.min(h, cut).toFixed(1)}px 0)` : '';
+      paint(actor, pose, bodyColors());
+    };
+    const leaveSea = (canvas: HTMLCanvasElement | null) => {
+      if (!atSea) return;
+      atSea = false;
+      const actor = hosts.current.actor;
+      if (canvas) canvas.style.visibility = '';
+      if (actor) {
+        actor.style.visibility = 'hidden';
+        actor.style.clipPath = '';
+        delete actor.dataset.sea;
+      }
+      lastPose = '';
+      wasHome = true;
+      hopper = new Hopper();
+    };
+
     /* the line being sung, if the lyrics are open and not over yet */
     const lyricsLine = (vt: number): { open: boolean; line: HopLine | null } => {
       const box = stage.current?.dataset.lyrics === 'on' ? stage.current.querySelector<HTMLElement>('.lyrics') : null;
@@ -491,6 +642,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const actor = hosts.current.actor;
       if (!canvas) {
         // no button on this screen: Spiky is simply home when it comes back
+        if (swimmer.mode !== 'out') swimmer.goHome();
+        leaveSea(null);
         if (actor) actor.style.visibility = 'hidden';
         if (hosts.current.shadow) hosts.current.shadow.style.visibility = 'hidden';
         hopper = new Hopper();
@@ -514,6 +667,13 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const home = { x: hr.left + hr.width / 2, y: hr.top + hr.height * SPIKY_FEET };
       const look = nowMs - pointerAt < 8000 ? (pointerX - home.x) / Math.max(200, window.innerWidth / 2) : undefined;
       const p = dancer.step(dt, { playing: state().playing, vt, beat, still: reduced.matches, look });
+      if (pending && performance.now() - pending.at > PICK_MS) pickUp(pointer.x, pointer.y);
+      if (swimmer.mode !== 'out' && !seaOn()) swimmer.goHome(); // the sea is gone (another style)
+      if (swimmer.mode !== 'out' && actor) {
+        renderSwimmer(p, canvas, actor, dt, nowMs / 1000);
+        return;
+      }
+      leaveSea(canvas);
       const { open, line } = reduced.matches || !actor ? { open: false, line: null } : lyricsLine(vt);
       if (!open) recalled = false;
       const hop = hopper.step({
@@ -627,7 +787,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       // full rate while music plays on the Now screen; a calmer rate when paused or elsewhere
       const st = state();
       if (st.playing) playingAt = nowMs;
-      const quiet = st.view !== 'now' || nowMs - playingAt > QUIET_AFTER_MS;
+      const quiet = st.view !== 'now' || (nowMs - playingAt > QUIET_AFTER_MS && !(st.visualStyle === 'waves' && (sea.busy(nowMs / 1000) || swimmer.mode !== 'out')));
       if (nowMs - lastNow < 1000 / (quiet ? QUIET_FPS : FPS) - 2) return;
       if (nowMs < relayoutUntil) layout();
       const dt = Math.min(0.25, (nowMs - lastNow) / 1000);
@@ -639,7 +799,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       field.cover = now.current.img;
       const gainTarget = GAIN[s.intensity] * VIEW_GAIN[s.view];
       // they never stand still, but only while they can be seen
-      if ((field.style === 'blob' || field.style === 'liquid') && (gainTarget > 0 || field.gain > 0)) frameDirty = true;
+      if ((field.style === 'blob' || field.style === 'liquid' || field.style === 'waves') && (gainTarget > 0 || field.gain > 0)) frameDirty = true;
       if (Math.abs(field.gain - gainTarget) > 0.002) {
         field.gain += (gainTarget - field.gain) * (1 - Math.exp(-dt / 0.12));
         frameDirty = true;
@@ -653,6 +813,18 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       const vt = reduced.matches ? staticTime(preset) : track() ? clock.now(nowMs) - shift : nowMs / 1000;
       const sway = reduced.matches ? 0 : nextSway(dt);
       stepBeats(vt);
+      if (field.style === 'waves') {
+        const nowS = nowMs / 1000;
+        raiseCrests(vt, nowS);
+        const under = swimmer.mode === 'dive' || swimmer.under > 0.2;
+        const diver = under ? { x: colOf(swimmer.x), depth: (swimmer.under * DIVE_DEPTH * field.dpr) / field.csd } : null;
+        seaFrame = sea.frame(nowS, seaLayout, s.playing, dt, diver);
+        field.sea = seaFrame;
+      } else if (field.sea) {
+        field.sea = null;
+        seaFrame = null;
+        sea.clear();
+      }
       // behind Library/Queue/Settings the ripple is faded out: nothing to draw once it is gone
       const hidden = field.gain === 0 && gainTarget === 0 && !frameDirty;
       let drew = false;
@@ -738,6 +910,11 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       analyzer?.dispose();
       for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'keydown', 'focusin']) document.removeEventListener(ev, touchLenses);
       document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('pointerdown', onSeaDown, true);
+      document.removeEventListener('pointermove', onSeaMove);
+      document.removeEventListener('pointerup', onSeaUp, true);
+      document.removeEventListener('pointercancel', onSeaUp, true);
+      document.removeEventListener('click', onSeaClick, true);
       document.removeEventListener('pointermove', onPointer);
       unsub();
       window.removeEventListener('resize', onResize);

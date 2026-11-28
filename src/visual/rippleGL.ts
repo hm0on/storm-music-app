@@ -8,6 +8,7 @@
    instead of reading pixels back from the screen canvas. */
 import type { Palette } from './palette';
 import { RippleModel, type FrameState, type RippleLayout } from './ripple';
+import { MAX_CRESTS, MAX_WAKE } from './sea';
 
 export const MAX_RINGS = 16;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -37,8 +38,108 @@ uniform vec4 u_glow4;
 uniform sampler2D u_mask;
 uniform sampler2D u_bayer;
 
+uniform float u_style; // 0: rings, 1: the sea (waves)
+uniform vec4 u_sea;    // calm surface row, beach column, time, swell
+uniform vec4 u_crestA[${MAX_CRESTS}]; // x, height, half-width, foam
+uniform vec4 u_crestB[${MAX_CRESTS}]; // breaking 0..1, -, -, -
+uniform float u_crests;
+uniform vec4 u_wake[${MAX_WAKE}];     // x, age 0..1
+uniform float u_wakes;
+uniform vec4 u_splash; // x, age (s), strength, on
+uniform vec4 u_diver;  // x, depth (rows), on
+
+float sHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+/* The sea seen from the side, as a brightness 0..1 (0.25 a level). The surface is the formula in
+   sea.ts: swell + crest bumps. Foam caps the crests, spray flies off their fronts, a broken
+   crest washes up the beach; Spiky leaves a wake, a splash, and bubbles when it dives. */
+float seaBand(vec2 cell, float dith) {
+  float x = cell.x + 0.5;
+  float y = cell.y + 0.5;
+  float t = u_sea.z;
+  float lift = u_sea.w * (0.55 * sin(x * 0.071 + t * 0.9) + 0.35 * sin(x * 0.023 - t * 0.55 + 1.3));
+  float foam = 0.0;
+  float spray = 0.0;
+  float swash = 0.0;
+  for (int i = 0; i < ${MAX_CRESTS}; i++) {
+    if (float(i) >= u_crests) break;
+    vec4 a = u_crestA[i];
+    float brk = u_crestB[i].x;
+    float u = (x - a.x) / a.z;
+    float s = u < 0.0 ? u * 1.7 : u * 0.85;
+    float shape = exp(-s * s) * (1.0 - brk);
+    lift += a.y * shape;
+    foam = max(foam, a.w * shape * (u < 0.35 ? 1.0 : 0.45));
+    if (u < 0.0 && u > -1.0) spray = max(spray, a.w * (1.0 - brk) * smoothstep(-1.0, -0.45, u) * (1.0 - smoothstep(-0.25, 0.0, u)));
+    if (brk > 0.0) {
+      // the wash runs up the sand and slides back
+      float reach = (5.0 + 12.0 * a.w) * sin(3.14159 * min(1.0, brk * 1.15));
+      float into = u_sea.y - x;
+      if (into > -4.0 && into < reach) swash = max(swash, a.w * (1.0 - brk * 0.7) * (1.0 - max(0.0, into) / max(reach, 1.0)));
+    }
+  }
+  float surf = u_sea.x - lift;
+  float sand = u_sea.x + 2.0 + (x - u_sea.y) * 0.45;
+  float d = y - surf;
+  float band = 0.0;
+
+  if (y >= sand) {
+    float e = y - sand;
+    if (swash > 0.0 && e < 1.6 && dith < swash * 1.3) band = e < 0.8 ? 1.0 : 0.75;
+    else if (e < 1.0) band = 0.75;
+    else band = dith < 0.3 ? 0.5 : dith < 0.5 ? 0.25 : 0.0;
+    if (d > 0.0 && d < 1.0) band = max(band, 0.75); // the waterline over the shallows
+    return band;
+  }
+  if (d >= 0.0) {
+    if (d < 1.0) band = 0.75;
+    else if (d < 2.2) band = dith < 0.55 ? 0.5 : 0.25;
+    else if (y < u_sea.x - 0.5) band = dith < 0.62 ? 0.5 : 0.25; // the body of a raised crest
+    else {
+      float density = 0.03 + 0.24 * exp(-d / 14.0);
+      if (sin(y * 0.85 + x * 0.045 - t * 0.6) > 0.72) density += 0.12; // slow glints under the surface
+      band = dith < density ? 0.25 : 0.0;
+    }
+    if (foam > 0.0 && d < 1.0 + 2.4 * foam && dith < foam * 1.15) band = d < 1.0 ? 1.0 : 0.75;
+  } else if (spray > 0.0 && -d < 1.0 + 4.0 * spray) {
+    if (sHash(cell + floor(t * 9.0)) < spray * 0.45 * (1.0 + d / (1.0 + 4.0 * spray))) band = 1.0;
+  }
+
+  for (int i = 0; i < ${MAX_WAKE}; i++) {
+    if (float(i) >= u_wakes) break;
+    vec4 w = u_wake[i];
+    if (abs(x - w.x) < 1.6 + w.y * 1.5 && d > -1.0 && d < 1.6 && sHash(cell + w.x) < (1.0 - w.y) * 0.85) band = max(band, w.y < 0.35 ? 1.0 : 0.75);
+  }
+  if (u_splash.w > 0.5) {
+    float a = u_splash.y;
+    float r = 2.0 + 15.0 * a;
+    float up = surf - y;
+    float dist = length(vec2(x - u_splash.x, up * 1.7));
+    if (up > -0.5 && abs(dist - r) < 1.3 && sHash(cell + floor(a * 10.0)) < (1.0 - a) * u_splash.z) band = 1.0;
+    if (a < 0.35 && abs(x - u_splash.x) < 4.0 && d > -0.5 && d < 1.5) band = 1.0;
+  }
+  if (u_diver.z > 0.5 && d > 1.0 && d < u_diver.y + 3.0 && abs(x - u_diver.x) < 3.0) {
+    if (sHash(vec2(cell.x, cell.y + floor(t * 7.0))) < 0.13) band = max(band, 0.75);
+  }
+  return band;
+}
+
 void main() {
   vec2 cell = floor(gl_FragCoord.xy);
+  float dith = texture2D(u_bayer, (mod(cell, 4.0) + 0.5) / 4.0).r;
+  if (u_style > 0.5) {
+    float lv = 0.0;
+    // the sea only dims behind the title, it does not open a hole in the water
+    float bv = seaBand(cell, dith) * (0.4 + 0.6 * texture2D(u_mask, (cell + 0.5) / u_grid).r) * u_gain;
+    if (bv >= 0.1) lv = clamp(floor(bv * 4.0 + 0.5), 1.0, 4.0);
+    if (u_mode < 0.5) {
+      gl_FragColor = vec4(lv / 4.0, 0.0, 0.0, 1.0);
+    } else {
+      vec4 g = lv > 3.5 ? u_glow4 : lv > 2.5 ? u_glow3 : vec4(0.0);
+      gl_FragColor = vec4(g.rgb * g.a, g.a);
+    }
+    return;
+  }
   vec2 dv = cell - u_center;
   float d = length(dv);
   float dq = max(abs(dv.x), abs(dv.y));
@@ -64,7 +165,6 @@ void main() {
   float bv = band * m;
   if (bv >= 0.1) lv = clamp(floor(bv * 4.0 + 0.5), 1.0, 4.0);
   if (lv == 0.0 && glow > 0.0) {
-    float dith = texture2D(u_bayer, (mod(cell, 4.0) + 0.5) / 4.0).r;
     lv = min(floor(glow * m * 4.0 + dith), 1.0);
   }
   if (u_mode < 0.5) {
@@ -88,7 +188,7 @@ uniform vec3 u_rL4;
 uniform sampler2D u_rCells;
 uniform sampler2D u_rGlow;
 uniform sampler2D u_rMask;
-uniform float u_rStyle;   // 0: pixel rings, 1: gradient blob, 2: liquid, 3: cover echo
+uniform float u_rStyle;   // 0: pixel cells (rings or sea), 1: gradient blob, 2: liquid, 3: cover echo
 uniform vec2 u_rCenter;   // device px
 uniform float u_rBlobR;   // device px
 uniform float u_rTime;
@@ -289,7 +389,8 @@ export class RippleGPU {
   constructor(gl: WebGLRenderingContext) {
     this.gl = gl;
     this.cellProg = compileProgram(gl, VERT, CELL_FRAG);
-    for (const n of ['u_grid', 'u_center', 'u_ringA', 'u_ringB', 'u_count', 'u_maxR', 'u_coreR', 'u_pulse', 'u_gain', 'u_mode', 'u_glow3', 'u_glow4', 'u_mask', 'u_bayer']) {
+    for (const n of ['u_grid', 'u_center', 'u_ringA', 'u_ringB', 'u_count', 'u_maxR', 'u_coreR', 'u_pulse', 'u_gain', 'u_mode', 'u_glow3', 'u_glow4', 'u_mask', 'u_bayer',
+      'u_style', 'u_sea', 'u_crestA', 'u_crestB', 'u_crests', 'u_wake', 'u_wakes', 'u_splash', 'u_diver']) {
       this.cu[n] = gl.getUniformLocation(this.cellProg, n);
     }
     const target = (filter: number): Target => {
@@ -346,8 +447,30 @@ export class RippleGPU {
         this.coverSrc = ''; // not CORS-clean (yet): try again next frame
       }
     }
-    if (!this.cols || model.style !== 'pixels') return; // only the pixel rings need the cell pass
+    const sea = model.style === 'waves' ? model.sea : null;
+    if (!this.cols || (model.style !== 'pixels' && !sea)) return; // only the pixel styles need the cell pass
     gl.useProgram(this.cellProg);
+    gl.uniform1f(cu.u_style, sea ? 1 : 0);
+    if (sea) {
+      const ca = new Float32Array(MAX_CRESTS * 4);
+      const cb = new Float32Array(MAX_CRESTS * 4);
+      const crests = sea.crests.slice(-MAX_CRESTS);
+      crests.forEach((c, i) => {
+        ca.set([c.x, c.height, c.half, c.foam], i * 4);
+        cb.set([c.brk, 0, 0, 0], i * 4);
+      });
+      const wk = new Float32Array(MAX_WAKE * 4);
+      const wake = sea.wake.slice(-MAX_WAKE);
+      wake.forEach((w, i) => wk.set([w.x, w.age, 0, 0], i * 4));
+      gl.uniform4f(cu.u_sea, sea.surface, sea.shore, sea.time, sea.swell);
+      gl.uniform4fv(cu.u_crestA, ca);
+      gl.uniform4fv(cu.u_crestB, cb);
+      gl.uniform1f(cu.u_crests, crests.length);
+      gl.uniform4fv(cu.u_wake, wk);
+      gl.uniform1f(cu.u_wakes, wake.length);
+      gl.uniform4f(cu.u_splash, sea.splash?.x ?? 0, sea.splash?.age ?? 0, sea.splash?.strength ?? 0, sea.splash ? 1 : 0);
+      gl.uniform4f(cu.u_diver, sea.diver?.x ?? 0, sea.diver?.depth ?? 0, sea.diver ? 1 : 0, 0);
+    }
     const a = new Float32Array(MAX_RINGS * 4);
     const b = new Float32Array(MAX_RINGS * 4);
     const rings = frame.rings.slice(0, MAX_RINGS);
@@ -407,7 +530,7 @@ export class RippleGPU {
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.uniform1i(u('u_rMask'), 4);
     const f = this.frame;
-    gl.uniform1f(u('u_rStyle'), { pixels: 0, blob: 1, liquid: 2, echo: 3 }[model.style]);
+    gl.uniform1f(u('u_rStyle'), { pixels: 0, blob: 1, liquid: 2, echo: 3, waves: 0 }[model.style]);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, this.cover);
     gl.uniform1i(u('u_rCover'), 5);
