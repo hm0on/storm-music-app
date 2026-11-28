@@ -15,6 +15,10 @@ pub const API_BASE: &str = "https://api-v2.soundcloud.com";
 pub const SITE: &str = "https://soundcloud.com";
 const UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const IDS_PER_CALL: usize = 50;
+/// A refused client id is read again from soundcloud.com at most this often: refusals that are
+/// not about the id (a bad login, a block) would otherwise fetch the whole site on every call,
+/// and SoundCloud answers a burst like that by suspending the account for a while.
+const RESCRAPE_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// The signed-in user.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -30,6 +34,8 @@ pub struct SoundCloud {
     api: String,
     site: String,
     client_id: tokio::sync::Mutex<Option<String>>,
+    /// When a refused client id was last read again.
+    rescraped: std::sync::Mutex<Option<std::time::Instant>>,
     token: RwLock<Option<String>>,
     me: RwLock<Option<ScAccount>>,
     liked: RwLock<HashSet<String>>,
@@ -52,6 +58,7 @@ impl SoundCloud {
             api,
             site,
             client_id: Default::default(),
+            rescraped: Default::default(),
             token: RwLock::new(token),
             me: Default::default(),
             liked: Default::default(),
@@ -87,6 +94,14 @@ impl SoundCloud {
 
     async fn client_id(&self, fresh: bool) -> CoreResult<String> {
         let mut id = self.client_id.lock().await;
+        let fresh = fresh && {
+            let mut last = self.rescraped.lock().unwrap();
+            let due = last.is_none_or(|t| t.elapsed() >= RESCRAPE_EVERY);
+            if due {
+                *last = Some(std::time::Instant::now());
+            }
+            due
+        };
         if fresh || id.is_none() {
             *id = Some(self.scrape_client_id().await?);
         }
