@@ -137,11 +137,11 @@ export const crestAt = (c: Crest, now: number, { cols, rows, shore }: SeaLayout)
 
 /* ───────────── Spiky surfs ─────────────
    Dropped over the sea it lands on its board and paddles out to the right, lying down. When a
-   crest comes near it pops up and rides it: standing on the front face, carried towards the
-   beach, the board tilting with the water. Before the crest breaks on the sand it kicks out and
-   paddles back out for the next one. */
+   crest comes near it pops up and rides it: crouched on the front face, carving up and down it
+   as it is carried towards the beach, a plume of spray off the tail. Before the crest breaks on
+   the sand it launches off the top, flies back over it, splashes down and paddles out again. */
 
-export type SwimMode = 'out' | 'held' | 'falling' | 'paddle' | 'ride';
+export type SwimMode = 'out' | 'held' | 'falling' | 'paddle' | 'ride' | 'air';
 /** The crests as Spiky sees them, in CSS px: centre, half-width, height. */
 export type CrestPx = { x: number; half: number; height: number };
 export type SwimWorld = {
@@ -152,7 +152,8 @@ export type SwimWorld = {
   left: number;
   right: number;
 };
-export type SwimEvent = { kind: 'plop' | 'stir'; x: number };
+/** plop: it hit the water; stir: foam on the surface; spray: water thrown up (0…1 how much). */
+export type SwimEvent = { kind: 'plop' | 'stir' | 'spray'; x: number; strength?: number };
 
 const PADDLE_SPEED = 52; // px/s
 const GRAVITY = 2400; // px/s²
@@ -160,8 +161,9 @@ const GRAVITY = 2400; // px/s²
 const CATCH_AHEAD = 60;
 /** Too small a crest is not worth standing up for, px. */
 const MIN_RIDE_HEIGHT = 6;
-/** Where it stands on a crest: this share of the half-width in front of the top. */
+/** Where it rides on a crest: this share of the half-width in front of the top, give or take the carve. */
 const FACE = 0.5;
+const CARVE = 0.28;
 const STIR_PADDLE = 0.2;
 const STIR_RIDE = 0.05;
 
@@ -171,13 +173,19 @@ export class Swimmer {
   y = 0;
   /** Paddling it faces right (+1); riding, towards the beach (−1). */
   dir = 1;
-  /** The board's tilt with the water, degrees (positive: clockwise on screen). */
+  /** The water's tilt under the board, degrees (positive: clockwise on screen). */
   lean = 0;
   /** 0 lying on the board … 1 standing up on it. */
   stand = 0;
+  /** Where it is in its carve up and down the face, radians. */
+  carve = 0;
+  /** In the air after launching off a crest: 0 … 1 through the flight. */
+  flight = 0;
+  private vx = 0;
   private vy = 0;
   private stirIn = 0;
   private paddle = 0;
+  private airTime = 0;
 
   grab(x: number, y: number) {
     this.mode = 'held';
@@ -217,8 +225,9 @@ export class Swimmer {
     return this.paddle;
   }
 
+  /** On the water (or just above it, between a launch and the splash). */
   get wet() {
-    return this.mode === 'paddle' || this.mode === 'ride';
+    return this.mode === 'paddle' || this.mode === 'ride' || this.mode === 'air';
   }
 
   /** The crest it rides: the one whose front face is under it. */
@@ -235,18 +244,31 @@ export class Swimmer {
     return best;
   }
 
+  private land(world: SwimWorld, events: SwimEvent[]) {
+    this.y = world.surfaceY(this.x);
+    this.mode = 'paddle';
+    this.dir = 1;
+    this.flight = 0;
+    events.push({ kind: 'plop', x: this.x }, { kind: 'spray', x: this.x, strength: 1 });
+  }
+
   step(dt: number, world: SwimWorld): SwimEvent[] {
     const events: SwimEvent[] = [];
     if (this.mode === 'falling') {
       this.vy += GRAVITY * dt;
       this.y += this.vy * dt;
-      const s = world.surfaceY(this.x);
-      if (this.y >= s) {
-        this.y = s;
-        this.mode = 'paddle';
-        this.dir = 1;
-        events.push({ kind: 'plop', x: this.x });
-      }
+      if (this.y >= world.surfaceY(this.x)) this.land(world, events);
+      return events;
+    }
+    if (this.mode === 'air') {
+      // launched off the top, back over the crest
+      this.airTime += dt;
+      this.vy += GRAVITY * 0.55 * dt;
+      this.x = Math.min(world.right - 24, this.x + this.vx * dt);
+      this.y += this.vy * dt;
+      this.flight = Math.min(1, this.airTime / 0.7);
+      this.lean += dt * 520; // a full turn in the air
+      if (this.vy > 0 && this.y >= world.surfaceY(this.x)) this.land(world, events);
       return events;
     }
     if (!this.wet) return events;
@@ -257,17 +279,30 @@ export class Swimmer {
         const ahead = c.x - this.x;
         return ahead > -c.half * 0.3 && ahead < c.half + CATCH_AHEAD && c.height >= MIN_RIDE_HEIGHT;
       });
-      if (wave) this.mode = 'ride';
+      if (wave) {
+        this.mode = 'ride';
+        this.carve = 0;
+        events.push({ kind: 'spray', x: this.x, strength: 0.7 });
+      }
     }
     if (this.mode === 'ride') {
       const c = this.riding(world);
-      // no crest under it any more, or the beach is near: kick out and paddle back
-      if (!c || c.height < MIN_RIDE_HEIGHT * 0.6 || c.x - c.half < world.left + 24) {
-        this.mode = 'paddle';
+      if (!c || c.height < MIN_RIDE_HEIGHT * 0.6) {
+        this.mode = 'paddle'; // the wave went flat under it
         this.dir = 1;
+      } else if (c.x - c.half < world.left + 40) {
+        // the beach is near: launch off the top and fly back over the crest
+        this.mode = 'air';
+        this.airTime = 0;
+        this.vx = 150 + c.height * 4;
+        this.vy = -380 - c.height * 10;
+        events.push({ kind: 'spray', x: this.x, strength: 1 });
+        return events;
       } else {
-        const face = c.x - c.half * FACE;
-        this.x += (face - this.x) * (1 - Math.exp(-dt / 0.08));
+        // carving: up the face towards the lip and back down, in a steady rhythm
+        this.carve += dt * 4.2;
+        const face = c.x - c.half * (FACE + CARVE * Math.sin(this.carve));
+        this.x += (face - this.x) * (1 - Math.exp(-dt / 0.07));
         this.dir = -1;
       }
     }
@@ -279,15 +314,17 @@ export class Swimmer {
     this.y = world.surfaceY(this.x);
     // the board lies along the water
     const slope = (world.surfaceY(this.x + 6) - world.surfaceY(this.x - 6)) / 12;
-    this.lean = Math.max(-35, Math.min(35, (Math.atan(slope) * 180) / Math.PI));
+    this.lean = Math.max(-40, Math.min(40, (Math.atan(slope) * 180) / Math.PI));
     const target = this.mode === 'ride' ? 1 : 0;
-    this.stand += Math.sign(target - this.stand) * Math.min(Math.abs(target - this.stand), dt / 0.22);
+    this.stand += Math.sign(target - this.stand) * Math.min(Math.abs(target - this.stand), dt / 0.18);
 
     this.stirIn -= dt;
     if (this.stirIn <= 0) {
       this.stirIn = this.mode === 'ride' ? STIR_RIDE : STIR_PADDLE;
-      // foam behind it: to the left paddling out, a trail of spray to the right riding in
+      // foam behind it: to the left paddling out, a trail to the right riding in
       events.push({ kind: 'stir', x: this.x - 16 * this.dir });
+      // riding throws a plume off the tail, harder at the bottom of each turn
+      if (this.mode === 'ride') events.push({ kind: 'spray', x: this.x, strength: 0.35 + 0.35 * Math.max(0, -Math.cos(this.carve)) });
     }
     return events;
   }

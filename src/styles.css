@@ -1689,11 +1689,13 @@ svg .fill { fill: currentColor; stroke: none; }
 .player[data-spiky-dock] .wave-btn { outline: 2px dashed var(--amber); outline-offset: 4px; }
 .player[data-spiky-pointer], .player[data-spiky-pointer] * { -webkit-user-select: none; user-select: none; }
 
-/* ── Waves: Spiky's surfboard (placed and tilted by the visual loop) ── */
-.surfboard { position: absolute; left: 0; top: 0; z-index: 14; width: 48px; height: 8px; pointer-events: none; transform-origin: 24px 4px; }
+/* ── Waves: Spiky's surfboard and its spray (placed by the visual loop) ── */
+.surfboard { position: absolute; left: 0; top: 0; z-index: 14; width: 52px; height: 14px; pointer-events: none; transform-origin: 26px 6px; }
 .surfboard[hidden] { display: none; }
-.surfboard svg { display: block; width: 48px; height: 8px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45)); }
+.surfboard svg { display: block; width: 52px; height: 14px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5)); }
 .surfboard svg path { stroke: none; }
-.surfboard__rail { fill: #8a6a45; }
-.surfboard__deck { fill: #f3e7cc; }
+.surfboard__deck { fill: #f6ead0; }
+.surfboard__rail { fill: #9b7448; }
 .surfboard__stripe { fill: var(--amber); }
+.surfboard__fin { fill: #5c4128; }
+.surf-spray { position: absolute; left: 0; top: 0; z-index: 16; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }

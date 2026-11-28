@@ -74,13 +74,40 @@ describe('Spiky surfs', () => {
       s.step(1 / 30, flat([{ x: crestX, half: 40, height: 16 }]));
       if (s.mode === 'ride') rode = true;
       leftmost = Math.min(leftmost, s.x);
+      if (s.mode === 'air') break;
     }
     expect(rode).toBe(true);
     expect(leftmost).toBeLessThan(start - 300); // carried a long way in, not sunk
-    expect(s.mode).toBe('paddle'); // kicked out before the beach
+    // before the beach it launched off the top and flies back over the crest…
+    let flew = false;
+    const events = [];
+    for (let i = 0; i < 60 && s.mode !== 'paddle'; i++) {
+      if (s.mode === 'air') flew = true;
+      events.push(...s.step(1 / 30, flat()));
+    }
+    expect(flew).toBe(true);
+    // …and splashes down, facing out again
+    expect(s.mode).toBe('paddle');
     expect(s.dir).toBe(1);
+    expect(events.some((e) => e.kind === 'plop')).toBe(true);
     for (let i = 0; i < 30; i++) s.step(1 / 30, flat());
     expect(s.stand).toBe(0);
+  });
+
+  test('riding throws spray off the tail; catching and launching splash harder', () => {
+    const s = new Swimmer();
+    s.grab(800, 300);
+    s.release(flat(), false);
+    for (let i = 0; i < 40; i++) s.step(1 / 30, flat());
+    const events = [];
+    let crestX = s.x + 120;
+    for (let i = 0; i < 20; i++) {
+      crestX -= 350 / 30;
+      events.push(...s.step(1 / 30, flat([{ x: crestX, half: 40, height: 16 }])));
+    }
+    const spray = events.filter((e) => e.kind === 'spray');
+    expect(spray.length).toBeGreaterThan(5);
+    expect(Math.max(...spray.map((e) => e.strength ?? 0))).toBeGreaterThanOrEqual(0.7);
   });
 
   test('a ripple too small is not worth standing up for', () => {
