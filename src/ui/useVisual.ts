@@ -19,7 +19,7 @@ import { BeatTracker, spectralFlux } from '../visual/beats';
 import { periodicBirths, RippleField, staticTime, type Birth, type RipplePreset } from '../visual/ripple';
 import { Dancer, ORANGE, rasterSpiky, SPIKY_FEET, SPIKY_GRID, type BeatInput, type BodyColors, type Pose } from '../visual/mascot';
 import { Hopper, type HopLine } from '../visual/hopper';
-import { BEACH_SHARE, DIVE_DEPTH, Sea, SEA_K, SURFACE_AT, surfaceAt, Swimmer, type SeaFrame, type SwimWorld } from '../visual/sea';
+import { BEACH_SHARE, Sea, SEA_K, SURFACE_AT, surfaceAt, Swimmer, type SeaFrame, type SwimWorld } from '../visual/sea';
 import { OceanView } from '../visual/ocean';
 import { ShoreSwim } from '../visual/shoreSwim';
 import type { NowRefs } from './NowPlaying';
@@ -33,8 +33,13 @@ const RING_GAP_S = 0.4;
 const FPS = 30; // pixel art reads the same at 30 fps and the GPU does half the work
 const QUIET_FPS = 12; // paused for a while, or on a screen without the visual
 const QUIET_AFTER_MS = 2500;
-/** Floating, this share of Spiky's height is above the water. */
-const WATERLINE = 0.6;
+/** The surfboard's deck sits this far above the water, px. */
+const BOARD_LIFT = 3;
+/** A pixel surfboard: a cream deck with a stripe in the interface colour, darker rails. */
+const BOARD_SVG = '<svg viewBox="0 0 24 4" width="48" height="8" shape-rendering="crispEdges" aria-hidden="true">'
+  + '<path class="surfboard__rail" d="M2 1h19v1h2v1h-2v1H2v-1H1V2h1z"/>'
+  + '<path class="surfboard__deck" d="M3 1h17v1h2v1H3z"/>'
+  + '<path class="surfboard__stripe" d="M11 1h2v2h-2z"/></svg>';
 /** A press on Spiky's button held this long (or moved this far) picks it up. */
 const PICK_MS = 380;
 const PICK_PX = 8;
@@ -148,7 +153,6 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     const colOf = (px: number) => (px * field.dpr - field.oxd) / field.csd;
     const pxOfCol = (col: number) => (field.oxd + col * field.csd) / field.dpr;
     const pxOfRow = (row: number) => (field.oyd + row * field.csd) / field.dpr;
-    const rowOf = (px: number) => (px * field.dpr - field.oyd) / field.csd;
     const raiseCrests = (vt: number, nowS: number) => {
       const births = field.births ?? periodicBirths(preset, vt);
       if (vt < seaBeatT - 0.5) seaBeatT = vt; // a seek back
@@ -561,8 +565,18 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     document.addEventListener('pointercancel', onSeaUp, true);
     document.addEventListener('click', onSeaClick, true);
 
-    /* Spiky out of its button, in the hand or in the water: drawn on the actor canvas, the part
-       under water cut off at the surface */
+    /* Spiky out of its button, in the hand or at sea on its surfboard: drawn on the actor canvas,
+       the board is a small element under its feet that tilts with the water */
+    let board: HTMLDivElement | null = null;
+    const boardFor = (actor: HTMLElement) => {
+      if (!board) {
+        board = document.createElement('div');
+        board.className = 'surfboard';
+        board.innerHTML = BOARD_SVG;
+        actor.parentElement?.insertBefore(board, actor);
+      }
+      return board;
+    };
     const renderSwimmer = (p: Pose, canvas: HTMLCanvasElement, actor: HTMLCanvasElement, dt: number, nowS: number) => {
       if (!atSea) {
         atSea = true;
@@ -577,22 +591,34 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         else sea.stir(nowS, colOf(ev.x));
       }
       const held = swimmer.mode === 'held';
-      const wet = swimmer.mode === 'swim' || swimmer.mode === 'dive';
+      const wet = swimmer.wet;
       const stroke = Math.sin(swimmer.stroke * Math.PI * 2);
+      const up = swimmer.stand; // 0 lying and paddling … 1 standing and riding
+      const carve = Math.sin(nowS * 3.1) * 4 * up;
       const pose: Pose = held
         ? { ...p, y: 0, tilt: 8 * Math.sin(nowS * 9), yaw: 0, sx: 0.94, sy: 1.1, bristle: 1.25, wide: true, happy: false, zzz: -1 }
         : swimmer.mode === 'falling'
           ? { ...p, y: 0, tilt: 0, yaw: 0, sx: 0.9, sy: 1.15, bristle: 1.3, wide: true, zzz: -1 }
-          : { ...p, y: 0, tilt: 9 * stroke * (1 - swimmer.under), yaw: swimmer.dir * 0.45, sx: 1, sy: 1 + 0.04 * stroke, bristle: 1 + 0.2 * swimmer.under, wide: swimmer.under > 0.3, zzz: -1 };
+          : {
+            ...p, y: 0,
+            // lying it paddles, rocking; standing it leans into the wave, spikes in the wind
+            tilt: swimmer.lean * (0.6 + 0.35 * up) + 7 * stroke * (1 - up) + carve,
+            yaw: swimmer.dir * (0.45 + 0.1 * up),
+            sx: 1.12 - 0.14 * up, sy: 0.8 + 0.22 * up + 0.03 * stroke * (1 - up),
+            bristle: 1 + 0.3 * up, happy: up > 0.6, wide: false, zzz: -1,
+          };
       const w = actor.offsetWidth;
       const h = actor.offsetHeight;
       const sr = stage.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-      // in the hand it hangs from the pointer; in the water the waterline cuts it at WATERLINE
-      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - h * WATERLINE : swimmer.y - h * SPIKY_FEET;
+      // in the hand it hangs from the pointer; at sea its feet are on the board's deck
+      const top = held ? swimmer.y - h * 0.35 : wet ? swimmer.y - BOARD_LIFT - h * SPIKY_FEET + (1 - up) * h * 0.12 : swimmer.y - h * SPIKY_FEET;
       const left = swimmer.x - w / 2;
       actor.style.transform = `translate(${(left - sr.left).toFixed(1)}px, ${(top - sr.top).toFixed(1)}px)`;
-      const cut = wet ? Math.max(0, top + h - world.surfaceY(swimmer.x)) : 0;
-      actor.style.clipPath = cut > 0 ? `inset(0 0 ${Math.min(h, cut).toFixed(1)}px 0)` : '';
+      const b = boardFor(actor);
+      b.hidden = !wet;
+      if (wet) {
+        b.style.transform = `translate(${(swimmer.x - sr.left - 24).toFixed(1)}px, ${(swimmer.y - BOARD_LIFT - sr.top - 2).toFixed(1)}px) rotate(${swimmer.lean.toFixed(1)}deg) scaleX(${swimmer.dir})`;
+      }
       paint(actor, pose, bodyColors());
     };
     const leaveSea = (canvas: HTMLCanvasElement | null) => {
@@ -602,9 +628,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       if (canvas) canvas.style.visibility = '';
       if (actor) {
         actor.style.visibility = 'hidden';
-        actor.style.clipPath = '';
         delete actor.dataset.sea;
       }
+      if (board) board.hidden = true;
       lastPose = '';
       wasHome = true;
       hopper = new Hopper();
@@ -849,9 +875,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       if (isSea(field.style)) {
         const nowS = nowMs / 1000;
         raiseCrests(vt, nowS);
-        const under = swimmer.mode === 'dive' || swimmer.under > 0.2;
-        const diver = under ? { x: colOf(swimmer.x), y: rowOf(swimmer.y), depth: (swimmer.under * DIVE_DEPTH * field.dpr) / field.csd } : null;
-        seaFrame = sea.frame(nowS, seaLayout, s.playing, dt, diver);
+        seaFrame = sea.frame(nowS, seaLayout, s.playing, dt);
         field.sea = seaFrame;
       } else if (field.sea) {
         field.sea = null;
@@ -954,6 +978,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       ro.disconnect();
       for (const lens of lenses.values()) lens.destroy();
       shoreSwim.dispose();
+      board?.remove();
       ocean.dispose();
       canvas.style.display = '';
     };
