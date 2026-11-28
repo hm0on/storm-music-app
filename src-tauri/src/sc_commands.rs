@@ -20,11 +20,17 @@ const LOGIN_WINDOW: &str = "sc-login";
 const LOGIN_URL: &str = "https://soundcloud.com/signin";
 #[cfg(desktop)]
 const LOGIN_TIMEOUT_S: u64 = 600;
+/// A token found in the login window is checked with SoundCloud at most this often.
+#[cfg(desktop)]
+const VERIFY_EVERY: Duration = Duration::from_secs(10);
 /// "Continue with Apple / Google" open a pop-up: these windows carry this prefix.
 #[cfg(desktop)]
 const POPUP_PREFIX: &str = "sc-login-popup-";
-/// Sign-in pages (Apple, Google) can refuse embedded browsers: present the login as Safari.
-#[cfg(desktop)]
+/// Sign-in pages (Apple, Google) can refuse the Mac's embedded WebKit: there the login presents
+/// itself as Safari, which it is underneath. Elsewhere the web view (Edge's WebView2, WebKitGTK)
+/// keeps its own name: a Chromium claiming to be Safari is exactly what SoundCloud's bot guard
+/// and Google flag, so the sign-in got refused or the account "temporarily suspended".
+#[cfg(target_os = "macos")]
 const SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 #[cfg(desktop)]
 static POPUPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -142,30 +148,41 @@ async fn desktop_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult
     }
     let url = LOGIN_URL.parse().map_err(|_| CoreError::Api("login url".into()))?;
     let opener = app.clone();
-    tauri::WebviewWindowBuilder::new(&app, LOGIN_WINDOW, tauri::WebviewUrl::External(url))
+    let login = tauri::WebviewWindowBuilder::new(&app, LOGIN_WINDOW, tauri::WebviewUrl::External(url))
         .title("SoundCloud")
         .inner_size(480.0, 720.0)
-        .user_agent(SAFARI_UA)
         .incognito(true) // its own cookies: signing out of Storm really signs out
         // "Continue with Apple / Google" open a pop-up that reports back to this page: it must
         // be a real window sharing this one's web configuration, or the sign-in never returns
         .on_new_window(move |url, features| {
             let label = format!("{POPUP_PREFIX}{}", POPUPS.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
-            match tauri::WebviewWindowBuilder::new(&opener, label, tauri::WebviewUrl::External(url))
+            let popup = tauri::WebviewWindowBuilder::new(&opener, label, tauri::WebviewUrl::External(url))
                 .window_features(features)
-                .title("SoundCloud")
-                .user_agent(SAFARI_UA)
-                .build()
-            {
+                .title("SoundCloud");
+            // private like its opener: WebView2 refuses to join a pop-up from another profile to
+            // the page (which then says pop-ups are disabled). On the Mac the opener's own
+            // configuration, data store included, already comes with `features`.
+            #[cfg(windows)]
+            let popup = popup.incognito(true);
+            #[cfg(target_os = "macos")]
+            let popup = popup.user_agent(SAFARI_UA);
+            match popup.build() {
                 Ok(window) => tauri::webview::NewWindowResponse::Create { window },
-                Err(_) => tauri::webview::NewWindowResponse::Deny,
+                Err(e) => {
+                    eprintln!("[soundcloud] sign-in pop-up: {e}");
+                    tauri::webview::NewWindowResponse::Deny
+                }
             }
-        })
+        });
+    #[cfg(target_os = "macos")]
+    let login = login.user_agent(SAFARI_UA);
+    login
         .build()
         .map_err(|e| CoreError::Api(format!("login window: {e}")))?;
     let sc = state.sc.clone();
     tauri::async_runtime::spawn(async move {
         let site = "https://soundcloud.com".parse().expect("url");
+        let mut checked: Option<(String, std::time::Instant)> = None;
         for _ in 0..LOGIN_TIMEOUT_S {
             tokio::time::sleep(Duration::from_secs(1)).await;
             let Some(w) = app.get_webview_window(LOGIN_WINDOW) else {
@@ -174,6 +191,11 @@ async fn desktop_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult
             };
             let cookies = w.cookies_for_url(Url::clone(&site)).unwrap_or_default();
             let Some(token) = token_from_cookies(cookies.iter().map(|c| (c.name(), c.value()))) else { continue };
+            // not every second: a burst of API calls gets the account suspended for a while
+            if checked.as_ref().is_some_and(|(t, at)| *t == token && at.elapsed() < VERIFY_EVERY) {
+                continue;
+            }
+            checked = Some((token.clone(), std::time::Instant::now()));
             sc.set_token(Some(token.clone()));
             if sc.account().await.is_ok() {
                 let _ = ScTokenStore::save(&token);

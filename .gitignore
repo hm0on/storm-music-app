@@ -9,3 +9,7 @@ src-tauri/tests/fixtures/private/
 !.vscode/extensions.json
 src-tauri/gen/schemas
 *.log
+
+# iOS build outputs (the Xcode project itself lives on the ios branch)
+src-tauri/gen/apple/build/
+src-tauri/gen/apple/Externals/

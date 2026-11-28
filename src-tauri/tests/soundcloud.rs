@@ -85,6 +85,7 @@ async fn fake_soundcloud() -> (String, Arc<AtomicUsize>) {
             }
             axum::Json(track(id.parse().unwrap(), "ALLOW", &[("aac_160k", false)])).into_response()
         }))
+        .route("/me", get(|| async { (StatusCode::UNAUTHORIZED, "{}") }))
         .route("/media/aac_160k", get(|| async { axum::Json(json!({ "url": "BASE/playlist.m3u8" })) }))
         .route("/playlist.m3u8", get(|| async { "#EXTM3U\n#EXT-X-MAP:URI=\"BASE/init.mp4\"\n#EXTINF:10,\nBASE/d0.m4s\n#EXTINF:10,\nBASE/d1.m4s\n" }));
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -124,4 +125,15 @@ async fn without_a_login_account_calls_say_so() {
     let (base, _) = fake_soundcloud().await;
     let sc = SoundCloud::with_base(base.clone(), base, None);
     assert!(matches!(sc.account().await, Err(CoreError::ScUnauthorized)));
+}
+
+#[tokio::test]
+async fn a_refused_login_does_not_fetch_the_site_on_every_call() {
+    let (base, scrapes) = fake_soundcloud().await;
+    let sc = SoundCloud::with_base(base.clone(), base, Some("2-123-456-abcdef".into()));
+    for _ in 0..5 {
+        assert!(matches!(sc.account().await, Err(CoreError::ScUnauthorized)));
+    }
+    // the first id, and one fresh read after the first refusal: not one per call
+    assert_eq!(scrapes.load(Ordering::SeqCst), 2);
 }
