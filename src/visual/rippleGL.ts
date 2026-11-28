@@ -8,7 +8,7 @@
    instead of reading pixels back from the screen canvas. */
 import type { Palette } from './palette';
 import { RippleModel, type FrameState, type RippleLayout } from './ripple';
-import { MAX_CRESTS, MAX_WAKE, type ShoreFrame } from './sea';
+import { MAX_CRESTS, MAX_WAKE } from './sea';
 
 export const MAX_RINGS = 16;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -38,7 +38,7 @@ uniform vec4 u_glow4;
 uniform sampler2D u_mask;
 uniform sampler2D u_bayer;
 
-uniform float u_style; // 0: rings, 1: the sea from the side (waves), 2: the beach from above (shore)
+uniform float u_style; // 0: rings, 1: the sea from the side (waves)
 uniform vec4 u_sea;    // calm surface row, beach column, time, swell
 uniform vec4 u_crestA[${MAX_CRESTS}]; // x, height, half-width, foam
 uniform vec4 u_crestB[${MAX_CRESTS}]; // breaking 0..1, -, -, -
@@ -124,77 +124,9 @@ float seaBand(vec2 cell, float dith) {
   return band;
 }
 
-/* "Shore": the beach from above (see sea.ts). The result is a colour index, not a brightness:
-   1 deep water, 2 shallow water and the wake of a crest, 3 sand, 4 foam. */
-float shoreLine(float y) {
-  return u_sea.y + 3.0 * sin(y * 0.045 + 1.3) + 2.0 * sin(y * 0.11 + 0.4) + 1.2 * sin(y * 0.23 + 2.0);
-}
-
-float shoreIndex(vec2 cell, float dith) {
-  float x = cell.x + 0.5;
-  float y = cell.y + 0.5;
-  float t = u_sea.z;
-  float sl = shoreLine(y);
-  float lv = 0.0;
-  if (x < sl) {
-    // sand: drier and lighter away from the water, a darker wet strip along it
-    lv = (sl - x < 2.5 && dith < 0.6) ? 2.0 : 3.0;
-  } else {
-    float shallow = exp(-(x - sl) / 26.0);
-    lv = dith < shallow * 0.9 ? 2.0 : 1.0;
-  }
-  for (int i = 0; i < ${MAX_CRESTS}; i++) {
-    if (float(i) >= u_crests) break;
-    vec4 a = u_crestA[i]; // x from the shore, width, foam, progress
-    vec4 b = u_crestB[i]; // seed, fade
-    float s = b.x * 6.2832;
-    float bend = 6.0 * sin(y * 0.05 + s) + 3.5 * sin(y * 0.13 + s * 2.7) + 1.8 * sin(y * 0.27 + s * 4.9);
-    float k = smoothstep(0.0, 1.0, clamp((a.w - 0.2) / 0.8, 0.0, 1.0));
-    float cx = u_sea.y + a.x + bend * (1.0 - k) + (sl - u_sea.y) * k;
-    float d = x - cx;
-    float w = a.y;
-    float f = a.z * b.y;
-    float h = sHash(cell + floor(b.x * 97.0));
-    if (abs(d) < w * 0.5) {
-      // the crest: a solid line of foam, ragged at its edges
-      float e = abs(d) / (w * 0.5);
-      if (e < 0.45 ? f > 0.12 : h < f * 1.6 * (1.0 - e)) lv = 4.0;
-    } else if (d > 0.0 && d < w * 0.5 + 6.0 * w) {
-      // the water it leaves behind is churned lighter for a moment, a few flecks still in it
-      float back = (d - w * 0.5) / (6.0 * w);
-      if (dith < 0.85 * f * (1.0 - back)) lv = max(lv, 2.0);
-      if (back < 0.25 && h < 0.25 * f * (1.0 - back * 4.0)) lv = 4.0;
-    } else if (d < 0.0 && d > -w * (1.0 + 4.0 * a.w)) {
-      // flecks of foam show ahead of it, more as it nears the beach
-      if (sHash(cell + floor(t * 6.0) + b.x) < 0.1 * f * a.w) lv = 4.0;
-    }
-  }
-  for (int i = 0; i < ${MAX_WAKE}; i++) {
-    if (float(i) >= u_wakes) break;
-    vec4 wk = u_wake[i]; // x, age, y
-    // a V behind Spiky: two arms spreading as the foam ages
-    float spread = 1.0 + wk.y * 5.0;
-    if (abs(x - wk.x) < 1.6 && abs(abs(y - wk.z) - spread * 0.6) < 0.9 && sHash(cell + wk.x) < (1.0 - wk.y) * 0.9) lv = 4.0;
-  }
-  if (u_splash.z > 0.0) {
-    float r = 1.5 + 9.0 * u_splash.y;
-    float dist = length(vec2(x - u_splash.x, y - u_splash.w));
-    if (abs(dist - r) < 1.0 && sHash(cell + floor(u_splash.y * 10.0)) < (1.0 - u_splash.y) * u_splash.z) lv = 4.0;
-  }
-  if (u_diver.z > 0.5 && length(vec2(x - u_diver.x, y - u_diver.w)) < 3.5 && sHash(vec2(cell.x, cell.y + floor(t * 7.0))) < 0.18) lv = 4.0;
-  return lv;
-}
-
 void main() {
   vec2 cell = floor(gl_FragCoord.xy);
   float dith = texture2D(u_bayer, (mod(cell, 4.0) + 0.5) / 4.0).r;
-  if (u_style > 1.5) {
-    // colour indices: the mask and the gain dim it later, as alpha (see ripple())
-    float lv = shoreIndex(cell, dith);
-    if (u_mode < 0.5) gl_FragColor = vec4(lv / 4.0, 0.0, 0.0, 1.0);
-    else gl_FragColor = lv > 3.5 ? vec4(u_glow4.rgb * u_glow4.a, u_glow4.a) * 0.6 : vec4(0.0);
-    return;
-  }
   if (u_style > 0.5) {
     float lv = 0.0;
     // the sea only dims behind the title, it does not open a hole in the water
@@ -256,7 +188,7 @@ uniform vec3 u_rL4;
 uniform sampler2D u_rCells;
 uniform sampler2D u_rGlow;
 uniform sampler2D u_rMask;
-uniform float u_rStyle;   // 0: pixel cells (rings or sea), 1: gradient blob, 2: liquid, 3: cover echo, 4: shore
+uniform float u_rStyle;   // 0: pixel cells (rings or sea), 1: gradient blob, 2: liquid, 3: cover echo
 uniform vec2 u_rCenter;   // device px
 uniform float u_rBlobR;   // device px
 uniform float u_rTime;
@@ -371,26 +303,7 @@ vec4 echo(vec2 p) {
   return vec4(col, alpha);
 }
 
-/* The beach from above: the cells carry colour indices; water and sand let your wallpaper show
-   through, foam stays nearly opaque; dimmed (not cut) under the title. */
-vec4 shore(vec2 p) {
-  vec2 q = (p - u_rOff) / u_rCsd;
-  if (q.x < 0.0 || q.y < 0.0 || q.x >= u_rGrid.x || q.y >= u_rGrid.y) return vec4(0.0);
-  float dim = u_rGain * (0.45 + 0.55 * texture2D(u_rMask, q / u_rGrid).r);
-  vec4 col = texture2D(u_rGlow, q / u_rGrid) * dim;
-  vec2 cell = floor(q);
-  vec2 within = (p - u_rOff) - cell * u_rCsd;
-  if (within.x < u_rCsd - u_rGap && within.y < u_rCsd - u_rGap) {
-    float lv = floor(texture2D(u_rCells, (cell + 0.5) / u_rGrid).r * 4.0 + 0.5);
-    vec3 c = lv > 3.5 ? u_rL4 : lv > 2.5 ? u_rL3 : lv > 1.5 ? u_rL2 : u_rL1;
-    float a = (lv > 3.5 ? 0.95 : lv > 2.5 ? 0.62 : 0.7) * dim;
-    col = vec4(c * a, a) + col * (1.0 - a);
-  }
-  return col;
-}
-
 vec4 ripple(vec2 p) {
-  if (u_rStyle > 3.5) return shore(p);
   if (u_rStyle > 2.5) return echo(p);
   if (u_rStyle > 1.5) return liquid(p);
   if (u_rStyle > 0.5) return blob(p);
@@ -534,31 +447,22 @@ export class RippleGPU {
         this.coverSrc = ''; // not CORS-clean (yet): try again next frame
       }
     }
-    const side = model.style === 'waves' && model.sea && 'surface' in model.sea ? model.sea : null;
-    const top = model.style === 'shore' && model.sea && !('surface' in model.sea) ? (model.sea as ShoreFrame) : null;
-    const sea = side ?? top;
+    const sea = model.style === 'waves' ? model.sea : null;
     if (!this.cols || (model.style !== 'pixels' && !sea)) return; // only the pixel styles need the cell pass
     gl.useProgram(this.cellProg);
-    gl.uniform1f(cu.u_style, side ? 1 : top ? 2 : 0);
+    gl.uniform1f(cu.u_style, sea ? 1 : 0);
     if (sea) {
       const ca = new Float32Array(MAX_CRESTS * 4);
       const cb = new Float32Array(MAX_CRESTS * 4);
-      if (side) {
-        side.crests.slice(-MAX_CRESTS).forEach((c, i) => {
-          ca.set([c.x, c.height, c.half, c.foam], i * 4);
-          cb.set([c.brk, 0, 0, 0], i * 4);
-        });
-      } else {
-        top!.crests.slice(-MAX_CRESTS).forEach((c, i) => {
-          ca.set([c.x, c.width, c.foam, c.p], i * 4);
-          cb.set([c.seed, c.fade, 0, 0], i * 4);
-        });
-      }
+      sea.crests.slice(-MAX_CRESTS).forEach((c, i) => {
+        ca.set([c.x, c.height, c.half, c.foam], i * 4);
+        cb.set([c.brk, 0, 0, 0], i * 4);
+      });
       const crests = sea.crests.slice(-MAX_CRESTS);
       const wk = new Float32Array(MAX_WAKE * 4);
       const wake = sea.wake.slice(-MAX_WAKE);
       wake.forEach((w, i) => wk.set([w.x, w.age, w.y, 0], i * 4));
-      gl.uniform4f(cu.u_sea, side?.surface ?? 0, sea.shore, sea.time, side?.swell ?? 0);
+      gl.uniform4f(cu.u_sea, sea.surface, sea.shore, sea.time, sea.swell);
       gl.uniform4fv(cu.u_crestA, ca);
       gl.uniform4fv(cu.u_crestB, cb);
       gl.uniform1f(cu.u_crests, crests.length);
@@ -611,8 +515,7 @@ export class RippleGPU {
     gl.uniform1f(u('u_rCsd'), model.csd);
     gl.uniform1f(u('u_rGap'), model.gapd);
     gl.uniform2f(u('u_rGrid'), model.cols, model.rows);
-    // the beach has its own colours (from your wallpaper, or sand and sea)
-    const pal = (model.style === 'shore' && model.shoreColors ? model.shoreColors : (model.palette as Palette)).rgb;
+    const pal = (model.palette as Palette).rgb;
     gl.uniform3fv(u('u_rL1'), unit(pal[1]));
     gl.uniform3fv(u('u_rL2'), unit(pal[2]));
     gl.uniform3fv(u('u_rL3'), unit(pal[3]));
@@ -627,7 +530,7 @@ export class RippleGPU {
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.uniform1i(u('u_rMask'), 4);
     const f = this.frame;
-    gl.uniform1f(u('u_rStyle'), { pixels: 0, blob: 1, liquid: 2, echo: 3, waves: 0, shore: 4 }[model.style]);
+    gl.uniform1f(u('u_rStyle'), { pixels: 0, blob: 1, liquid: 2, echo: 3, waves: 0, shore: 0 }[model.style]);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, this.cover);
     gl.uniform1i(u('u_rCover'), 5);

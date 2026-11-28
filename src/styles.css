@@ -1674,3 +1674,17 @@ svg .fill { fill: currentColor; stroke: none; }
 }
 @keyframes drop-here { to { outline-offset: 9px; outline-color: color-mix(in srgb, var(--amber) 30%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .wave-btn[data-drop] { animation: none; } }
+
+/* ── Shore: Spiky out of its button at the beach (see visual/shoreSwim.ts) ── */
+.player[data-spiky-can-grab] .wave-btn,
+.player[data-spiky-can-grab] .spiky--actor { cursor: grab; touch-action: none; }
+.player[data-spiky-can-grab] .spiky--actor { pointer-events: auto; }
+/* while it is in the hand or in the water, its button and its lyrics double stand empty */
+.player[data-spiky-active] .wave-btn .spiky,
+.player[data-spiky-active] .spiky--actor,
+.player[data-spiky-active] .spiky-shadow { opacity: 0; pointer-events: none; }
+.player[data-spiky-active="held"],
+.player[data-spiky-active="held"] .wave-btn { cursor: grabbing; }
+/* caught in the water: its button is where to drop it */
+.player[data-spiky-dock] .wave-btn { outline: 2px dashed var(--amber); outline-offset: 4px; }
+.player[data-spiky-pointer], .player[data-spiky-pointer] * { -webkit-user-select: none; user-select: none; }
