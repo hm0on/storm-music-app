@@ -43,43 +43,53 @@ describe('the sea', () => {
   });
 });
 
-describe('Spiky at sea', () => {
+describe('Spiky surfs', () => {
   const flat = (crests: SwimWorld['crests'] = []): SwimWorld => ({ surfaceY: () => 500, crests, left: 60, right: 1200 });
 
-  test('dropped over the water it falls in with a plop and paddles right, leaving a wake', () => {
+  test('dropped over the water it lands on its board with a plop and paddles out right, leaving foam', () => {
     const s = new Swimmer();
     s.grab(400, 200);
     s.release(flat(), false);
     const events = [];
     for (let i = 0; i < 60; i++) events.push(...s.step(1 / 30, flat()));
     expect(events.filter((e) => e.kind === 'plop')).toHaveLength(1);
-    expect(s.mode).toBe('swim');
+    expect(s.mode).toBe('paddle');
     expect(s.x).toBeGreaterThan(400);
     expect(s.y).toBeCloseTo(500, 0);
+    expect(s.stand).toBe(0); // lying on the board
     expect(events.some((e) => e.kind === 'stir' && e.x < s.x)).toBe(true);
   });
 
-  test('ducks under a passing crest, is carried a little left, then swims on', () => {
+  test('catches a crest, stands up and rides it towards the beach, then kicks out and paddles back', () => {
+    const s = new Swimmer();
+    s.grab(800, 300);
+    s.release(flat(), false);
+    for (let i = 0; i < 40; i++) s.step(1 / 30, flat());
+    const start = s.x;
+    let crestX = start + 150;
+    let rode = false;
+    let leftmost = Infinity;
+    for (let i = 0; i < 90; i++) {
+      crestX -= 350 / 30;
+      s.step(1 / 30, flat([{ x: crestX, half: 40, height: 16 }]));
+      if (s.mode === 'ride') rode = true;
+      leftmost = Math.min(leftmost, s.x);
+    }
+    expect(rode).toBe(true);
+    expect(leftmost).toBeLessThan(start - 300); // carried a long way in, not sunk
+    expect(s.mode).toBe('paddle'); // kicked out before the beach
+    expect(s.dir).toBe(1);
+    for (let i = 0; i < 30; i++) s.step(1 / 30, flat());
+    expect(s.stand).toBe(0);
+  });
+
+  test('a ripple too small is not worth standing up for', () => {
     const s = new Swimmer();
     s.grab(600, 300);
     s.release(flat(), false);
     for (let i = 0; i < 40; i++) s.step(1 / 30, flat());
-    const before = s.x;
-    // a crest comes in from the right at 350 px/s and passes over it
-    let crestX = before + 300;
-    let deepest = 0;
-    let leftmost = Infinity;
-    for (let i = 0; i < 60; i++) {
-      crestX -= 350 / 30;
-      s.step(1 / 30, flat([{ x: crestX, half: 40, height: 16 }]));
-      deepest = Math.max(deepest, s.under);
-      leftmost = Math.min(leftmost, s.x);
-    }
-    expect(deepest).toBe(1);
-    expect(leftmost).toBeLessThan(before + 20); // pushed back from where it was paddling
-    for (let i = 0; i < 30; i++) s.step(1 / 30, flat());
-    expect(s.mode).toBe('swim');
-    expect(s.under).toBe(0);
+    s.step(1 / 30, flat([{ x: s.x + 30, half: 30, height: 3 }]));
+    expect(s.mode).toBe('paddle');
   });
 
   test('let go over its home it goes home', () => {

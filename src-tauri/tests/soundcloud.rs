@@ -134,6 +134,45 @@ async fn a_refused_login_does_not_fetch_the_site_on_every_call() {
     for _ in 0..5 {
         assert!(matches!(sc.account().await, Err(CoreError::ScUnauthorized)));
     }
-    // the first id, and one fresh read after the first refusal: not one per call
-    assert_eq!(scrapes.load(Ordering::SeqCst), 2);
+    // the first id, one fresh read after the first refusal, one to confirm the login is gone: not one per call
+    assert_eq!(scrapes.load(Ordering::SeqCst), 3);
+}
+
+/// A signed-in SoundCloud that refuses a like (403) and a new playlist (401) but knows the login.
+async fn picky_soundcloud() -> String {
+    let id = "c".repeat(32);
+    let app = Router::new()
+        .route("/", get(|| async { r#"<script src="ASSETS/app.js"></script>"# }))
+        .route("/assets/app.js", get(move || { let id = id.clone(); async move { format!("{{client_id:\"{id}\"}}") } }))
+        .route("/me", get(|| async { axum::Json(json!({ "id": 7, "username": "spiky" })) }))
+        .route("/users/7/track_likes/42", axum::routing::put(|| async { (StatusCode::FORBIDDEN, "{}") }))
+        .route("/playlists", axum::routing::post(|| async { (StatusCode::UNAUTHORIZED, "{}") }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    let b = base.clone();
+    let app = app.layer(axum::middleware::map_response(move |res: axum::response::Response| {
+        let b = b.clone();
+        async move {
+            let (parts, body) = res.into_parts();
+            let bytes = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+            let text = String::from_utf8_lossy(&bytes).replace("ASSETS", &format!("{b}/assets"));
+            let mut res = axum::response::Response::from_parts(parts, axum::body::Body::from(text));
+            res.headers_mut().remove(axum::http::header::CONTENT_LENGTH);
+            res
+        }
+    }));
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    base
+}
+
+#[tokio::test]
+async fn a_refused_like_or_playlist_does_not_sign_out() {
+    let base = picky_soundcloud().await;
+    let sc = SoundCloud::with_base(base.clone(), base, Some("2-123-456-abcdef".into()));
+    let like = sc.set_liked("sc:42", true).await;
+    assert!(matches!(like, Err(CoreError::Api(_))), "a refused like is an error, not a lost login: {like:?}");
+    let pl = sc.create_playlist("road").await;
+    assert!(matches!(pl, Err(CoreError::Api(_))), "a refused playlist is an error, not a lost login: {pl:?}");
+    assert!(sc.has_token());
+    assert_eq!(sc.account().await.unwrap().login, "spiky");
 }
