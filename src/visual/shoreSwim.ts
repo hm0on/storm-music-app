@@ -21,7 +21,11 @@ export type ShoreSwimOptions = {
   wakeColor: () => number | null | undefined;
   draw: (canvas: HTMLCanvasElement, pose: Pose) => void;
   grid: { w: number; h: number };
+  /** The app's stage (the player beside the sidebar): Spiky never leaves it. */
+  bounds: () => { left: number; top: number; right: number; bottom: number; width: number; height: number };
 };
+/** Spiky's centre keeps this far from the stage's edges, px (half its drawn width). */
+const EDGE = 40;
 
 type Phase = 'idle' | 'held' | 'toss' | 'swim';
 type Pointer = { id: number; target: Element; fromWater: boolean; x: number; y: number; initialX: number; initialY: number; history: { time: number; x: number; y: number }[] };
@@ -173,15 +177,16 @@ export class ShoreSwim {
     const recent = p.history[0];
     const flickX = recent && now - recent.time < 135 ? between((e.clientX - recent.x) * 0.65, -85, 135) : 0;
     const flickY = recent && now - recent.time < 135 ? between((e.clientY - recent.y) * 0.44, -65, 90) : 0;
-    let toY = between(e.clientY + flickY, innerHeight * 0.27, innerHeight * 0.73);
+    const b = this.options.bounds();
+    let toY = between(e.clientY + flickY, b.top + b.height * 0.27, b.top + b.height * 0.73);
     const cover = this.options.cover();
     if (cover && toY >= cover.top - 38 && toY <= cover.bottom + 29) {
       const below = cover.bottom + 33;
-      toY = below <= innerHeight * 0.75 ? below : between(cover.top - 55, 54, innerHeight * 0.62);
+      toY = below <= b.top + b.height * 0.75 ? below : between(cover.top - 55, b.top + 54, b.top + b.height * 0.62);
     }
-    const shore = this.options.shore(toY);
-    const limit = p.fromWater ? innerWidth * 0.9 : shore + Math.min(195, innerWidth * 0.2);
-    const toX = between(e.clientX + flickX, shore + 23, limit);
+    const shore = Math.max(this.options.shore(toY), b.left + EDGE);
+    const limit = Math.min(b.right - EDGE, p.fromWater ? b.left + b.width * 0.9 : shore + Math.min(195, b.width * 0.2));
+    const toX = between(e.clientX + flickX, Math.min(shore + 23, limit), limit);
     this.from = { x: e.clientX, y: e.clientY - 10 };
     this.landing = { x: toX, y: toY };
     this.started = now;
@@ -245,7 +250,8 @@ export class ShoreSwim {
     const elapsed = between((now - s.last) / 1000, 0, 0.055);
     s.last = now;
     s.age += elapsed;
-    s.baseY = between(s.baseY, Math.max(42, innerHeight * 0.19), innerHeight * 0.76);
+    const b = this.options.bounds();
+    s.baseY = between(s.baseY, b.top + Math.max(42, b.height * 0.19), b.top + b.height * 0.76);
     for (const [key, then] of s.hits) if (now - then > 7800) s.hits.delete(key);
     const wave = this.options.crests(s.x, s.y).find((c) => !s.hits.has(c.key));
     if (wave) {
@@ -255,14 +261,14 @@ export class ShoreSwim {
     const progress = s.impact ? (now - s.impact.time) / 620 : 1;
     const crossing = progress < 1;
     const surge = crossing ? Math.sin(Math.PI * progress) * s.impact!.strength : 0;
-    const shore = this.options.shore(s.baseY);
-    // it paddles out to near the right edge, drifting a little, and holds there
-    const goal = Math.max(shore + 45, innerWidth * (0.86 + Math.sin(s.age * 0.83) * 0.039));
-    const forward = between((goal - s.x) * 1.55, -32, Math.max(85, innerWidth * 0.16));
+    const shore = Math.max(this.options.shore(s.baseY), b.left + EDGE);
+    // it paddles out to near the right edge of the app, drifting a little, and holds there
+    const goal = Math.min(b.right - EDGE, Math.max(shore + 45, b.left + b.width * (0.86 + Math.sin(s.age * 0.83) * 0.039)));
+    const forward = between((goal - s.x) * 1.55, -32, Math.max(85, b.width * 0.16));
     const push = crossing ? Math.min(1, (now - s.impact!.time) / 275) : 1;
     const pressure = push < 1 ? Math.sin(Math.PI * push) * (81 + s.impact!.strength * 64) : 0;
     const speed = push < 1 ? Math.max(0, forward) * 0.1 - pressure : forward;
-    s.x = between(s.x + speed * elapsed, shore + 14, innerWidth - 23);
+    s.x = between(s.x + speed * elapsed, Math.min(shore + 14, b.right - EDGE), b.right - EDGE);
     s.y = s.baseY + (reduced ? 0 : Math.sin(s.age * 0.76) * 13 - surge * 10);
     const paddle = reduced ? 0 : Math.sin(s.age * 14);
     s.y += paddle * 3 + (reduced ? 0 : surge * 15 * Math.sin(progress * 5));
@@ -292,8 +298,9 @@ export class ShoreSwim {
       if (!this.pointer) return;
       // it wriggles in the hand, spikes up
       const wriggle = reduced ? 0 : Math.sin(age * 28);
-      x = this.pointer.x + wriggle * 3;
-      y = this.pointer.y - 10 + (reduced ? 0 : Math.sin(age * 34) * 4);
+      const b = this.options.bounds();
+      x = between(this.pointer.x, b.left + EDGE, b.right - EDGE) + wriggle * 3;
+      y = between(this.pointer.y - 10, b.top + EDGE, b.bottom - 10) + (reduced ? 0 : Math.sin(age * 34) * 4);
       pose = { ...pose, wide: true, tilt: wriggle * 22, yaw: (reduced ? 0 : Math.sin(age * 23)) * 0.32, sx: 1 + wriggle * 0.14, sy: 1 - wriggle * 0.12, bristle: 1.2 + wriggle * 0.12 };
     } else if (this.phase === 'toss') {
       // an arc to the water, turning over once
