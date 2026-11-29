@@ -75,11 +75,13 @@ jobs:
 
       - name: Build
         env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+          MODE: ${{ steps.key.outputs.mode }}
         run: |
+          # the runner's own JDK 17 and newest NDK
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           flags="--apk --target aarch64 --target armv7"
-          [ "${{ steps.key.outputs.mode }}" = debug ] && flags="$flags --debug"
+          if [ "$MODE" = debug ]; then flags="$flags --debug"; fi
           pnpm tauri android build $flags
 
       - name: Collect the APK
