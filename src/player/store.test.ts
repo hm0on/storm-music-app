@@ -291,6 +291,22 @@ describe('likes and search', () => {
     await store.getState().toggleLike();
     expect(store.getState().likes!.map((t) => t.id)).toEqual(['l1', 'l2']);
   });
+
+  test('a like whose answer failed but which the service kept shows as liked', async () => {
+    const source = fakeSource([[tr('a')]]);
+    source.setLiked = vi.fn(async () => {
+      throw new Error('lost');
+    });
+    source.likes = vi.fn(async () => [tr('l1')]);
+    const store = createPlayerStore({ source, engine: fakeEngine() });
+    await store.getState().loadLikes();
+    await store.getState().startWave();
+    source.likes = vi.fn(async () => [{ ...tr('a'), liked: true }, tr('l1')]);
+    await store.getState().toggleLike();
+    const q = store.getState().queue!;
+    expect(q.tracks[q.index].liked).toBe(true);
+    expect(store.getState().likes!.map((t) => t.id)).toEqual(['a', 'l1']);
+  });
 });
 
 describe('scrubbing', () => {

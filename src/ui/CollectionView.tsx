@@ -18,10 +18,12 @@ export const CollectionView = ({ kind }: { kind: 'album' | 'playlist' }) => {
   const [loaded, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const s = store.getState;
-  // "Favorites": the liked tracks of one service, live (a like or unlike shows at once)
+  // "Favorites": the liked tracks of one service, live (a like or unlike shows at once). Read
+  // afresh every time it opens: a like made on the website, or one whose answer was lost (after
+  // a captcha, say), shows too; the list already known shows meanwhile.
   const favorites = kind === 'playlist' && id ? favoritesOf(id) : null;
   const likes = usePlayer((st) => st.likes);
-  useEffect(() => { if (favorites && !s().likes) void s().loadLikes(); }, [favorites, likes, s]);
+  useEffect(() => { if (favorites) void s().loadLikes(); }, [favorites, s]);
   const data: Loaded | null = favorites
     ? likes && { title: t('favorites'), coverUrl: null, artists: [], artistIds: [], year: null, tracks: likes.filter((tr) => serviceOf(tr) === favorites) }
     : loaded;
