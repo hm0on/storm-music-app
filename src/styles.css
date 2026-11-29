@@ -2100,3 +2100,46 @@ svg .fill { fill: currentColor; stroke: none; }
 .connect__sheet { display: grid; gap: 6px; width: min(420px, calc(100vw - 32px)); padding: 24px 18px 18px; border-radius: 30px; }
 .connect__sheet > .svc-card__btn { justify-self: center; margin-top: 8px; }
 .connect__sheet .signin { border-top: 0; margin-top: 4px; padding-top: 4px; }
+/* ── Waves: Spiky at sea ── */
+/* in the water it can be caught: the actor takes the pointer */
+.spiky--actor[data-sea] { pointer-events: auto; cursor: grab; touch-action: none; }
+:root[data-carrying], :root[data-carrying] * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+/* while it is carried, its home lights up as the place to drop it */
+.wave-btn[data-drop] {
+  outline: 2px dashed color-mix(in srgb, var(--amber) 75%, transparent);
+  outline-offset: 5px;
+  animation: drop-here 1.1s var(--ease) infinite alternate;
+}
+.wave-btn[data-drop="over"] {
+  outline-style: solid;
+  outline-color: var(--amber-hot);
+  box-shadow: 0 0 0 6px var(--amber-soft), 0 0 32px -4px var(--amber-glow, transparent);
+  animation: none;
+}
+@keyframes drop-here { to { outline-offset: 9px; outline-color: color-mix(in srgb, var(--amber) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .wave-btn[data-drop] { animation: none; } }
+
+/* ── Shore: Spiky out of its button at the beach (see visual/shoreSwim.ts) ── */
+.player[data-spiky-can-grab] .wave-btn,
+.player[data-spiky-can-grab] .spiky--actor { cursor: grab; touch-action: none; }
+.player[data-spiky-can-grab] .spiky--actor { pointer-events: auto; }
+/* while it is in the hand or in the water, its button and its lyrics double stand empty */
+.player[data-spiky-active] .wave-btn .spiky,
+.player[data-spiky-active] .spiky--actor,
+.player[data-spiky-active] .spiky-shadow { opacity: 0; pointer-events: none; }
+.player[data-spiky-active="held"],
+.player[data-spiky-active="held"] .wave-btn { cursor: grabbing; }
+/* caught in the water: its button is where to drop it */
+.player[data-spiky-dock] .wave-btn { outline: 2px dashed var(--amber); outline-offset: 4px; }
+.player[data-spiky-pointer], .player[data-spiky-pointer] * { -webkit-user-select: none; user-select: none; }
+
+/* ── Waves: Spiky's surfboard and its spray (placed by the visual loop) ── */
+.surfboard { position: absolute; left: 0; top: 0; z-index: 14; width: 52px; height: 14px; pointer-events: none; transform-origin: 26px 6px; }
+.surfboard[hidden] { display: none; }
+.surfboard svg { display: block; width: 52px; height: 14px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5)); }
+.surfboard svg path { stroke: none; }
+.surfboard__deck { fill: #f6ead0; }
+.surfboard__rail { fill: #9b7448; }
+.surfboard__stripe { fill: var(--amber); }
+.surfboard__fin { fill: #5c4128; }
+.surf-spray { position: absolute; left: 0; top: 0; z-index: 16; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }

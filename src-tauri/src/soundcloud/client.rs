@@ -1,9 +1,16 @@
 //! SoundCloud through its web client's API (`api-v2`), the way the website itself talks to it.
 //! The web client id is read from soundcloud.com's scripts and re-read when it stops working;
 //! a signed-in user adds their OAuth token (taken from the login window's cookie).
+//!
+//! SoundCloud sits behind a bot guard (DataDome) that lets reads through but stops writes (a
+//! like, a new playlist) from anything that does not look like the browser that signed in. So
+//! the client carries on as that browser: the guard's `datadome` cookie from the login window
+//! (kept fresh from the guard's answers), the login window's user agent, the site's own
+//! headers and query parameters.
 use std::collections::HashSet;
 use std::sync::RwLock;
 
+use reqwest::header::{ACCEPT, CONTENT_LENGTH, COOKIE, ORIGIN, REFERER, SET_COOKIE, USER_AGENT};
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde_json::{json, Value};
 
@@ -13,12 +20,24 @@ use crate::model::{Album, AlbumPage, ArtistPage, Playlist, SearchResult, StreamI
 
 pub const API_BASE: &str = "https://api-v2.soundcloud.com";
 pub const SITE: &str = "https://soundcloud.com";
-const UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+/// The Mac's login window presents itself as this Safari; the API calls do the same, so the bot
+/// guard sees one browser. (Elsewhere the web view's own name is set at start, set_user_agent.)
+pub const SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 const IDS_PER_CALL: usize = 50;
 /// A refused client id is read again from soundcloud.com at most this often: refusals that are
 /// not about the id (a bad login, a block) would otherwise fetch the whole site on every call,
 /// and SoundCloud answers a burst like that by suspending the account for a while.
-const RESCRAPE_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+const RESCRAPE_EVERY: std::time::Duration = std::time::Duration::from_secs(20);
+/// Before deciding a login is gone, the client id is read afresh at most this often.
+const CONFIRM_EVERY: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Sends a request the way the website itself does: from a browser on soundcloud.com. The bot
+/// guard checks more than cookies (how the connection itself looks), so writes go this way.
+#[async_trait::async_trait]
+pub trait WebSender: Send + Sync {
+    /// → (HTTP status, body); status 0 when it could not be sent at all.
+    async fn send(&self, method: &str, url: &str, auth: Option<String>, body: Option<String>) -> Result<(u16, String), String>;
+}
 
 /// The signed-in user.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -36,19 +55,33 @@ pub struct SoundCloud {
     client_id: tokio::sync::Mutex<Option<String>>,
     /// When a refused client id was last read again.
     rescraped: std::sync::Mutex<Option<std::time::Instant>>,
+    /// When a refused login was last checked against a fresh client id.
+    confirmed: std::sync::Mutex<Option<std::time::Instant>>,
     token: RwLock<Option<String>>,
+    /// The bot guard's cookie from the login window, renewed by its answers.
+    datadome: RwLock<Option<String>>,
+    /// Where a renewed guard cookie is kept (the keychain in the app; nothing in tests).
+    keep_datadome: Option<fn(&str)>,
+    user_agent: RwLock<String>,
+    /// The website's build (`__sc_version`), sent along like the site does.
+    app_version: RwLock<Option<String>>,
+    /// The browser that sends the writes (the app's hidden soundcloud.com window); None: direct.
+    web: RwLock<Option<std::sync::Arc<dyn WebSender>>>,
     me: RwLock<Option<ScAccount>>,
     liked: RwLock<HashSet<String>>,
 }
 
 impl SoundCloud {
     pub fn new(token: Option<String>) -> Self {
-        Self::with_base(API_BASE.into(), SITE.into(), token)
+        let mut sc = Self::with_base(API_BASE.into(), SITE.into(), token);
+        *sc.datadome.write().unwrap() = super::ScGuardStore::load();
+        sc.keep_datadome = Some(|v| super::ScGuardStore::save(v));
+        sc
     }
 
     pub fn with_base(api: String, site: String, token: Option<String>) -> Self {
         let http = reqwest::Client::builder()
-            .user_agent(UA)
+            .user_agent(SAFARI_UA)
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(30))
             .build()
@@ -59,7 +92,13 @@ impl SoundCloud {
             site,
             client_id: Default::default(),
             rescraped: Default::default(),
+            confirmed: Default::default(),
             token: RwLock::new(token),
+            datadome: Default::default(),
+            keep_datadome: None,
+            user_agent: RwLock::new(SAFARI_UA.to_string()),
+            app_version: Default::default(),
+            web: Default::default(),
             me: Default::default(),
             liked: Default::default(),
         }
@@ -73,6 +112,43 @@ impl SoundCloud {
         self.token.read().unwrap().is_some()
     }
 
+    /// The bot guard's cookie, from the login window (None: forget it, on sign-out).
+    pub fn set_datadome(&self, value: Option<String>) {
+        if let (Some(v), Some(keep)) = (&value, self.keep_datadome) {
+            keep(v);
+        }
+        *self.datadome.write().unwrap() = value;
+    }
+
+    pub fn datadome(&self) -> Option<String> {
+        self.datadome.read().unwrap().clone()
+    }
+
+    /// Writes (a like, a playlist) go through this browser from now on.
+    pub fn set_web_sender(&self, web: std::sync::Arc<dyn WebSender>) {
+        *self.web.write().unwrap() = Some(web);
+    }
+
+    /// The login window's user agent (the web view's own name, outside the Mac).
+    pub fn set_user_agent(&self, ua: &str) {
+        if !ua.trim().is_empty() {
+            *self.user_agent.write().unwrap() = ua.trim().to_string();
+        }
+    }
+
+    /// A renewed guard cookie in an answer: carry it from now on.
+    fn take_guard_cookie(&self, headers: &reqwest::header::HeaderMap) {
+        for v in headers.get_all(SET_COOKIE) {
+            let Ok(v) = v.to_str() else { continue };
+            if let Some(rest) = v.strip_prefix("datadome=") {
+                let value = rest.split(';').next().unwrap_or("").trim();
+                if !value.is_empty() && self.datadome().as_deref() != Some(value) {
+                    self.set_datadome(Some(value.to_string()));
+                }
+            }
+        }
+    }
+
     pub fn set_token(&self, token: Option<String>) {
         *self.token.write().unwrap() = token;
         *self.me.write().unwrap() = None;
@@ -81,9 +157,13 @@ impl SoundCloud {
 
     /// soundcloud.com → its scripts → the `client_id` the website uses.
     async fn scrape_client_id(&self) -> CoreResult<String> {
-        let html = self.http.get(&self.site).send().await?.text().await?;
+        let ua = self.user_agent.read().unwrap().clone();
+        let html = self.http.get(&self.site).header(USER_AGENT, &ua).send().await?.text().await?;
+        if let Some(v) = models::find_app_version(&html) {
+            *self.app_version.write().unwrap() = Some(v);
+        }
         for url in models::script_urls(&html) {
-            let Ok(res) = self.http.get(&url).send().await else { continue };
+            let Ok(res) = self.http.get(&url).header(USER_AGENT, &ua).send().await else { continue };
             let Ok(js) = res.text().await else { continue };
             if let Some(id) = models::find_client_id(&js) {
                 return Ok(id);
@@ -109,34 +189,112 @@ impl SoundCloud {
     }
 
     fn request(&self, method: Method, url: &str, client_id: &str) -> RequestBuilder {
-        let mut req = self.http.request(method, url).query(&[("client_id", client_id)]);
+        let mut req = self
+            .http
+            .request(method, url)
+            .query(&[("client_id", client_id)])
+            .header(USER_AGENT, self.user_agent.read().unwrap().as_str())
+            .header(ACCEPT, "application/json, text/javascript, */*; q=0.01")
+            .header(ORIGIN, SITE)
+            .header(REFERER, format!("{SITE}/"));
+        if let Some(v) = self.app_version.read().unwrap().as_ref() {
+            req = req.query(&[("app_version", v.as_str()), ("app_locale", "en")]);
+        }
+        if let Some(d) = self.datadome.read().unwrap().as_ref() {
+            req = req.header(COOKIE, format!("datadome={d}"));
+        }
         if let Some(t) = self.token.read().unwrap().as_ref() {
             req = req.header("Authorization", format!("OAuth {t}"));
         }
         req
     }
 
-    /// A call to the API. A refused client id is re-read once; a refused login is ScUnauthorized.
+    /// Is the login itself what SoundCloud refuses? Only its own profile (`/me`) answering 401,
+    /// with a freshly read client id, says so. A like, a playlist or a stream can be refused for
+    /// other reasons (a rule of that track, a short block, a client id that just changed), and
+    /// signing out for those dropped working logins every few minutes.
+    async fn login_rejected(&self) -> bool {
+        let due = {
+            let mut last = self.confirmed.lock().unwrap();
+            let due = last.is_none_or(|t| t.elapsed() >= CONFIRM_EVERY);
+            if due {
+                *last = Some(std::time::Instant::now());
+            }
+            due
+        };
+        let cid = if due {
+            match self.scrape_client_id().await {
+                Ok(id) => {
+                    *self.client_id.lock().await = Some(id.clone());
+                    id
+                }
+                Err(_) => return false, // cannot tell: keep the login
+            }
+        } else {
+            match self.client_id.lock().await.clone() {
+                Some(id) => id,
+                None => return false,
+            }
+        };
+        let url = format!("{}/me", self.api);
+        matches!(self.request(Method::GET, &url, &cid).send().await, Ok(res) if res.status() == StatusCode::UNAUTHORIZED)
+    }
+
+    /// Send one request: writes through the browser when there is one, everything else direct.
+    async fn send(&self, method: &Method, url: &str, cid: &str, query: &[(&str, String)], body: &Option<Value>) -> CoreResult<(StatusCode, String)> {
+        let web = if *method != Method::GET { self.web.read().unwrap().clone() } else { None };
+        if let Some(web) = web {
+            let mut params: Vec<(&str, String)> = vec![("client_id", cid.to_string())];
+            params.extend(query.iter().cloned());
+            if let Some(v) = self.app_version.read().unwrap().clone() {
+                params.push(("app_version", v));
+                params.push(("app_locale", "en".into()));
+            }
+            let full = reqwest::Url::parse_with_params(url, &params).map_err(|e| CoreError::Api(format!("soundcloud: {e}")))?;
+            let token = self.token.read().unwrap().clone();
+            let (status, text) = web
+                .send(method.as_str(), full.as_str(), token, body.as_ref().map(|b| b.to_string()))
+                .await
+                .map_err(|e| CoreError::Network(format!("soundcloud: {e}")))?;
+            if status == 0 {
+                return Err(CoreError::Network(format!("soundcloud: {text}")));
+            }
+            return Ok((StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY), text));
+        }
+        let mut req = self.request(method.clone(), url, cid).query(query);
+        if let Some(b) = body {
+            req = req.json(b);
+        } else if *method != Method::GET {
+            req = req.header(CONTENT_LENGTH, "0"); // a like is a PUT with no body: say so, as browsers do
+        }
+        let res = req.send().await?;
+        let status = res.status();
+        self.take_guard_cookie(res.headers());
+        Ok((status, res.text().await.unwrap_or_default()))
+    }
+
+    /// A call to the API. A refused client id is re-read once; the login counts as gone
+    /// (ScUnauthorized) only when SoundCloud refuses the login itself (see login_rejected).
     async fn call(&self, method: Method, path: &str, query: &[(&str, String)], body: Option<Value>) -> CoreResult<Value> {
         let url = if path.starts_with("http") { path.to_string() } else { format!("{}{path}", self.api) };
+        let short = path.split('?').next().unwrap_or(path).to_string();
         for attempt in 0..2 {
             let cid = self.client_id(attempt > 0).await?;
-            let mut req = self.request(method.clone(), &url, &cid).query(query);
-            if let Some(b) = &body {
-                req = req.json(b);
+            let (status, text) = self.send(&method, &url, &cid, query, &body).await?;
+            if status == StatusCode::FORBIDDEN && models::is_guard_block(&text) {
+                // the bot guard (not SoundCloud) said no: no new id or login check will change that
+                eprintln!("[soundcloud] the bot guard refused {method} {short}");
+                return Err(CoreError::Api(format!("soundcloud-blocked: {method} {short}")));
             }
-            let res = req.send().await?;
-            let status = res.status();
             if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
-                if self.has_token() && status == StatusCode::UNAUTHORIZED && attempt > 0 {
-                    return Err(CoreError::ScUnauthorized);
-                }
                 if attempt == 0 {
                     continue; // perhaps the client id changed: read it again and retry
                 }
-                return Err(if self.has_token() { CoreError::ScUnauthorized } else { CoreError::Api(format!("soundcloud: {status}")) });
+                if self.has_token() && self.login_rejected().await {
+                    return Err(CoreError::ScUnauthorized);
+                }
+                return Err(CoreError::Api(format!("soundcloud {status}: {method} {short}")));
             }
-            let text = res.text().await?;
             if !status.is_success() {
                 return Err(CoreError::Api(format!("soundcloud {status}: {}", text.chars().take(160).collect::<String>())));
             }

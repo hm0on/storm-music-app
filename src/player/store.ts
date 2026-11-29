@@ -15,7 +15,7 @@ const PAGES: View[] = ['artist', 'album', 'playlist'];
 export type Lang = 'en' | 'ru';
 export type Intensity = 'calm' | 'normal' | 'vivid';
 export type ColorMode = 'cover' | 'amber';
-export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo';
+export type VisualStyle = 'pixels' | 'blob' | 'liquid' | 'echo' | 'waves' | 'shore';
 export type Quality = 'lossless' | 'hq' | 'nq';
 export type Status = 'boot' | 'login' | 'ready';
 
@@ -423,7 +423,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       lang: pick(get(KEYS.lang), ['en', 'ru'], 'ru'),
       intensity: pick(get(KEYS.intensity), ['calm', 'normal', 'vivid'], 'normal'),
       colorMode: pick(get(KEYS.color), ['cover', 'amber'], 'cover'),
-      visualStyle: pick(get(KEYS.style), ['pixels', 'blob', 'liquid', 'echo'], 'pixels'),
+      visualStyle: pick(get(KEYS.style), ['pixels', 'blob', 'liquid', 'echo', 'waves', 'shore'], 'pixels'),
       quality: pick(get(KEYS.quality), ['lossless', 'hq', 'nq'], 'lossless'),
       visualOffsetMs: clamp(Number(get(KEYS.offset)) || 0, -300, 500),
       volume: Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.72,
@@ -599,6 +599,15 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         } catch (e) {
           replaceCurrent((x) => ({ ...x, liked: !on }));
           getState().fail(e);
+          // the answer may have been lost while the like itself went through: show what the service has
+          try {
+            const likes = await source.likes();
+            const liked = likes.some((x) => x.id === t.id);
+            set({ likes });
+            replaceCurrent((x) => (x.id === t.id ? { ...x, liked } : x));
+          } catch {
+            // the list stays as it was
+          }
         }
       },
 
@@ -815,7 +824,10 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         if (e?.kind === 'unauthorized') lose('yandex', true);
         else if (e?.kind === 'sc-unauthorized') lose('soundcloud', true);
         else if (e?.message === 'scNoLikes' || e?.message === 'otherService') getState().showToast(e.message);
-        // name the service that failed (SoundCloud errors say so in their message)
+        // name the service that failed (SoundCloud errors say so in their message), and what went
+        // wrong: its bot guard stopping a like or a playlist is not a lost connection
+        else if (String(e?.message ?? '').startsWith('soundcloud-blocked')) getState().showToast('scBlocked');
+        else if (e?.kind === 'api' && /^soundcloud \d{3}/.test(String(e?.message ?? ''))) getState().showToast('scRefused');
         else if (String(e?.message ?? '').toLowerCase().includes('soundcloud')) getState().showToast('errorNetworkSc');
         else getState().showToast('errorNetwork');
       },
