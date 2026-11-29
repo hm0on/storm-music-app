@@ -142,12 +142,23 @@ impl ScBridge {
     frame.style.cssText = 'width:100%;height:100%;border:0';
     wrap.appendChild(frame);
     document.documentElement.appendChild(wrap);
-    window.addEventListener('message', (e) => {{
-      try {{ if (!/captcha-delivery\.com$/.test(new URL(e.origin).hostname)) return; }} catch (_) {{ return; }}
+    const onMessage = (e) => {{
+      // only the captcha frame we opened, served over https from the guard's own domain
+      if (e.source !== frame.contentWindow) return;
+      try {{
+        const u = new URL(e.origin);
+        if (u.protocol !== 'https:' || !(u.hostname === 'captcha-delivery.com' || u.hostname.endsWith('.captcha-delivery.com'))) return;
+      }} catch (_) {{ return; }}
       let d = e.data;
       try {{ if (typeof d === 'string') d = JSON.parse(d); }} catch (_) {{}}
-      if (d && d.cookie) {{ document.cookie = d.cookie; wrap.remove(); done(); }}
-    }});
+      // and only the guard's own cookie
+      if (!d || typeof d.cookie !== 'string' || !/^datadome=[^;]+/.test(d.cookie)) return;
+      document.cookie = d.cookie;
+      window.removeEventListener('message', onMessage);
+      wrap.remove();
+      done();
+    }};
+    window.addEventListener('message', onMessage);
   }}, 2500);
 }})();"#,
             url = js(captcha_url),
@@ -174,11 +185,13 @@ impl ScBridge {
     }
 }
 
-/// The captcha page the guard's block points to.
+/// The captcha page the guard's block points to: https, on the guard's own domain only.
 fn captcha_url(body: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
-    let url = v.get("url")?.as_str()?;
-    url.contains("captcha-delivery.com").then(|| url.to_string())
+    let url = tauri::Url::parse(v.get("url")?.as_str()?).ok()?;
+    let host = url.host_str()?;
+    let guard = host == "captcha-delivery.com" || host.ends_with(".captcha-delivery.com");
+    (url.scheme() == "https" && guard).then(|| url.to_string())
 }
 
 #[async_trait::async_trait]
@@ -207,6 +220,10 @@ mod tests {
         let body = r#"{"url":"https://geo.captcha-delivery.com/captcha/?initialCid=AH&cid=x&t=fe&s=47670"}"#;
         assert_eq!(captcha_url(body).as_deref(), Some("https://geo.captcha-delivery.com/captcha/?initialCid=AH&cid=x&t=fe&s=47670"));
         assert_eq!(captcha_url(r#"{"url":"https://example.com"}"#), None);
+        // not fooled by look-alikes
+        assert_eq!(captcha_url(r#"{"url":"https://evil.example/?captcha-delivery.com"}"#), None);
+        assert_eq!(captcha_url(r#"{"url":"https://evilcaptcha-delivery.com/captcha"}"#), None);
+        assert_eq!(captcha_url(r#"{"url":"http://geo.captcha-delivery.com/captcha"}"#), None);
         assert_eq!(captcha_url("not json"), None);
     }
 }
