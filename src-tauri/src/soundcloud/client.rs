@@ -80,7 +80,7 @@ impl SoundCloud {
     }
 
     pub fn with_base(api: String, site: String, token: Option<String>) -> Self {
-        let http = reqwest::Client::builder()
+        let http = crate::net::client()
             .user_agent(SAFARI_UA)
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(30))

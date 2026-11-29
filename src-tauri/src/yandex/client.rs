@@ -24,7 +24,7 @@ impl YandexClient {
     }
 
     pub fn with_base(base: String, token: Option<String>) -> Self {
-        let http = reqwest::Client::builder()
+        let http = crate::net::client()
             .user_agent("Storm/0.1")
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(30))

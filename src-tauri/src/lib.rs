@@ -10,6 +10,7 @@ mod occlusion;
 pub mod mcp;
 pub mod media;
 pub mod model;
+pub mod net;
 #[cfg(target_os = "ios")]
 mod popup;
 pub mod sc_commands;

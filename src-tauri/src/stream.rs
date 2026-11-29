@@ -118,7 +118,7 @@ struct StreamQuery {
 }
 
 pub fn router(source: Arc<dyn StreamProvider>, secret: String, port: u16) -> Router {
-    let http = reqwest::Client::builder()
+    let http = crate::net::client()
         .connect_timeout(Duration::from_secs(10))
         .build()
         .expect("http client");
