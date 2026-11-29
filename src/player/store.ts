@@ -599,6 +599,15 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         } catch (e) {
           replaceCurrent((x) => ({ ...x, liked: !on }));
           getState().fail(e);
+          // the answer may have been lost while the like itself went through: show what the service has
+          try {
+            const likes = await source.likes();
+            const liked = likes.some((x) => x.id === t.id);
+            set({ likes });
+            replaceCurrent((x) => (x.id === t.id ? { ...x, liked } : x));
+          } catch {
+            // the list stays as it was
+          }
         }
       },
 
