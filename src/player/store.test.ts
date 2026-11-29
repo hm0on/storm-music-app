@@ -620,6 +620,14 @@ describe('errors name their service', () => {
     store.getState().fail({ kind: 'network', message: 'timeout' });
     expect(store.getState().toast).toBe('errorNetwork');
   });
+
+  test('a SoundCloud refusal is not called a lost connection', () => {
+    const store = createPlayerStore({ source: fakeSource([]), engine: fakeEngine() });
+    store.getState().fail({ kind: 'api', message: 'soundcloud-blocked: PUT /users/7/track_likes/42' });
+    expect(store.getState().toast).toBe('scBlocked');
+    store.getState().fail({ kind: 'api', message: 'soundcloud 403 Forbidden: POST /playlists' });
+    expect(store.getState().toast).toBe('scRefused');
+  });
 });
 
 describe('Spiky', () => {

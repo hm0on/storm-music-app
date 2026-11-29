@@ -176,3 +176,66 @@ async fn a_refused_like_or_playlist_does_not_sign_out() {
     assert!(sc.has_token());
     assert_eq!(sc.account().await.unwrap().login, "spiky");
 }
+
+/// SoundCloud behind its bot guard: reads pass; a like passes only with the guard's cookie (and
+/// renews it); a new playlist needs its JSON body intact.
+async fn guarded_soundcloud(seen: Arc<std::sync::Mutex<Vec<String>>>) -> String {
+    let id = "g".repeat(32);
+    let seen2 = seen.clone();
+    let app = Router::new()
+        .route("/", get(|| async { r#"<script>window.__sc_version="1795781941"</script><script src="ASSETS/app.js"></script>"# }))
+        .route("/assets/app.js", get(move || { let id = id.clone(); async move { format!("{{client_id:\"{id}\"}}") } }))
+        .route("/me", get(|| async { axum::Json(json!({ "id": 7, "username": "spiky" })) }))
+        .route("/users/7/track_likes/42", axum::routing::put(move |headers: axum::http::HeaderMap, q: axum::extract::RawQuery| {
+            let seen = seen2.clone();
+            async move {
+                let cookie = headers.get("cookie").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+                seen.lock().unwrap().push(format!("{cookie}|{}", q.0.unwrap_or_default()));
+                if !cookie.contains("datadome=") {
+                    return (StatusCode::FORBIDDEN, r#"{"url":"https://geo.captcha-delivery.com/captcha/?initialCid=x"}"#).into_response();
+                }
+                ([(axum::http::header::SET_COOKIE, "datadome=renewed; Max-Age=31536000; Path=/")], "").into_response()
+            }
+        }))
+        .route("/playlists", axum::routing::post(|body: axum::Json<serde_json::Value>| async move {
+            axum::Json(json!({ "id": 99, "title": body.0["playlist"]["title"], "track_count": 0, "tracks": [], "user": { "id": 7, "username": "spiky" } }))
+        }));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    let b = base.clone();
+    let app = app.layer(axum::middleware::map_response(move |res: axum::response::Response| {
+        let b = b.clone();
+        async move {
+            let (parts, body) = res.into_parts();
+            let bytes = axum::body::to_bytes(body, usize::MAX).await.unwrap();
+            let text = String::from_utf8_lossy(&bytes).replace("ASSETS", &format!("{b}/assets"));
+            let mut res = axum::response::Response::from_parts(parts, axum::body::Body::from(text));
+            res.headers_mut().remove(axum::http::header::CONTENT_LENGTH);
+            res
+        }
+    }));
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    base
+}
+
+#[tokio::test]
+async fn writes_carry_the_bot_guards_cookie_and_its_block_is_named() {
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let base = guarded_soundcloud(seen.clone()).await;
+    let sc = SoundCloud::with_base(base.clone(), base, Some("2-123-456-abcdef".into()));
+    // without the guard's cookie the like is blocked, said as such, and the login stays
+    let blocked = sc.set_liked("sc:42", true).await;
+    assert!(matches!(&blocked, Err(CoreError::Api(m)) if m.starts_with("soundcloud-blocked")), "{blocked:?}");
+    assert!(sc.has_token());
+    // with the cookie from the login window it goes through, like the site's own call
+    sc.set_datadome(Some("from-login".into()));
+    sc.set_liked("sc:42", true).await.unwrap();
+    let last = seen.lock().unwrap().last().cloned().unwrap();
+    assert!(last.contains("datadome=from-login"), "{last}");
+    assert!(last.contains("app_version=1795781941"), "{last}");
+    // the guard renewed its cookie: the client carries the new one
+    assert_eq!(sc.datadome().as_deref(), Some("renewed"));
+    // a write with a body keeps it
+    let pl = sc.create_playlist("road").await.unwrap();
+    assert_eq!(pl.title, "road");
+}
