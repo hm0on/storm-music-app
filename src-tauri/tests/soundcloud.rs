@@ -239,3 +239,39 @@ async fn writes_carry_the_bot_guards_cookie_and_its_block_is_named() {
     let pl = sc.create_playlist("road").await.unwrap();
     assert_eq!(pl.title, "road");
 }
+
+/// A stand-in for the app's hidden soundcloud.com window.
+struct FakeBrowser(std::sync::Mutex<Vec<(String, String, Option<String>, Option<String>)>>);
+
+#[async_trait::async_trait]
+impl storm_lib::soundcloud::client::WebSender for FakeBrowser {
+    async fn send(&self, method: &str, url: &str, auth: Option<String>, body: Option<String>) -> Result<(u16, String), String> {
+        self.0.lock().unwrap().push((method.into(), url.into(), auth, body.clone()));
+        if method == "POST" {
+            return Ok((201, json!({ "id": 5, "title": "road", "track_count": 0, "tracks": [], "user": { "id": 7, "username": "spiky" } }).to_string()));
+        }
+        Ok((200, String::new()))
+    }
+}
+
+#[tokio::test]
+async fn writes_go_through_the_browser_and_reads_do_not() {
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let base = guarded_soundcloud(seen.clone()).await;
+    let sc = SoundCloud::with_base(base.clone(), base, Some("2-123-456-abcdef".into()));
+    let browser = Arc::new(FakeBrowser(Default::default()));
+    sc.set_web_sender(browser.clone());
+    // the like passes although the direct call would be blocked (no guard cookie here)
+    sc.set_liked("sc:42", true).await.unwrap();
+    assert_eq!(sc.create_playlist("road").await.unwrap().title, "road");
+    let sent = browser.0.lock().unwrap().clone();
+    assert_eq!(sent.len(), 2, "only the two writes went through the browser: {sent:?}");
+    let (method, url, auth, body) = &sent[0];
+    assert_eq!(method, "PUT");
+    assert!(url.contains("/users/7/track_likes/42") && url.contains("client_id=") && url.contains("app_version=1795781941"), "{url}");
+    assert_eq!(auth.as_deref(), Some("2-123-456-abcdef"));
+    assert!(body.is_none());
+    assert!(sent[1].3.as_deref().unwrap_or("").contains("\"title\":\"road\""));
+    // the profile was read directly
+    assert!(seen.lock().unwrap().is_empty(), "the blocked direct like was not tried");
+}
