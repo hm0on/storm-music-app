@@ -240,7 +240,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       field.setMask(state().view === 'now' ? rects : []);
       frameDirty = true;
     };
-    const layout = () => {
+    let laidOut = '';
+    const layout = (force = false) => {
       const W = window.innerWidth;
       const H = window.innerHeight;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -257,13 +258,17 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         cy = c.top + c.height / 2;
         core = c.width / 2;
       }
+      // nothing moved: the grid stays (rebuilding it every frame made switching tabs stutter on phones)
+      const key = `${W}|${H}|${dpr}|${cell}|${Math.round(cx)}|${Math.round(cy)}|${Math.round(core)}`;
+      if (key === laidOut && !force) return;
+      laidOut = key;
       field.configure({ width: W, height: H, dpr, cell, gap: 1, centerX: cx, centerY: cy, coreRadius: core });
       const sr = stage.current?.getBoundingClientRect();
       const beach = (sr?.left ?? 0) + (sr?.width ?? W) * BEACH_SHARE;
       seaLayout = { cols: field.cols, rows: field.rows, surface: field.rows * SURFACE_AT, shore: (beach * field.dpr - field.oxd) / field.csd };
       updateMask();
     };
-    relayout.current = layout;
+    relayout.current = () => layout(true);
 
     /* ── grain ── */
     const grain = document.createElement('canvas');
@@ -872,7 +877,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         tracker.setPrior(t ? realBpm(t) : null);
         requestRhythm(t, s.queue ? upcoming(s.queue)[0] : undefined);
         targetPalette();
-        requestAnimationFrame(() => { layout(); syncLenses(); });
+        requestAnimationFrame(() => { layout(true); syncLenses(); }); // new title: a new mask
       }
       if (s.colorMode !== lastColor) {
         lastColor = s.colorMode;
@@ -885,7 +890,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
         relayoutUntil = performance.now() + 650;
       }
       if (s.view !== lastView || s.lang !== lastLang) {
-        relayoutUntil = performance.now() + 650;
+        // the cover glides only to and from Now playing; between the other tabs nothing moves
+        if (s.lang !== lastLang || s.view === 'now' || lastView === 'now') relayoutUntil = performance.now() + 650;
         lastView = s.view;
         lastLang = s.lang;
         requestAnimationFrame(() => { updateMask(); syncLenses(); });
