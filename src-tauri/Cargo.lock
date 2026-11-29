@@ -4099,6 +4099,7 @@ dependencies = [
  "keyring",
  "objc2",
  "objc2-app-kit",
+ "percent-encoding",
  "rand",
  "reqwest",
  "serde",

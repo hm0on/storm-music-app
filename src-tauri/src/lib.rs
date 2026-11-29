@@ -7,6 +7,8 @@ pub mod mcp;
 pub mod media;
 pub mod model;
 pub mod sc_commands;
+#[cfg(desktop)]
+mod sc_bridge;
 pub mod soundcloud;
 pub mod source;
 pub mod stream;
@@ -40,7 +42,16 @@ pub fn run() {
             let runner = Arc::new(mcp::UiRunner::new(app.handle().clone()));
             let server = mcp::McpServer::new(mcp::token(), runner.clone());
             app.manage(mcp::McpState { server, runner, started: Default::default() });
+            // SoundCloud's writes go through a hidden soundcloud.com window (its bot guard stops them otherwise)
+            #[cfg(desktop)]
+            app.state::<AppState>().sc.set_web_sender(Arc::new(sc_bridge::ScBridge::new(app.handle().clone())));
             Ok(())
+        })
+        // the hidden SoundCloud window must not keep the app alive once the player is closed
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                tauri::Manager::app_handle(window).exit(0);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::auth_status,
