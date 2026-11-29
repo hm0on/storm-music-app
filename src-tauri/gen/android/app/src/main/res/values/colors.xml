@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the player's own background, under the status and navigation bars too -->
+    <color name="storm_bg">#FF050505</color>
+</resources>

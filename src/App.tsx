@@ -10,7 +10,7 @@ import { connectMedia, type MediaAction, type WebMediaSession } from './player/m
 import { FakeEngine, FakeSource } from './player/fakeSource';
 import { createPlayerStore } from './player/store';
 import { YandexSource } from './player/yandexSource';
-import { AppContext, IS_IOS, usePlayer } from './ui/context';
+import { AppContext, IS_ANDROID, IS_IOS, usePlayer } from './ui/context';
 import { ConnectView, YandexLoginOverlay } from './ui/LoginView';
 import { MultiSource } from './player/multiSource';
 import { ScSource } from './player/scSource';
@@ -84,7 +84,8 @@ export const App = () => {
       connectMedia(store, engine,
         (now) => { void invoke('media_update', { now }).catch(() => {}); },
         (cb) => { void listen<MediaAction>('media-control', (e) => cb(e.payload)); },
-        'mediaSession' in navigator && typeof MediaMetadata !== 'undefined'
+        // on Android the app's own notification is the one route (the web view's session reaches no one)
+        !IS_ANDROID && 'mediaSession' in navigator && typeof MediaMetadata !== 'undefined'
           ? { session: navigator.mediaSession as unknown as WebMediaSession, metadata: (m) => new MediaMetadata(m) }
           : undefined);
     }

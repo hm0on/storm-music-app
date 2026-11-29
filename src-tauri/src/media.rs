@@ -2,6 +2,7 @@
 //! OS events become `media-control` events for the UI; the UI reports what is playing back.
 //! On iOS the web view itself owns the lock screen and Control Center (through the page's
 //! Media Session), so nothing is registered here: two owners would both answer each button.
+//! On Android the app's own notification does it (android.rs).
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
@@ -96,6 +97,7 @@ mod os {
     pub fn init(_: &tauri::AppHandle) -> Option<Controls> {
         None
     }
+    #[cfg_attr(target_os = "android", allow(dead_code))] // Android: android.rs
     pub fn update(_: &mut Controls, _: Option<NowPlaying>) {}
 }
 
@@ -106,7 +108,22 @@ pub fn init(app: &AppHandle) -> Option<os::Controls> {
 }
 
 #[tauri::command]
-pub fn media_update(state: State<'_, MediaState>, now: Option<NowPlaying>) {
+pub fn media_update(app: AppHandle, state: State<'_, MediaState>, now: Option<NowPlaying>) {
+    // Android: the app's own notification (android.rs)
+    #[cfg(target_os = "android")]
+    {
+        let _ = state;
+        crate::android::update(&app, now);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        update(&state, now);
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn update(state: &MediaState, now: Option<NowPlaying>) {
     let mut guard = state.0.lock().unwrap();
     if let Some(controls) = guard.as_mut() {
         os::update(controls, now);

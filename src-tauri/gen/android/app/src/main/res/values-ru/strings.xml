@@ -1,0 +1,9 @@
+<resources>
+    <string name="playback_channel">Воспроизведение</string>
+    <string name="play">Играть</string>
+    <string name="pause">Пауза</string>
+    <string name="previous">Предыдущий</string>
+    <string name="next">Следующий</string>
+    <string name="captcha_title">SoundCloud: подтвердите, что вы не робот</string>
+    <string name="close">Закрыть</string>
+</resources>

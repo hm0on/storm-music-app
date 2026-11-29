@@ -1,0 +1,112 @@
+# Builds Storm for Android on GitHub's own Linux machines (the Android SDK and NDK are there).
+# - every push to the `android` branch (or a manual run from the Actions tab): the APK is
+#   attached to the run as an artifact, kept for 14 days;
+# - a tag like `v0.2.0` on that branch also makes a draft release with it.
+# The APK is signed with the app's release key from the repository's secrets
+# (STORM_KEYSTORE_B64, STORM_KEYSTORE_PASSWORD): every build then updates the one installed.
+# Without them the APK is signed with a throwaway debug key and has to be reinstalled each time.
+name: Android build
+
+on:
+  push:
+    branches: [android]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true # a newer push replaces a build still running
+
+# read-only by default; only the release job (tags) may write
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # actions pinned to exact commits: a moved tag cannot change what runs here
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      # compiled Rust dependencies are reused between runs: the first build is slow, later ones fast
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Release key
+        id: key
+        env:
+          KEYSTORE_B64: ${{ secrets.STORM_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.STORM_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "STORM_KEYSTORE=$RUNNER_TEMP/release.jks"
+              echo "STORM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "STORM_KEY_ALIAS=storm"
+            } >> "$GITHUB_ENV"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No release key in the repository's secrets: the APK is debug-signed."
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          flags="--apk --target aarch64 --target armv7"
+          [ "${{ steps.key.outputs.mode }}" = debug ] && flags="$flags --debug"
+          pnpm tauri android build $flags
+
+      - name: Collect the APK
+        run: |
+          mkdir -p dist-android
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -exec cp {} dist-android/Storm.apk \;
+          ls -la dist-android
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Storm-Android
+          path: dist-android/*
+          retention-days: 14
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Storm-Android
+          path: dist-android
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
+        with:
+          draft: true
+          files: dist-android/*

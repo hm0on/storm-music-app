@@ -1,0 +1,7 @@
+<resources>
+    <!-- always dark: the player has one look -->
+    <style name="Theme.storm" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/storm_bg</item>
+        <item name="colorPrimary">#FFF0531F</item>
+    </style>
+</resources>

@@ -25,6 +25,10 @@ export const useT = () => {
 const platform = typeof navigator === 'undefined' ? '' : (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || navigator.userAgent;
 /** iPhone / iPad (an iPad may say "MacIntel" but has touch points). */
 export const IS_IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(platform) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1));
+/** An Android phone or tablet. */
+export const IS_ANDROID = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+/** A phone or tablet: no agents next to the player, no keyboard shortcuts. */
+export const IS_MOBILE = IS_IOS || IS_ANDROID;
 export const IS_MAC = !IS_IOS && /Mac/i.test(platform);
 /** Running as the app (Tauri), not the browser demo. */
 export const IS_APP = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

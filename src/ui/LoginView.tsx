@@ -2,7 +2,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useState } from 'react';
 import { api, type DeviceCode } from '../api';
 import type { ServiceName } from '../player/services';
-import { fmt, useApp, usePlayer, useT } from './context';
+import { fmt, IS_ANDROID, useApp, usePlayer, useT } from './context';
 import { ServiceLogo } from './ServiceLogo';
 import { Logo } from './Sidebar';
 
@@ -104,6 +104,8 @@ const ServiceCard = ({ service }: { service: ServiceName }) => {
       </div>
       {busy && service === 'yandex' && <YandexLogin />}
       {busy && service === 'soundcloud' && <p className="signin__note" role="status">{t('scWaiting')}</p>}
+      {/* Google refuses its sign-in inside an app's web view on Android */}
+      {IS_ANDROID && service === 'soundcloud' && !connected && <p className="signin__note">{t('scAndroidNote')}</p>}
     </section>
   );
 };

@@ -4,7 +4,7 @@ import { iconPath, PIXEL_ICONS } from './pixelIcons';
 import { current, upcoming } from '../player/queue';
 import type { Track } from '../player/types';
 import type { ColorMode, Intensity, Lang, Quality, SpikyColor, SpikyFollow, VisualStyle } from '../player/store';
-import { fmt, IS_IOS, IS_MAC, useApp, usePlayer, useT } from './context';
+import { fmt, IS_ANDROID, IS_IOS, IS_MAC, IS_MOBILE, useApp, usePlayer, useT } from './context';
 import { usePhone } from './phone';
 import { TrackArt } from './TrackArt';
 import type { StringKey } from '../i18n';
@@ -381,7 +381,8 @@ export const SettingsView = () => {
           <p className="view__label">{t('playback')}</p>
           <Segmented<'on' | 'off'> label={t('djMix')} id="lblMix" value={djMix ? 'on' : 'off'} onChange={(v) => s().setDjMix(v === 'on')}
             options={[['off', t('off')], ['on', t('on')]]} />
-          {!fakeMode && <OutputPicker />}
+          {/* on Android the phone picks the speaker (Bluetooth, the headset) itself */}
+          {!fakeMode && !IS_ANDROID && <OutputPicker />}
         </div>
       )}
 
@@ -398,8 +399,8 @@ export const SettingsView = () => {
       </div>
 
       {!fakeMode && <ServicesSettings />}
-      {/* on the iPhone no agent runs next to the player, and there is no keyboard */}
-      {!fakeMode && !IS_IOS && <AgentsSettings />}
+      {/* on a phone no agent runs next to the player, and there is no keyboard */}
+      {!fakeMode && !IS_MOBILE && <AgentsSettings />}
 
       {!phone && <div className="group">
         <p className="view__label">{t('shortcuts')}</p>

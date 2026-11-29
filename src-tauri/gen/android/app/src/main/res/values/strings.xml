@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Storm</string>
+    <string name="main_activity_title">Storm</string>
+    <string name="playback_channel">Playback</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="captcha_title">SoundCloud: confirm you are not a robot</string>
+    <string name="close">Close</string>
+</resources>

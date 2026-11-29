@@ -1,7 +1,11 @@
+#[cfg(target_os = "android")]
+mod android;
 pub mod audio_out;
 pub mod commands;
 pub mod crypto;
 pub mod error;
+#[cfg(any(target_os = "android", test))]
+mod file_store;
 mod occlusion;
 pub mod mcp;
 pub mod media;
@@ -25,6 +29,11 @@ use yandex::client::YandexClient;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Android: sign-ins live in the app's private folder (the activity names it before starting us)
+    #[cfg(target_os = "android")]
+    if let Ok(dir) = std::env::var("STORM_DATA_DIR") {
+        file_store::install(std::path::Path::new(&dir).join("secrets"));
+    }
     let client = Arc::new(YandexClient::new(TokenStore::load()));
     let source = Arc::new(YandexSource::new(client.clone()));
     let sc = Arc::new(soundcloud::client::SoundCloud::new(soundcloud::ScTokenStore::load()));
@@ -32,8 +41,11 @@ pub fn run() {
     let stream_base = tauri::async_runtime::block_on(stream::start(Arc::new(streams))).expect("stream server");
     let state = AppState { client, source, device_code: Default::default(), sc, stream_base };
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    // the notification, background playback and SoundCloud's writes (see android.rs)
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(android::plugin());
+    builder
         .manage(state)
         .setup(|app| {
             use tauri::Manager;

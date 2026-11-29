@@ -413,7 +413,9 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let rhythmTimer = 0;
     let lensTimer = 0;
     const stepBeats = (vt: number) => {
-      if (!engine.analyser?.() || reduced.matches) {
+      // the whole-track analysis needs no live analyser: without Web Audio (iOS) the rings and
+      // Spiky still follow the song's own beats, not a made-up tempo
+      if (reduced.matches || (!plan && !engine.analyser?.())) {
         field.births = null;
         return;
       }
