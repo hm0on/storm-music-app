@@ -815,7 +815,10 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         if (e?.kind === 'unauthorized') lose('yandex', true);
         else if (e?.kind === 'sc-unauthorized') lose('soundcloud', true);
         else if (e?.message === 'scNoLikes' || e?.message === 'otherService') getState().showToast(e.message);
-        // name the service that failed (SoundCloud errors say so in their message)
+        // name the service that failed (SoundCloud errors say so in their message), and what went
+        // wrong: its bot guard stopping a like or a playlist is not a lost connection
+        else if (String(e?.message ?? '').startsWith('soundcloud-blocked')) getState().showToast('scBlocked');
+        else if (e?.kind === 'api' && /^soundcloud \d{3}/.test(String(e?.message ?? ''))) getState().showToast('scRefused');
         else if (String(e?.message ?? '').toLowerCase().includes('soundcloud')) getState().showToast('errorNetworkSc');
         else getState().showToast('errorNetwork');
       },

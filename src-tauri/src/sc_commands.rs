@@ -7,7 +7,7 @@ use crate::commands::AppState;
 use crate::error::{CoreError, CoreResult};
 use crate::model::{AlbumPage, ArtistPage, Playlist, SearchResult, Track};
 use crate::soundcloud::client::ScAccount;
-use crate::soundcloud::{token_from_cookies, ScTokenStore};
+use crate::soundcloud::{guard_from_cookies, token_from_cookies, ScGuardStore, ScTokenStore};
 
 const LOGIN_WINDOW: &str = "sc-login";
 const LOGIN_URL: &str = "https://soundcloud.com/signin";
@@ -21,7 +21,7 @@ const POPUP_PREFIX: &str = "sc-login-popup-";
 /// keeps its own name: a Chromium claiming to be Safari is exactly what SoundCloud's bot guard
 /// and Google flag, so the sign-in got refused or the account "temporarily suspended".
 #[cfg(target_os = "macos")]
-const SAFARI_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+use crate::soundcloud::client::SAFARI_UA;
 static POPUPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// The login window and its sign-in pop-ups.
@@ -118,6 +118,10 @@ pub async fn sc_login(app: AppHandle, state: State<'_, AppState>) -> CoreResult<
             }
             checked = Some((token.clone(), std::time::Instant::now()));
             sc.set_token(Some(token.clone()));
+            // the bot guard's cookie travels with the login: writes need it
+            if let Some(guard) = guard_from_cookies(cookies.iter().map(|c| (c.name(), c.value()))) {
+                sc.set_datadome(Some(guard));
+            }
             if sc.account().await.is_ok() {
                 let _ = ScTokenStore::save(&token);
                 close_login_windows(&app);
@@ -142,8 +146,19 @@ pub fn sc_login_cancel(app: AppHandle) {
 #[tauri::command]
 pub async fn sc_logout(state: State<'_, AppState>) -> CoreResult<()> {
     ScTokenStore::clear();
+    ScGuardStore::clear();
     state.sc.set_token(None);
+    state.sc.set_datadome(None);
     Ok(())
+}
+
+/// The web view's own name (outside the Mac the login window keeps it): the API calls use it too.
+#[tauri::command]
+pub fn sc_user_agent(state: State<'_, AppState>, ua: String) {
+    #[cfg(not(target_os = "macos"))]
+    state.sc.set_user_agent(&ua);
+    #[cfg(target_os = "macos")]
+    let _ = (state, ua);
 }
 
 #[tauri::command]

@@ -197,6 +197,20 @@ pub fn find_client_id(script: &str) -> Option<String> {
     (id.len() == 32).then_some(id)
 }
 
+/// The website's build number (`window.__sc_version = "…"`), which its API calls carry.
+pub fn find_app_version(html: &str) -> Option<String> {
+    let at = html.find("__sc_version")?;
+    let rest = &html[at..];
+    let start = rest.find('"')? + 1;
+    let v: String = rest[start..].chars().take_while(|c| c.is_ascii_digit()).collect();
+    (!v.is_empty()).then_some(v)
+}
+
+/// An answer from SoundCloud's bot guard (DataDome) rather than from SoundCloud.
+pub fn is_guard_block(body: &str) -> bool {
+    body.contains("captcha-delivery.com") || body.contains("\"dd\":")
+}
+
 /// The script URLs of soundcloud.com, last first (the id lives in one of the later bundles).
 pub fn script_urls(html: &str) -> Vec<String> {
     let mut urls: Vec<String> = html

@@ -69,6 +69,8 @@ export const App = () => {
       // covered by another window or minimised: stop animating (macOS reports it from Rust)
       void listen<boolean>('window-visible', (e) => setNativeVisible(e.payload));
       // media keys and the system "Now Playing" widget
+      // SoundCloud's bot guard should see one browser: outside the Mac the API calls take the web view's own name
+      void invoke('sc_user_agent', { ua: navigator.userAgent }).catch(() => {});
       connectMedia(store, engine,
         (now) => { void invoke('media_update', { now }).catch(() => {}); },
         (cb) => { void listen<MediaAction>('media-control', (e) => cb(e.payload)); },
