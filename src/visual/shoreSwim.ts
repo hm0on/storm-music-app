@@ -5,11 +5,14 @@
    behind; when a crest reaches it, it is lifted, ducks under (its lower part hidden) and is
    pushed back a little, then paddles on. Catch it in the water and let go on its button to bring
    it home; Esc or losing the window puts it back where it was. */
-import type { Pose } from './mascot';
+import { REST, type Pose } from './mascot';
+import { SpikyLyrics } from './spikyLyrics';
 
 export type ShoreSwimOptions = {
   /** Spiky's own canvas out on the lyrics (it can be picked up from there too). */
   actor: () => HTMLElement | null | undefined;
+  lyricsSurface: () => HTMLElement | null;
+  shoreEnabled: () => boolean;
   /** The cover, which it is not tossed onto. */
   cover: () => DOMRect | null | undefined;
   reduced: () => boolean;
@@ -27,12 +30,11 @@ export type ShoreSwimOptions = {
 /** Spiky's centre keeps this far from the stage's edges, px (half its drawn width). */
 const EDGE = 40;
 
-type Phase = 'idle' | 'held' | 'toss' | 'swim';
-type Pointer = { id: number; target: Element; fromWater: boolean; x: number; y: number; initialX: number; initialY: number; history: { time: number; x: number; y: number }[] };
+type Phase = 'idle' | 'held' | 'toss' | 'swim' | 'word';
+type Pointer = { id: number; target: Element; fromWater: boolean; fromWord: boolean; x: number; y: number; initialX: number; initialY: number; history: { time: number; x: number; y: number }[] };
 type Swimmer = { x: number; y: number; baseY: number; last: number; age: number; hits: Map<string, number>; impact: { time: number; strength: number } | null };
 
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const REST: Pose = { y: 0, tilt: 0, yaw: 0, sx: 1, sy: 1, bristle: 1, blink: 0, happy: false, wide: false, zzz: -1, heart: -1 };
 
 export class ShoreSwim {
   private root: HTMLElement;
@@ -52,10 +54,12 @@ export class ShoreSwim {
   private landing = { x: 0, y: 0 };
   private duration = 400;
   private swimmer: Swimmer | null = null;
+  private words: SpikyLyrics;
   private blockClick: { until: number; x: number; y: number; target: Element } | null = null;
 
   constructor(root: HTMLElement, private options: ShoreSwimOptions) {
     this.root = root;
+    this.words = new SpikyLyrics(options.bounds);
     this.container = document.createElement('div');
     this.container.className = 'storm-spiky-flight';
     this.container.setAttribute('aria-hidden', 'true');
@@ -98,6 +102,7 @@ export class ShoreSwim {
 
   /** Out of the shore (another style, another screen): it waits, and comes back where it was. */
   setEnabled(enabled: boolean) {
+    if (!enabled && this.phase === 'word') this.returnToCell();
     if (enabled === this.enabled) return;
     this.enabled = enabled;
     this.root.toggleAttribute('data-spiky-can-grab', enabled);
@@ -119,18 +124,19 @@ export class ShoreSwim {
     const target = e.target as Element | null;
     if (!target || !this.root.contains(target)) return;
     const fromWater = this.phase === 'swim' && target === this.hitZone;
-    if (this.phase !== 'idle' && !fromWater) return;
+    const fromWord = this.phase === 'word' && target === this.hitZone;
+    if (this.phase !== 'idle' && !fromWater && !fromWord) return;
     const button = target.closest?.('.wave-btn') ?? null;
     const actor = this.options.actor();
     const box = actor?.getBoundingClientRect();
     const hitActor = !!box && !!actor && getComputedStyle(actor).visibility === 'visible'
       && e.clientX > box.left + box.width * 0.18 && e.clientX < box.right - box.width * 0.18
       && e.clientY > box.top + box.height * 0.26 && e.clientY < box.bottom;
-    if (!button && !hitActor && !fromWater) return;
+    if (!button && !hitActor && !fromWater && !fromWord) return;
     if (e.cancelable) e.preventDefault();
     if (e.pointerType === 'mouse') (button as HTMLElement | null)?.focus({ preventScroll: true });
     this.pointer = {
-      id: e.pointerId, target: button ?? target, fromWater, x: e.clientX, y: e.clientY,
+      id: e.pointerId, target: button ?? target, fromWater, fromWord, x: e.clientX, y: e.clientY,
       initialX: e.clientX, initialY: e.clientY, history: [{ time: performance.now(), x: e.clientX, y: e.clientY }],
     };
     this.root.setAttribute('data-spiky-pointer', '');
@@ -169,7 +175,17 @@ export class ShoreSwim {
     const now = performance.now();
     this.blockClick = { until: now + 430, x: e.clientX, y: e.clientY, target: p.target };
     const home = this.root.querySelector('.wave-btn')?.getBoundingClientRect();
-    if (p.fromWater && home && e.clientX >= home.left - 7 && e.clientX <= home.right + 7 && e.clientY >= home.top - 7 && e.clientY <= home.bottom + 7) {
+    if ((p.fromWater || p.fromWord) && home && e.clientX >= home.left - 7 && e.clientX <= home.right + 7 && e.clientY >= home.top - 7 && e.clientY <= home.bottom + 7) {
+      this.returnToCell();
+      return;
+    }
+    if (this.words.drop(this.options.lyricsSurface(), e.clientX, e.clientY, now)) {
+      this.changePhase('word');
+      this.queueFrame();
+      return;
+    }
+    this.words.clear();
+    if (!this.options.shoreEnabled()) {
       this.returnToCell();
       return;
     }
@@ -204,12 +220,15 @@ export class ShoreSwim {
   }
 
   private changePhase(phase: Phase) {
+    if (phase !== 'held') this.words.setHint(null);
+    this.container.style.visibility = this.hitZone.style.visibility = '';
     this.phase = phase;
-    this.container.style.zIndex = phase === 'swim' ? '1' : '90';
+    this.container.style.zIndex = phase === 'swim' || phase === 'word' ? '1' : '90';
     const visible = this.enabled && phase !== 'idle';
     this.container.hidden = !visible;
-    this.hitZone.hidden = !visible || phase !== 'swim';
-    this.root.toggleAttribute('data-spiky-dock', visible && phase === 'held' && this.pointer?.fromWater === true);
+    this.hitZone.hidden = !visible || (phase !== 'swim' && phase !== 'word');
+    this.root.toggleAttribute('data-spiky-dock', visible && phase === 'held'
+      && (this.pointer?.fromWater === true || this.pointer?.fromWord === true));
     if (!visible) delete this.root.dataset.spikyActive;
     else this.root.dataset.spikyActive = phase;
     if (phase !== 'swim' || !visible) this.root.removeAttribute('data-spiky-crossing');
@@ -296,6 +315,7 @@ export class ShoreSwim {
     if (this.phase !== 'swim') this.sprite.style.clipPath = '';
     if (this.phase === 'held') {
       if (!this.pointer) return;
+      this.words.target(this.options.lyricsSurface(), this.pointer.x, this.pointer.y, true);
       // it wriggles in the hand, spikes up
       const wriggle = reduced ? 0 : Math.sin(age * 28);
       const b = this.options.bounds();
@@ -309,13 +329,18 @@ export class ShoreSwim {
       y = this.from.y + (this.landing.y - this.from.y) * progress - (reduced ? 0 : 62 * Math.sin(Math.PI * progress));
       pose = { ...pose, tilt: reduced ? 0 : 29 * Math.sin(progress * Math.PI * 2), yaw: 0.45, wide: true, bristle: 1.12 };
       if (progress === 1) this.beginSwim(now);
+    } else if (this.phase === 'word') {
+      const position = this.words.frame(this.options.lyricsSurface(), now, reduced);
+      if (!position) { this.returnToCell(); return; }
+      ({ x, y, pose } = position);
+      this.container.style.visibility = this.hitZone.style.visibility = position.hidden ? 'hidden' : '';
     } else {
       ({ x, y, pose } = this.swim(now, reduced));
     }
     this.wake.hidden = this.phase !== 'swim';
     const transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
     this.container.style.transform = transform;
-    if (this.phase === 'swim') this.hitZone.style.transform = transform;
+    if (this.phase === 'swim' || this.phase === 'word') this.hitZone.style.transform = transform;
     this.options.draw(this.sprite, pose);
     this.queueFrame();
   }
@@ -334,7 +359,10 @@ export class ShoreSwim {
     const now = performance.now();
     this.blockClick = { until: now + 430, x: p.x, y: p.y, target: p.target };
     if (this.root.hasPointerCapture(p.id)) this.root.releasePointerCapture(p.id);
-    if (p.fromWater && this.swimmer) {
+    if (p.fromWord && this.words.surface === this.options.lyricsSurface()) {
+      this.changePhase('word');
+      this.queueFrame();
+    } else if (p.fromWater && this.swimmer) {
       this.swimmer.last = now;
       this.changePhase('swim');
       this.queueFrame();
@@ -348,6 +376,7 @@ export class ShoreSwim {
     cancelAnimationFrame(this.animation);
     this.animation = 0;
     this.swimmer = null;
+    this.words.clear();
     this.changePhase('idle');
   }
 
