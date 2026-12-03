@@ -1,6 +1,6 @@
 [package]
 name = "storm"
-version = "0.1.0"
+version = "0.1.1"
 description = "Storm music player"
 authors = []
 edition = "2024"

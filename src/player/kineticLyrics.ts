@@ -71,7 +71,7 @@ export async function fetchTimedLyrics(source: Source, track: Track, signal: Abo
     const response = await fetch(url, {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      headers: { 'X-User-Agent': 'Storm/0.1.0 (https://github.com/hm0on/storm-music-app)' },
+      headers: { 'X-User-Agent': 'Storm/0.1.1 (https://github.com/hm0on/storm-music-app)' },
       signal: lookup.signal,
     });
     if (!response.ok) throw new Error('Synced lyrics lookup failed');

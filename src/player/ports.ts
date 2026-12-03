@@ -16,7 +16,7 @@ export type ArtistPage = {
 };
 
 export type WaveEvent = {
-  kind: 'radioStarted' | 'trackStarted' | 'trackFinished' | 'skip' | 'dislike';
+  kind: 'radioStarted' | 'trackStarted' | 'trackFinished' | 'skip' | 'like' | 'unlike' | 'dislike';
   sessionId: string;
   batchId: string;
   trackId?: string;

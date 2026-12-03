@@ -161,6 +161,8 @@ export type Deps = {
 
 const KEYS = { lang: 'storm:lang', volume: 'storm:volume', intensity: 'storm:intensity', color: 'storm:color', sidebar: 'storm:sidebar', quality: 'storm:quality', offset: 'storm:visualOffset', style: 'storm:visualStyle', wave: 'storm:waveOptions', lyrics: 'storm:lyrics', history: 'storm:history', mix: 'storm:djMix', waveService: 'storm:waveService', spikyHop: 'storm:spikyHop', spikyColor: 'storm:spikyColor', spikyFollow: 'storm:spikyFollow', queue: 'storm:queue', position: 'storm:position' };
 const HISTORY_SIZE = 50;
+/** How Yandex's wave names a track in its queue and feedback: `id:albumId`. */
+const waveId = (t: Track) => (t.albumId ? `${t.id}:${t.albumId}` : t.id);
 const POSITION_SAVE_S = 5; // how often the playhead is written down
 const SAVE_BEHIND = 20; // a saved queue keeps this many played tracks…
 const SAVE_AHEAD = 280; // …and this many coming up, in play order
@@ -241,7 +243,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       const ctx = waveCtx();
       const q = getState().queue;
       if (!ctx || !q) return;
-      source.feedback({ kind, sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(engine.currentTime()) });
+      source.feedback({ kind, sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: waveId(current(q)), playedSec: Math.round(engine.currentTime()) });
     };
 
     const fetchMoreIfNeeded = () => {
@@ -249,7 +251,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       if (!q || !needsMoreWave(q) || fetchingMore || q.context.kind !== 'wave') return;
       fetchingMore = true;
       const { sessionId, seeds } = q.context;
-      source.waveMore(sessionId, q.tracks.map((t) => t.id))
+      source.waveMore(sessionId, q.tracks.map(waveId))
         .then(({ batchId, tracks }) => {
           const latest = getState().queue;
           if (latest?.context.kind === 'wave' && latest.context.sessionId === sessionId) {
@@ -279,7 +281,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       remember(current(q));
       // a restored session is only shown paused: Yandex hears about it once it really plays
       if (q.context.kind === 'wave' && !restore) {
-        source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: current(q).id });
+        source.feedback({ kind: 'trackStarted', sessionId: q.context.sessionId, batchId: q.context.batchId, trackId: waveId(current(q)) });
       }
       if (mix) engine.load(current(q), mix);
       else if (startAt) engine.load(current(q), { startAt });
@@ -365,7 +367,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       if (!n || n === 'restart') return;
       mixArmed = false;
       const ctx = waveCtx();
-      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(time) });
+      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: waveId(current(q)), playedSec: Math.round(time) });
       const crossfade = clamp(fade.outStop - fade.outStart, 1, 8);
       enter(n, { mix: { crossfade, startAt: current(n).fade?.inStart ?? 0 } });
     };
@@ -400,7 +402,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
       const q = getState().queue;
       if (!q) return;
       const ctx = waveCtx();
-      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: current(q).id, playedSec: Math.round(current(q).durationMs / 1000) });
+      if (ctx) source.feedback({ kind: 'trackFinished', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: waveId(current(q)), playedSec: Math.round(current(q).durationMs / 1000) });
       const n = advanceOnEnd(q);
       if (n === 'restart') {
         engine.seek(0);
@@ -467,7 +469,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
           const wave = waveQueue(batch.sessionId, batch.batchId, [current(q), ...similar], seeds);
           set({ queue: wave });
           source.feedback({ kind: 'radioStarted', sessionId: batch.sessionId, batchId: batch.batchId });
-          source.feedback({ kind: 'trackStarted', sessionId: batch.sessionId, batchId: batch.batchId, trackId: track.id });
+          source.feedback({ kind: 'trackStarted', sessionId: batch.sessionId, batchId: batch.batchId, trackId: waveId(track) });
           engine.preload(upcoming(wave)[0] ?? null);
         } catch {
           // no wave: the track still plays on its own
@@ -592,6 +594,9 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         const on = !t.liked;
         replaceCurrent((x) => ({ ...x, liked: on }));
         if (on) cue('like');
+        const ctx = waveCtx();
+        // the wave learns from likes as the website's does
+        if (ctx) source.feedback({ kind: on ? 'like' : 'unlike', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: waveId(t) });
         try {
           await source.setLiked(t, on);
           const likes = getState().likes;
@@ -617,7 +622,7 @@ export const createPlayerStore = ({ source, engine, auth, services: servicesPort
         const t = current(q);
         cue('dislike');
         const ctx = waveCtx();
-        if (ctx) source.feedback({ kind: 'dislike', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: t.id, playedSec: Math.round(engine.currentTime()) });
+        if (ctx) source.feedback({ kind: 'dislike', sessionId: ctx.sessionId, batchId: ctx.batchId, trackId: waveId(t), playedSec: Math.round(engine.currentTime()) });
         const n = next(q);
         if (n) enter(n, { autoplay: false });
         try {
