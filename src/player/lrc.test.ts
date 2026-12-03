@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { lineAt, parseLrc } from './lrc';
+import { layoutLyrics } from './kineticLyrics';
+import { lineAt, parseLrc, parseTimedLrc } from './lrc';
 
 const LRC = `[ar:Somebody]
 [ti:Song]
@@ -31,5 +32,22 @@ describe('lineAt', () => {
     expect(lineAt(lines, 3.37)).toBe(1);
     expect(lineAt(lines, 66)).toBe(3);
     expect(lineAt(lines, 500)).toBe(4);
+  });
+});
+
+describe('kinetic lyric timing', () => {
+  test('uses the word timestamps, including adjacent markers in lyrics without spaces', () => {
+    const lines = layoutLyrics(parseTimedLrc('[00:04.10]<00:04.10>今<00:04.50>日\n[00:07.00]\n[00:08.00]次'));
+    expect(lines[0].words.map((word) => word.text)).toEqual(['今', '日']);
+    expect(lines[0].words[1].at).toBeCloseTo(0.4);
+    expect(lines[0].next).toBe(7);
+    expect(lines[1].words).toEqual([]);
+  });
+
+  test('spreads line-level lyrics across the phrase without crossing the next line', () => {
+    const [line] = layoutLyrics(parseTimedLrc('[00:04.00]One more word\n[00:05.00]Next'));
+    expect(line.words[0].at).toBe(0);
+    expect(line.words[1].at).toBeLessThan(line.words[2].at);
+    expect(line.words[2].at).toBeLessThan(line.next - line.t);
   });
 });
