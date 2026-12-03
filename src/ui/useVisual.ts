@@ -518,7 +518,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     let pointer = { x: 0, y: 0 };
     let swallowClick = false;
     let atSea = false;
-    const seaOn = () => isSea(field.style) && state().view === 'now' && !reduced.matches;
+    const kineticSurface = () => stage.current?.querySelector<HTMLElement>('.storm-kinetic') ?? null;
+    const seaOn = () => isSea(field.style) && state().view === 'now' && !reduced.matches && !kineticSurface();
     const waveButton = () => hosts.current.waveButton;
     const overHome = (x: number, y: number) => {
       const r = waveButton()?.getBoundingClientRect();
@@ -714,6 +715,8 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
     /* Spiky at the beach (Shore style): its own toss, paddling and wake (see shoreSwim.ts) */
     const shoreSwim = new ShoreSwim(canvas.parentElement ?? document.body, {
       actor: () => hosts.current.actor,
+      lyricsSurface: kineticSurface,
+      shoreEnabled: () => state().view === 'now' && state().visualStyle === 'shore',
       cover: () => now.current.cover?.getBoundingClientRect(),
       reduced: () => reduced.matches,
       shore: (y) => ocean.shoreAt(y),
@@ -920,7 +923,7 @@ export const useVisual = ({ store, engine, art, stage, now, hosts, transport, se
       // Shore draws into its own canvas; the ripple is hidden (and faded out for the lenses)
       const shoreMode = s.visualStyle === 'shore';
       ocean.show(shoreOn);
-      shoreSwim.setEnabled(shoreOn);
+      shoreSwim.setEnabled(shoreOn || !!kineticSurface());
       const artDisplay = shoreMode ? 'none' : '';
       if (canvas.style.display !== artDisplay) canvas.style.display = artDisplay;
       field.style = gpuField && !shoreMode ? s.visualStyle : 'pixels'; // the canvas 2D fallback only draws pixels
