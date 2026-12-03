@@ -4,7 +4,7 @@ import { translate, type StringKey } from '../i18n';
 import type { Engine, Source } from '../player/ports';
 import type { PlayerState, PlayerStore } from '../player/store';
 
-export type AppDeps = { store: PlayerStore; engine: Engine; source: Source };
+export type AppDeps = { store: PlayerStore; engine: Engine; source: Source; fake?: boolean };
 
 export const AppContext = createContext<AppDeps | null>(null);
 
