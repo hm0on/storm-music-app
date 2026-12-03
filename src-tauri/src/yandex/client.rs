@@ -11,6 +11,8 @@ use crate::error::{CoreError, CoreResult};
 use crate::model::{Account, AlbumPage, ArtistPage, Playlist, SearchResult, StreamInfo, Track, WaveBatch, WaveEvent, WaveSettings};
 
 pub const API_BASE: &str = "https://api.music.yandex.net";
+/// Where wave feedback says it comes from (the same tag other clients of the session API send).
+const WAVE_FROM: &str = "web-home-rup_main-radio-default";
 
 pub struct YandexClient {
     http: reqwest::Client,
@@ -163,7 +165,8 @@ impl YandexClient {
     }
 
     pub async fn wave_new(&self, seeds: &[String], liked: &HashSet<String>) -> CoreResult<WaveBatch> {
-        let body = json!({ "seeds": seeds, "includeTracksInResponse": true });
+        // interactive: the session listens to feedback (skips, likes) and picks the next tracks by it
+        let body = json!({ "seeds": seeds, "includeTracksInResponse": true, "includeWaveModel": false, "interactive": true });
         models::parse_wave_batch(&self.send(self.request(Method::POST, "/rotor/session/new").json(&body)).await?, liked)
     }
 
@@ -176,6 +179,7 @@ impl YandexClient {
         Ok(batch)
     }
 
+    /// `trackId` is `id:albumId`, as the wave names its tracks (the app sends it so).
     pub async fn wave_feedback(&self, e: &WaveEvent) -> CoreResult<()> {
         let mut event = json!({ "type": e.kind, "timestamp": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true) });
         if let Some(id) = &e.track_id {
@@ -184,7 +188,10 @@ impl YandexClient {
         if let Some(s) = e.played_sec {
             event["totalPlayedSeconds"] = json!(s);
         }
-        let body = json!({ "event": event, "batchId": e.batch_id });
+        if e.kind == "radioStarted" {
+            event["from"] = json!(WAVE_FROM);
+        }
+        let body = json!({ "event": event, "batchId": e.batch_id, "from": WAVE_FROM });
         self.send(self.request(Method::POST, &format!("/rotor/session/{}/feedback", e.session_id)).json(&body)).await?;
         Ok(())
     }

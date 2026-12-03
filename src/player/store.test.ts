@@ -235,6 +235,20 @@ describe('wave feedback and errors', () => {
     expect(source.events.find((e) => e.kind === 'trackFinished')!.playedSec).toBe(200);
   });
 
+  test('the wave hears tracks as id:albumId, and likes and unlikes too', async () => {
+    const engine = fakeEngine();
+    const withAlbum = (id: string) => ({ ...tr(id), albumId: `al-${id}` });
+    const source = fakeSource([[withAlbum('a'), withAlbum('b'), withAlbum('c')], [withAlbum('d')]]);
+    const store = createPlayerStore({ source, engine });
+    await store.getState().startWave();
+    await store.getState().toggleLike();
+    await store.getState().toggleLike();
+    store.getState().nextTrack(); // two left: the next batch is asked for with the same names
+    const kinds = source.events.map((e) => `${e.kind}:${e.trackId ?? ''}`);
+    expect(kinds).toEqual(expect.arrayContaining(['trackStarted:a:al-a', 'like:a:al-a', 'unlike:a:al-a', 'skip:a:al-a']));
+    expect(source.waveMore).toHaveBeenCalledWith('s1', ['a:al-a', 'b:al-b', 'c:al-c']);
+  });
+
   test('a skip reports the track being left, not the next one', async () => {
     const engine = fakeEngine();
     const source = fakeSource([[tr('a'), tr('b'), tr('c'), tr('d')]]);

@@ -26,5 +26,6 @@ export class YandexSource implements Source {
   album(id: string) { return api.album(id); }
   waveSettings() { return api.waveSettings(); }
   albumTracks(id: string) { return api.albumTracks(id); }
-  feedback(e: WaveEvent) { void api.waveFeedback(e).catch(() => { /* feedback is best effort */ }); }
+  // best effort, but never silent: a refused event means the wave stops learning
+  feedback(e: WaveEvent) { void api.waveFeedback(e).catch((err) => console.warn('wave feedback refused', e.kind, err)); }
 }
