@@ -39,6 +39,8 @@ export const layoutLyrics = (lines: TimedLyricLine[]): KineticLine[] => lines.ma
   return { ...line, next, words, focus, layout, from: hash % 2 ? 1 : -1 };
 });
 
+const LOOKUP_TIMEOUT_MS = 4800;
+
 type LrclibTrack = { trackName?: string; artistName?: string; duration?: number; syncedLyrics?: string };
 const normalized = (value?: string) => String(value ?? '').normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');
 
@@ -59,14 +61,25 @@ export async function fetchTimedLyrics(source: Source, track: Track, signal: Abo
   // Only public track metadata is sent, and only if the player has no synced text.
   const url = new URL('https://lrclib.net/api/search');
   url.search = new URLSearchParams({ track_name: title, artist_name: artist }).toString();
-  const response = await fetch(url, {
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    headers: { 'X-User-Agent': 'Storm/0.1.0 (https://github.com/hm0on/storm-music-app)' },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(4800)]),
-  });
-  if (!response.ok) throw new Error('Synced lyrics lookup failed');
-  const records = await response.json() as LrclibTrack[];
+  // the track changing or a slow answer both end the lookup (by hand: older WebViews have no AbortSignal.any)
+  const lookup = new AbortController();
+  const stop = () => lookup.abort();
+  const timer = setTimeout(stop, LOOKUP_TIMEOUT_MS);
+  signal.addEventListener('abort', stop, { once: true });
+  let records: LrclibTrack[];
+  try {
+    const response = await fetch(url, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { 'X-User-Agent': 'Storm/0.1.0 (https://github.com/hm0on/storm-music-app)' },
+      signal: lookup.signal,
+    });
+    if (!response.ok) throw new Error('Synced lyrics lookup failed');
+    records = await response.json() as LrclibTrack[];
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
   if (!Array.isArray(records)) throw new Error('Invalid lyrics response');
   const artistMatches = (name?: string) => {
     const value = normalized(name);

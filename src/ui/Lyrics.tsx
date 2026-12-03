@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { fetchTimedLyrics, layoutLyrics, type KineticLine } from '../player/kineticLyrics';
-import { lineAt, type TimedLyricLine } from '../player/lrc';
+import { lineAt, sungAt, type TimedLyricLine } from '../player/lrc';
 import type { Engine } from '../player/ports';
 import { current } from '../player/queue';
 import type { PlayerStore } from '../player/store';
@@ -28,7 +28,8 @@ function useLyricClock(lines: KineticLine[], engine: Engine, store: PlayerStore,
       const index = lineAt(lines, time);
       const line = lines[index];
       const longGap = line && time >= line.t + Math.max(7, Math.min(12, (line.words.at(-1)?.at ?? 0) + 2.4));
-      const active = line?.text && (!kinetic || !longGap) ? index : -1;
+      // kinetic: a gap clears the stage; the list keeps the last sung line lit through it
+      const active = kinetic ? (line?.text && !longGap ? index : -1) : sungAt(lines, index);
       const last = lines.at(-1);
       const done = !!last && time > last.next;
       const natural = animate && time >= lastTime && time - lastTime < 0.32;

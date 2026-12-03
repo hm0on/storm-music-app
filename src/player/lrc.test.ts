@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { layoutLyrics } from './kineticLyrics';
-import { lineAt, parseLrc, parseTimedLrc } from './lrc';
+import { lineAt, parseLrc, parseTimedLrc, sungAt } from './lrc';
 
 const LRC = `[ar:Somebody]
 [ti:Song]
@@ -49,5 +49,15 @@ describe('kinetic lyric timing', () => {
     expect(line.words[0].at).toBe(0);
     expect(line.words[1].at).toBeLessThan(line.words[2].at);
     expect(line.words[2].at).toBeLessThan(line.next - line.t);
+  });
+});
+
+describe('sungAt', () => {
+  test('an instrumental gap keeps the line sung last', () => {
+    const lines = parseTimedLrc('[00:01.00]First\n[00:03.00]\n[00:09.00]Second');
+    expect(lines.map((l) => l.text)).toEqual(['First', '', 'Second']);
+    expect(sungAt(lines, lineAt(lines, 5))).toBe(0);
+    expect(sungAt(lines, lineAt(lines, 10))).toBe(2);
+    expect(sungAt(lines, lineAt(lines, 0.5))).toBe(-1);
   });
 });

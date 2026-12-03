@@ -58,3 +58,10 @@ export const lineAt = (lines: LyricLine[], t: number) => {
   }
   return found;
 };
+
+/** In an instrumental gap (a stamp with no words) the line sung last stays the current one. */
+export const sungAt = (lines: LyricLine[], index: number) => {
+  let i = index;
+  while (i >= 0 && !lines[i].text) i--;
+  return i;
+};
